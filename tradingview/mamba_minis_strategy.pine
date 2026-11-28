@@ -1,8 +1,19 @@
 //@version=6
 // MAMBA MINIS (added 2026-11-28): the SAME rules as "MAMBA NQ - Breakout
 // Scalp (50K tracking)" (tradingview/mamba_nq_strategy.pine, which stays as
-// the micros script), but on MINI contracts (NQ1! / GC1!) inside a Tradeify
-// 50K account with a $1,500 max drawdown and a $1,000 daily loss limit:
+// the micros script), but on MINI contracts (NQ1! / GC1!) inside a prop
+// account. "Account rules" picks the account (since 2026-11-28):
+// - Alpha Funded Futures 100K Flex (default): $100,000, $6,000 profit
+//   target, $3,000 daily loss, $5,000 max loss trailing the highest
+//   end-of-day balance, best day at most 50% of the profit, 8 minis at most.
+// - Alpha Funded Forex 100K 2-Step Classic: $100,000, 10% target (Phase 1),
+//   5% ($5,000) daily drawdown, 10% ($10,000) max loss from the start, no
+//   consistency rule. (Forex accounts trade CFDs, not these futures: a
+//   what-if only.)
+// - Tradeify 50K: $50,000, $1,000 daily loss, $1,500 trailing drawdown.
+// Passing the profit target (at the end of a day, consistency OK) counts as
+// a passed evaluation and the tracking starts a fresh account.
+// The rest of these notes were written for the Tradeify 50K:
 // - Each trade is sized so its stop cannot break either limit: 2/2/1 + 1
 //   runner if it fits, else 1/1/1 + 1, 1/1/1, 1/1, 1 contract, else no
 //   trade (counted as "skipped" in the grey box).
@@ -44,16 +55,24 @@
 //   less than 10 points past the 7:30-9:30 high/low is skipped.
 // - One trade a day. Anything still open at 3:55 PM is closed.
 // Fees: $2.00 per mini contract each way.
-strategy("MAMBA MINIS - Breakout Scalp (50K, $1,500 drawdown)", overlay = true,
+strategy("MAMBA MINIS - Breakout Scalp (prop account rules)", overlay = true,
      process_orders_on_close = true, pyramiding = 0,
-     initial_capital = 50000, margin_long = 0, margin_short = 0,
+     initial_capital = 100000, margin_long = 0, margin_short = 0,
      default_qty_type = strategy.fixed, default_qty_value = 6,
      commission_type = strategy.commission.cash_per_contract, commission_value = 2.0)
 
 // ---------------- SETTINGS ----------------
-maxDD       = input.float(1500, "Max drawdown: trails this far under the highest end-of-day balance", minval = 100)
-dailyLoss   = input.float(1000, "Daily loss limit", minval = 100)
-lockAtStart = input.bool(true, "The floor stops trailing at the starting balance ($50,000)")
+rules       = input.string("Alpha Funded Futures 100K Flex", "Account rules", options = ["Alpha Funded Futures 100K Flex", "Alpha Funded Forex 100K 2-Step", "Tradeify 50K"])
+maxMinis    = input.int(8, "Most contracts at once (Alpha Funded 100K: 8 minis)", minval = 1)
+isAlphaFut  = rules == "Alpha Funded Futures 100K Flex"
+isAlphaFx   = rules == "Alpha Funded Forex 100K 2-Step"
+START       = isAlphaFut or isAlphaFx ? 100000.0 : 50000.0
+maxDD       = isAlphaFut ? 5000.0 : isAlphaFx ? 10000.0 : 1500.0
+dailyLoss   = isAlphaFut ? 3000.0 : isAlphaFx ? 5000.0 : 1000.0
+trailing    = not isAlphaFx           // Forex: max loss counted from the start, never trails
+target      = isAlphaFut ? 6000.0 : isAlphaFx ? 10000.0 : 3000.0
+consistency = isAlphaFut ? 0.5 : isAlphaFx ? 1.0 : 0.4    // best day at most this share of the profit
+lockAtStart = true                    // a trailing floor stops at the starting balance
 q1          = input.int(2, "Contracts to sell at Target 1", minval = 1, maxval = 10)
 q2          = input.int(2, "Contracts to sell at Target 2", minval = 1, maxval = 10)
 q3          = input.int(1, "Contracts to sell at Target 3", minval = 1, maxval = 10)
@@ -113,29 +132,37 @@ body    = math.abs(close - open)
 longSig  = close > top and close > open and body >= push * avgBody
 shortSig = close < bottom and close < open and body >= push * avgBody
 
-contracts = q1 + q2 + q3 + q4
+contracts = math.min(q1 + q2 + q3 + q4, maxMinis)
 
 // ---- The Tradeify account: balance, drawdown floor, today's P&L ----
-START = 50000.0
 var float base     = 0.0     // strategy.netprofit when this account started
 var float peak     = START   // highest end-of-day balance
 var float dayStart = 0.0     // strategy.netprofit at the start of the trading day (6 PM)
 var int   blown    = 0
+var int   passes   = 0
+var float bestDay  = 0.0     // this account's best day so far (for the consistency rule)
 var int   skipped  = 0
 var bool  resetDue = false
 var bool  dayOver  = false
 tday = dayofmonth(time + 6 * 3600000, "America/New_York")
 bal  = START + strategy.netprofit - base
 if ta.change(tday) != 0
+    bestDay  := math.max(bestDay, strategy.netprofit - dayStart)
     peak     := math.max(peak, bal)
     dayStart := strategy.netprofit
     dayOver  := false
-floorLvl = lockAtStart ? math.min(peak - maxDD, START) : peak - maxDD
+    if strategy.position_size == 0 and bal - START >= target and bestDay <= consistency * (bal - START)
+        passes   += 1       // profit target reached: a passed evaluation, start a fresh account
+        base     := strategy.netprofit
+        peak     := START
+        bestDay  := 0.0
+floorLvl = not trailing ? START - maxDD : lockAtStart ? math.min(peak - maxDD, START) : peak - maxDD
 todayPnl = strategy.netprofit - dayStart + strategy.openprofit
 if resetDue and strategy.position_size == 0
     base     := strategy.netprofit
     peak     := START
     dayStart := strategy.netprofit
+    bestDay  := 0.0
     resetDue := false
 var int s1 = 0
 var int s2 = 0
@@ -253,7 +280,7 @@ plot(inTrade and s4 > 0 ? t4Lvl : na, "MAMBA runner target", color.new(color.aqu
 // Name tag (top left), so it is clear which script this is.
 var table tag = table.new(position.top_left, 1, 1, bgcolor = color.new(color.yellow, 20))
 if barstate.islast
-    table.cell(tag, 0, 0, "MAMBA MINIS (tracking, $1,500 DD)", text_color = color.black, text_size = size.normal)
+    table.cell(tag, 0, 0, "MAMBA MINIS (tracking: " + rules + ")", text_color = color.black, text_size = size.normal)
 
 
 // ---- Stats panel (grey box): this script's own results since "statsFrom".
@@ -261,7 +288,7 @@ if barstate.islast
 statsFrom  = input.time(timestamp("2026-09-29T00:00:00-04:00"), "Stats panel: count trades from (New York time)")
 showStats  = input.bool(true, "Show the stats panel")
 statsWhere = input.string("Middle right", "Stats panel position", options = ["Top right", "Middle right", "Bottom right", "Bottom left"])
-var table stats = table.new(statsWhere == "Top right" ? position.top_right : statsWhere == "Middle right" ? position.middle_right : statsWhere == "Bottom right" ? position.bottom_right : position.bottom_left, 2, 12, bgcolor = color.new(color.black, 15), border_width = 1)
+var table stats = table.new(statsWhere == "Top right" ? position.top_right : statsWhere == "Middle right" ? position.middle_right : statsWhere == "Bottom right" ? position.bottom_right : position.bottom_left, 2, 13, bgcolor = color.new(color.black, 15), border_width = 1)
 statMoney(float v) => (v < 0 ? "-$" : "$") + str.tostring(math.abs(v), "#,###")
 statRow(int i, string k, string v, color c) =>
     table.cell(stats, 0, i, k, text_color = color.silver, text_size = size.small, text_halign = text.align_left)
@@ -306,13 +333,14 @@ if showStats and barstate.islast
     sinceTxt = str.format_time(statsFrom, "MMM d", "America/New_York")
     statRow(0, "MAMBA MINIS (tracking)", "since " + sinceTxt, color.yellow)
     statRow(1, "Net profit / loss", statMoney(net), net < 0 ? color.red : color.lime)
-    statRow(2, "Balance", statMoney(50000 + net), color.white)
+    statRow(2, "Balance (all accounts)", statMoney(START + net), color.white)
     statRow(3, "Trades / won", str.tostring(n) + " / " + str.tostring(won) + (n > 0 ? " (" + str.tostring(won * 100.0 / n, "#") + "%)" : ""), color.white)
     statRow(4, "Profit factor", gl > 0 ? str.tostring(gw / gl, "#.##") : n > 0 ? "no losses" : "-", color.white)
     statRow(5, "Best / worst trade", n > 0 ? statMoney(best) + " / " + statMoney(worst) : "-", color.white)
     statRow(6, "Today (closed)", statMoney(today), today < 0 ? color.red : color.white)
     statRow(7, "Open trade", strategy.position_size != 0 ? statMoney(strategy.openprofit) : "none", strategy.openprofit < 0 ? color.red : color.white)
     statRow(8, "This account / floor", statMoney(bal) + " / " + statMoney(floorLvl), color.white)
-    statRow(9, "Best trade share of profit", net > 0 ? str.tostring(best * 100 / net, "#") + "%" : "-", net > 0 and best / net > 0.4 ? color.orange : color.white)
+    statRow(12, "Target / passed", statMoney(target) + " / " + str.tostring(passes), passes > 0 ? color.lime : color.white)
+    statRow(9, "Best trade share of profit", net > 0 ? str.tostring(best * 100 / net, "#") + "%" : "-", net > 0 and best / net > consistency ? color.orange : color.white)
     statRow(10, "Skipped (risk too big)", str.tostring(skipped), color.white)
     statRow(11, "Accounts blown", str.tostring(blown), blown > 0 ? color.red : color.white)
