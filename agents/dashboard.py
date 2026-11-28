@@ -154,6 +154,55 @@ def scoreboard_section(since="2026-11-15"):
     return out
 
 
+def mamba_journal_section(how_many=15):
+    """The tracked account (since 2026-11-28): MAMBA 50K, micros with the runner
+    (tradingview/mamba_nq_strategy.pine), from its permanent log paper-trading/mamba.csv.
+    Every MAMBA trade since the log began counts, on a $50,000 account."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import mamba_log
+    rows = mamba_log.read_rows()
+    out = ["## 📒 Trade journal (paper): MAMBA 50K", ""]
+    if not rows:
+        return out + ["No MAMBA trades recorded yet.", ""]
+    nets = [float(r["net"]) for r in rows]
+    days = {}
+    for r, n in zip(rows, nets):
+        days[r["day"]] = days.get(r["day"], 0) + n
+    won = sum(n > 0 for n in nets)
+    gw, gl = sum(n for n in nets if n > 0), -sum(n for n in nets if n < 0)
+    run = peak = dd = 0.0
+    for n in nets:
+        run += n
+        peak = max(peak, run)
+        dd = max(dd, peak - run)
+    best_day = max(days.items(), key=lambda kv: kv[1])
+    worst_day = min(days.items(), key=lambda kv: kv[1])
+    total = sum(nets)
+    out += [f"- **MAMBA 50K account (micros, 2/2/1 + 1 runner): balance {_money(50000 + total)}** "
+            f"({'+' if total >= 0 else ''}{_money(total)}) over {len(rows)} trades since {rows[0]['day']} · "
+            f"{won} won ({won / len(rows):.0%}) · profit factor {gw / gl if gl else 0:.2f}",
+            f"- Best day {_money(best_day[1])} ({best_day[0]}) · worst day {_money(worst_day[1])} "
+            f"({worst_day[0]}) · biggest drop from a high {_money(-dd)} · "
+            f"best day = {best_day[1] / total:.0%} of the profit" if total > 0 else
+            f"- Best day {_money(best_day[1])} · worst day {_money(worst_day[1])}",
+            "", "Newest first, New York time. Nasdaq trades 9:30-11:00 AM, gold 8-10 PM. "
+            "6 micro contracts: 2 / 2 / 1 sold at the 3 targets and 1 runner. "
+            "From MAMBA's permanent log (Yahoo prices, so a trade can differ a little from TradingView). "
+            "[Every trade](paper-trading/mamba.csv) · [The script](tradingview/mamba_nq_strategy.pine)", "",
+            "| Date | Market | Side | Entry | Stop | Out | Result | Balance after |",
+            "|---|---|---|---|---|---|---|---|"]
+    bal, after = 50000.0, []
+    for n in nets:
+        bal += n
+        after.append(bal)
+    for r, n, b in list(zip(rows, nets, after))[::-1][:how_many]:
+        market = "Nasdaq" if r["market"] == "nasdaq" else "Gold"
+        out.append(f"| {r['day']} | {market} | {r['direction']} | {r['entry']} @ {r['entry_time']} | "
+                   f"{r['stop']} | {r['exit_time'][-5:]} | {'✅' if n > 0 else '❌'} **{_money(n)}** | "
+                   f"{_money(b)} |")
+    return out + [""]
+
+
 def paper_journal_section(how_many=15):
     """Every recent paper session as one table row: entry, each sale, exit,
     result, what could have gone better, and links to the chart and TradingView."""
@@ -535,7 +584,10 @@ def build_dashboard(now):
             "", "Open the repo's Actions tab on GitHub for more detail.", ""]
 
     # ---- The paper trade journal, first thing after status ----
-    out += paper_journal_section()
+    out += mamba_journal_section()
+    old = paper_journal_section()
+    out += details("Session Breakout bot: Tradeify 50K practice evaluation (no longer the tracked account)",
+                   "\n".join(l.replace("## 📒 Trade journal (paper)", "#### Session Breakout trade journal") for l in old))
 
     # ---- CEO check and weekly report ----
     try:

@@ -1,6 +1,6 @@
 # Agent dashboard
 
-Last updated 2026-11-28 11:58 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
+Last updated 2026-11-28 15:00 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
 
 **[🪙 Open the Crypto Dashboard →](CRYPTO-DASHBOARD.md)** · **[𝕏 Open the X Brief Dashboard →](X-DASHBOARD.md)**
 
@@ -21,8 +21,8 @@ Last updated 2026-11-28 11:58 New York time. Everything here is written by softw
 | 🔴 | World news brief | Overnight news and today's events: politics, economy, war, trade | 10 days ago | daily about 5-6 AM New York time |
 | 🔴 | Crypto research brief | Pumping coins, whales, government and adoption news | 10 days ago | daily about 5:30-6:30 AM New York time |
 | 🔴 | Stock research brief | Movers, AI, nuclear, minerals, earnings dates and estimates | 10 days ago | Mon, Wed, Fri about 6-7 AM New York time |
-| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | 19 hours ago | after each session ends |
-| 🟢 | Scorer | Checks each lean against what price did | 14 hours ago | after each session ends |
+| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | 22 hours ago | after each session ends |
+| 🟢 | Scorer | Checks each lean against what price did | 17 hours ago | after each session ends |
 
 🟢 ran recently  🟡 a bit late  🔴 check it  ⚪ never ran
 
@@ -34,7 +34,35 @@ Last updated 2026-11-28 11:58 New York time. Everything here is written by softw
 
 Open the repo's Actions tab on GitHub for more detail.
 
-## 📒 Trade journal (paper)
+## 📒 Trade journal (paper): MAMBA 50K
+
+- **MAMBA 50K account (micros, 2/2/1 + 1 runner): balance $62,116** (+$12,116) over 98 trades since 2026-09-20 · 58 won (59%) · profit factor 1.62
+- Best day $1,814 (2026-11-12) · worst day -$1,596 (2026-10-26) · biggest drop from a high -$5,988 · best day = 15% of the profit
+
+Newest first, New York time. Nasdaq trades 9:30-11:00 AM, gold 8-10 PM. 6 micro contracts: 2 / 2 / 1 sold at the 3 targets and 1 runner. From MAMBA's permanent log (Yahoo prices, so a trade can differ a little from TradingView). [Every trade](paper-trading/mamba.csv) · [The script](tradingview/mamba_nq_strategy.pine)
+
+| Date | Market | Side | Entry | Stop | Out | Result | Balance after |
+|---|---|---|---|---|---|---|---|
+| 2026-11-27 | Nasdaq | long | 26378.5 @ 10:10 | 26277.5 | 10:20 | ❌ **-$185** | $62,116 |
+| 2026-11-25 | Nasdaq | short | 25212.75 @ 09:30 | 25439.5 | 09:50 | ✅ **$510** | $62,301 |
+| 2026-11-25 | Gold | long | 3606.1 @ 20:10 | 3590.7 | 20:20 | ❌ **-$123** | $61,791 |
+| 2026-11-24 | Nasdaq | short | 26247.0 @ 10:15 | 26410.25 | 10:30 | ✅ **$526** | $61,914 |
+| 2026-11-24 | Gold | short | 3538.9 @ 20:05 | 3545.8 | 20:25 | ✅ **$45** | $61,388 |
+| 2026-11-23 | Nasdaq | short | 26569.0 @ 09:35 | 26763.5 | 09:45 | ✅ **$372** | $61,343 |
+| 2026-11-23 | Gold | long | 3674.7 @ 20:35 | 3668.5 | 20:45 | ❌ **-$375** | $60,971 |
+| 2026-11-22 | Gold | long | 3585.5 @ 20:00 | 3570.0 | 21:10 | ✅ **$527** | $61,346 |
+| 2026-11-20 | Nasdaq | short | 26165.0 @ 09:30 | 26323.0 | 09:45 | ❌ **-$355** | $60,819 |
+| 2026-11-19 | Nasdaq | short | 27565.0 @ 10:10 | 27698.25 | 10:30 | ✅ **$1,137** | $61,174 |
+| 2026-11-19 | Gold | short | 3577.5 @ 20:20 | 3591.8 | 20:45 | ✅ **$315** | $60,037 |
+| 2026-11-18 | Nasdaq | short | 27104.75 @ 09:35 | 27230.0 | 09:50 | ✅ **$486** | $59,722 |
+| 2026-11-18 | Gold | short | 3743.0 @ 21:30 | 3746.4 | 23:45 | ✅ **$673** | $59,235 |
+| 2026-11-17 | Nasdaq | short | 27244.75 @ 09:30 | 27342.5 | 09:40 | ❌ **-$339** | $58,562 |
+| 2026-11-17 | Gold | short | 3810.8 @ 20:40 | 3820.0 | 21:10 | ✅ **$425** | $58,901 |
+
+<details>
+<summary><b>Session Breakout bot: Tradeify 50K practice evaluation (no longer the tracked account)</b></summary>
+
+#### Session Breakout trade journal
 
 - **Tradeify 50K evaluation: balance $49,430**, $1,430 above the drawdown floor, $3,570 to pass; today -$570, $680 left before the daily loss limit. [Details](paper-trading/summary.md)
 - 📐 Opening range (9:30-10:00, tracked, not traded): $3,090 over 14 trades in 19 sessions since 2026-11-02, vs -$2,600 for the real Nasdaq rule (ahead). [Details](paper-trading/summary.md)
@@ -65,6 +93,9 @@ Newest first. Times are New York time. Each sale shows contracts @ price, time. 
 ![Latest paper trade](paper-trading/charts/2026-11-25-gold.svg)
 
 [Full journal with every fill](paper-trading/paper-journal.md)
+
+
+</details>
 
 ## 👔 CEO check
 
