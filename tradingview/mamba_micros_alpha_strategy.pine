@@ -79,6 +79,7 @@ q1          = input.int(2, "Contracts to sell at Target 1", minval = 1, maxval =
 q2          = input.int(2, "Contracts to sell at Target 2", minval = 1, maxval = 10)
 q3          = input.int(1, "Contracts to sell at Target 3", minval = 1, maxval = 10)
 q4          = input.int(1, "Runner: contracts kept after Target 3", minval = 0, maxval = 10)
+sizeX       = input.int(3, "Size: this many times the 2/2/1 + 1 runner plan (3 = 18 micros: 6/6/3 + 3 runners)", minval = 1, maxval = 13)
 runnerPts   = input.float(300, "Runner: sell at this many points from the entry", minval = 1)
 spacing     = input.float(30, "Points between targets", minval = 1)
 trailRoom   = input.float(5, "After Targets 1, 2 and 3: stop this many points under that candle's low", minval = 0)
@@ -215,15 +216,22 @@ if inWatch and not traded and not dayOver and not resetDue and strategy.position
     stopPx  = d == 1 ? low : high
     risk1   = math.abs(close - stopPx) * syminfo.pointvalue
     allow   = math.min(dailyLoss + todayPnl, bal - floorLvl)
-    plan    = d == 0 or risk1 <= 0 ? 0 : risk1 * contracts < allow ? 1 : risk1 * (q4 > 0 ? 4 : 3) < allow ? 2 : risk1 * 3 < allow ? 3 : risk1 * 2 < allow ? 4 : risk1 < allow ? 5 : 0
+    // Size (since 2026-11-28): the biggest multiple of the 2/2/1 + 1 plan, up to
+    // sizeX, whose stop fits today's loss room; else 1/1/1/1, 1/1/1, 1/1, 1.
+    int mult = 0
+    if d != 0 and risk1 > 0
+        for k = sizeX to 1
+            if mult == 0 and risk1 * contracts * k < allow and contracts * k <= maxMinis
+                mult := k
+    plan    = d == 0 or risk1 <= 0 ? 0 : mult > 0 ? 1 : risk1 * (q4 > 0 ? 4 : 3) < allow ? 2 : risk1 * 3 < allow ? 3 : risk1 * 2 < allow ? 4 : risk1 < allow ? 5 : 0
     if d != 0 and plan == 0
         skipped += 1
         traded  := true    // one try a day, like the micros script
     if d != 0 and plan > 0
-        s1 := plan == 1 ? q1 : 1
-        s2 := plan == 1 ? q2 : plan <= 4 ? 1 : 0
-        s3 := plan == 1 ? q3 : plan <= 3 ? 1 : 0
-        s4 := plan == 1 ? q4 : plan == 2 and q4 > 0 ? 1 : 0
+        s1 := plan == 1 ? q1 * mult : 1
+        s2 := plan == 1 ? q2 * mult : plan <= 4 ? 1 : 0
+        s3 := plan == 1 ? q3 * mult : plan <= 3 ? 1 : 0
+        s4 := plan == 1 ? q4 * mult : plan == 2 and q4 > 0 ? 1 : 0
         qtyNow = s1 + s2 + s3 + s4
         id     = d == 1 ? "Long" : "Short"
         t1Lvl  := close + d * step
