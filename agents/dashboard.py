@@ -563,7 +563,9 @@ def build_dashboard(now):
             if os.path.exists(os.path.join("reports", "charts", chart)):
                 out += [f"![{label}: MAMBA, Opening Range, Session Breakout](reports/charts/{chart})", ""]
         out += ["*Your three TradingView scripts on Nasdaq and gold from Nov 15 on, read from TradingView's "
-                "Strategy Tester (saved in `tradingview/script-trades/`). Ask Claude to refresh them.*", ""]
+                "Strategy Tester (saved in `tradingview/script-trades/`; ask Claude to refresh them). The purple "
+                "**MAMBA log** line is MAMBA's permanent trade log (`paper-trading/mamba.csv`): it updates every "
+                "day on its own.*", ""]
         backtests = [c for c in ("nasdaq-scripts.svg", "gold-scripts.svg")
                      if os.path.exists(os.path.join("reports", "charts", c))]
         if backtests:

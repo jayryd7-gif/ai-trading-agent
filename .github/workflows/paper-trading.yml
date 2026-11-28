@@ -56,6 +56,7 @@ jobs:
             echo "No new sessions recorded"
             exit 0
           fi
+          python agents/scripts_chart.py   # MAMBA log line on the scripts charts
           python agents/dashboard.py
           git config user.name "paper-trader"
           git config user.email "paper-trader@users.noreply.github.com"

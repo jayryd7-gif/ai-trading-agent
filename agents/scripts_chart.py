@@ -13,9 +13,13 @@ trade) and a card with the best entry times across all three.
 
     python3 agents/scripts_chart.py
 
+Each chart also has a 4th line: MAMBA's permanent trade log (paper-trading/mamba.csv), which
+updates every day without a TradingView read.
+
 Writes reports/charts/nasdaq-scripts.svg and reports/charts/gold-scripts.svg.
 """
 
+import csv
 import glob
 import json
 import os
@@ -35,6 +39,13 @@ SCRIPTS = [  # (TradingView name, card name, short line label, colour)
     ("OPENING RANGE - Session Breakout (tracking)", "Opening Range", "Opening Range", C.ORANGE),
     ("Session Breakout - Tradeify 50K", "Session Breakout 50K", "Session BO", C.AQUA),
 ]
+# MAMBA's permanent trade log (agents/mamba_log.py, updated every day by the paper trading
+# workflow): every MAMBA trade kept forever, so this line keeps going after TradingView drops
+# old bars and between TradingView reads.
+LOG = ("MAMBA log", "MAMBA log (every trade, kept forever)", "MAMBA log", "#8a5cd6")
+LOG_CSV = os.path.join("paper-trading", "mamba.csv")
+LOG_MARKET = {"MNQ": "nasdaq", "MGC": "gold"}
+LOG_CONTRACTS = 6             # 2 / 2 / 1 + 1 runner
 
 
 def money(v):
@@ -61,20 +72,34 @@ def trades(raw):
     return rows
 
 
+def log_trades(key):
+    """MAMBA's permanent log for one market, in the TradingView trade format."""
+    if not os.path.exists(LOG_CSV):
+        return []
+    with open(LOG_CSV, newline="") as f:
+        rows = [r for r in csv.DictReader(f) if r["market"] == LOG_MARKET[key]]
+    return trades([[f"{r['day']} {r['entry_time']}", r["exit_time"][-5:], "l" if r["direction"] == "long" else "s",
+                    LOG_CONTRACTS, float(r["net"]), None] for r in rows])
+
+
 def length_text(m):
     if m is None:
         return "?"
     return f"{m} min" if m < 90 else f"{m / 60:.1f} h"
 
 
-def build(market_data, since=None):
+def build(market_data, since=None, log=None):
     accounts, everything, period = [], [], []
-    for tv_name, name, short, color in SCRIPTS:
-        ts = trades(market_data[tv_name]["trades"]) if market_data and tv_name in market_data else []
+    for tv_name, name, short, color in SCRIPTS + [LOG]:
+        if tv_name == LOG[0]:
+            ts = log or []
+        else:
+            ts = trades(market_data[tv_name]["trades"]) if market_data and tv_name in market_data else []
         if since:
             ts = [t for t in ts if t["day"] >= since]
         tv_dd = market_data[tv_name].get("dd") if market_data and tv_name in market_data and not since else None
-        everything += [(short, t) for t in ts]
+        if tv_name != LOG[0]:
+            everything += [(short, t) for t in ts]   # the log repeats MAMBA: keep it out of the times card
         series, run = [], 0.0
         for t in ts:
             run += t["net"]
@@ -94,8 +119,9 @@ def build(market_data, since=None):
         def row(t, arrow):
             d = date.fromisoformat(t["day"])
             return (arrow, f"{d:%b} {d.day}", f"{money(t['net'])} ({t['pct']:+.1f}%)",
-                    f"{t['contracts']} contracts · went ${t['against']:,.0f} against · "
-                    f"{length_text(t['min'])} · {t['side']}")
+                    f"{t['contracts']} contracts · "
+                    + (f"went ${t['against']:,.0f} against · " if t["against"] is not None else "")
+                    + f"{length_text(t['min'])} · {t['side']}")
 
         total = sum(t["net"] for t in ts)
         mins = [t["min"] for t in ts if t["min"] is not None]
@@ -157,15 +183,15 @@ def main():
     for key, label, out in MARKETS:
         for since, suffix in ((None, ""), (LIVE_FROM, "-live")):
             source = data if since else first      # the full-period chart stays the first read
-            accounts, period = build(source.get(key) if source else None, since)
+            accounts, period = build(source.get(key) if source else None, since, log_trades(key))
             if since:
                 d = date.fromisoformat(since)
-                title = f"{label} scripts since {d:%b} {d.day}: MAMBA vs Opening Range vs Session Breakout"
+                title = f"{label} scripts since {d:%b} {d.day}: MAMBA vs Opening Range vs Session Breakout + MAMBA log"
                 sub = (f"Forward results from {since} · read from TradingView (latest read {saved}) · "
                        f"% = share of the 50K account")
                 empty = f"Starts with the first trade from {d:%b} {d.day} on · ask Claude to refresh from TradingView"
             else:
-                title = f"{label} scripts: MAMBA vs Opening Range vs Session Breakout"
+                title = f"{label} scripts: MAMBA vs Opening Range vs Session Breakout + MAMBA log"
                 sub = (f"Running profit per script · {period[0]} to {period[-1]} · from TradingView's Strategy Tester · "
                        f"% = share of the 50K account" if period else "No TradingView trades saved yet")
                 empty = "No trades saved yet"
@@ -175,7 +201,7 @@ def main():
             path = os.path.join("reports", "charts", out + suffix + ".svg")
             os.makedirs(os.path.dirname(path), exist_ok=True)
             open(path, "w").write(svg)
-            print(f"wrote {path}: " + ", ".join(f"{a['name']} {a['headline']}" for a in accounts[:3]))
+            print(f"wrote {path}: " + ", ".join(f"{a['name']} {a['headline']}" for a in accounts[:4]))
 
 
 if __name__ == "__main__":
