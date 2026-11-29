@@ -431,7 +431,7 @@ bgcolor(dayOver and inSess ? color.new(color.orange, 90) : na, title = "Daily lo
 
 // Name tag, so you always know which script you are looking at.
 var table tag = table.new(position.top_left, 1, 2, bgcolor = color.new(color.purple, 15), border_width = 1)
-if barstate.islast
+if barstate.islast or barstate.islastconfirmedhistory
     table.cell(tag, 0, 0, "OPENING RANGE (tracking only)", text_color = color.white, text_size = size.normal)
     table.cell(tag, 0, 1, "Not your real account. Trades are marked OR.", text_color = color.white, text_size = size.small)
 
@@ -446,7 +446,7 @@ statMoney(float v) => (v < 0 ? "-$" : "$") + str.tostring(math.abs(v), "#,###")
 statRow(int i, string k, string v, color c) =>
     table.cell(stats, 0, i, k, text_color = color.silver, text_size = size.tiny, text_halign = text.align_left)
     table.cell(stats, 1, i, v, text_color = c, text_size = size.tiny, text_halign = text.align_right)
-if showStats and barstate.islast
+if showStats and (barstate.islast or barstate.islastconfirmedhistory)
     float net   = 0.0
     float gw    = 0.0
     float gl    = 0.0

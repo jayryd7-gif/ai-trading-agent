@@ -184,7 +184,7 @@ plot(inTrade and q4 > 0 ? t4Lvl : na, "MAMBA runner target", color.new(color.aqu
 
 // Name tag (top left), so it is clear which script this is.
 var table tag = table.new(position.top_left, 1, 1, bgcolor = color.new(color.yellow, 20))
-if barstate.islast
+if barstate.islast or barstate.islastconfirmedhistory
     table.cell(tag, 0, 0, "MAMBA NQ (tracking only)", text_color = color.black, text_size = size.normal)
 
 
@@ -198,7 +198,7 @@ statMoney(float v) => (v < 0 ? "-$" : "$") + str.tostring(math.abs(v), "#,###")
 statRow(int i, string k, string v, color c) =>
     table.cell(stats, 0, i, k, text_color = color.silver, text_size = size.tiny, text_halign = text.align_left)
     table.cell(stats, 1, i, v, text_color = c, text_size = size.tiny, text_halign = text.align_right)
-if showStats and barstate.islast
+if showStats and (barstate.islast or barstate.islastconfirmedhistory)
     float net   = 0.0
     float gw    = 0.0
     float gl    = 0.0
