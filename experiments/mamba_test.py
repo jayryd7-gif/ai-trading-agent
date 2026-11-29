@@ -53,13 +53,20 @@ def trade_partials(candles, i, d, stop, targets, plan, moves, pv):
     breakeven after Target 1, Target 1's price after Target 2."""
     entry = candles[i][1].close
     left, banked, hit = sum(plan), 0.0, 0
+    fills = trade_partials.fills = []     # each sale: time, what, contracts, price, profit
     for t, c in candles[i + 1:]:
         if (c.low <= stop) if d == 1 else (c.high >= stop):
             banked += d * (stop - entry) * pv * left
+            fills.append({"time": t, "what": "Stop", "contracts": left, "price": round(stop, 2),
+                          "profit": round(d * (stop - entry) * pv * left, 2)})
             return banked - FEE * sum(plan), t
         while hit < len(targets) and ((c.high >= targets[hit]) if d == 1 else (c.low <= targets[hit])):
             banked += d * (targets[hit] - entry) * pv * plan[hit]
             left -= plan[hit]
+            if plan[hit]:
+                fills.append({"time": t, "what": f"T{hit + 1}" if hit < 3 else "Runner",
+                              "contracts": plan[hit], "price": round(targets[hit], 2),
+                              "profit": round(d * (targets[hit] - entry) * pv * plan[hit], 2)})
             hit += 1
             rule = moves.get(hit)
             if rule == "entry":
@@ -75,6 +82,10 @@ def trade_partials(candles, i, d, stop, targets, plan, moves, pv):
         if left == 0:
             return banked - FEE * sum(plan), t
     banked += d * (candles[-1][1].close - entry) * pv * left
+    if left:
+        fills.append({"time": candles[-1][0], "what": "Close", "contracts": left,
+                      "price": round(candles[-1][1].close, 2),
+                      "profit": round(d * (candles[-1][1].close - entry) * pv * left, 2)})
     return banked - FEE * sum(plan), candles[-1][0]
 
 
@@ -148,7 +159,10 @@ def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
             mamba.details.append({"day": day, "direction": "long" if d == 1 else "short",
                                   "entry_time": t, "entry": round(c.close, 2),
                                   "stop": round(stop, 2), "exit_time": out_at,
-                                  "net": round(net, 2)})
+                                  "net": round(net, 2), "top": top, "bottom": bottom,
+                                  "start": start, "targets": targets if exits else [],
+                                  "fills": list(getattr(trade_partials, "fills", [])) if exits else [],
+                                  "candles": cs})
             taken += 1
             if taken >= max_trades or net > 0:
                 break             # a win ends the day; a loss allows another try

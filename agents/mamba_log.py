@@ -21,6 +21,7 @@ so a trade here can now and then differ from the chart.
 Run: python agents/mamba_log.py   (the paper trading workflow runs it)
 """
 import csv
+import json
 import os
 import sys
 from datetime import datetime, timedelta
@@ -33,6 +34,11 @@ import mamba_test as M
 from data import SYMBOLS, load_from_yahoo
 
 CSV_PATH = os.path.join(ROOT, "paper-trading", "mamba.csv")
+# Each trade's sales, notes ("what could have gone better") and chart, for the
+# dashboard's trade journal (since 2026-11-29). Kept forever like the CSV.
+DETAILS_PATH = os.path.join(ROOT, "paper-trading", "mamba-details.json")
+CHART_DIR = os.path.join(ROOT, "paper-trading", "charts", "mamba")
+STEP = {"nasdaq": 30, "gold": 6}
 FIELDS = ["day", "market", "direction", "entry_time", "entry", "stop", "exit_time", "net"]
 COMMON = dict(lookback=6, target_r=1.0, push=1.0, stop_mode="candle", before=0,
               plan=(2, 2, 1, 1))
@@ -47,6 +53,86 @@ FINISHED_AFTER = {"nasdaq": timedelta(hours=6, minutes=30), "gold": timedelta(ho
 OPENS = {"nasdaq": (9, 30), "gold": (20, 0)}
 
 
+def lessons(market, t):
+    """Plain notes on what could have gone better, from the candles around the trade."""
+    d = 1 if t["direction"] == "long" else -1
+    entry, step = t["entry"], STEP[market]
+    cs = t["candles"]
+    during = [c for tt, c in cs if t["entry_time"] < tt <= t["exit_time"]]
+    after = [(tt, c) for tt, c in cs if tt > t["exit_time"]]
+    best = max((d * ((c.high if d == 1 else c.low) - entry) for c in during), default=0)
+    fills = t["fills"]
+    hit = [f for f in fills if f["what"].startswith("T") or f["what"] == "Runner"]
+    stopped = fills and fills[-1]["what"] == "Stop"
+    notes = []
+    if not hit:
+        notes.append(f"Price never reached Target 1: the best it did was +{best:.2f} points, "
+                     f"and Target 1 needed {step}.")
+    if stopped and after:
+        far, when = max(((d * ((c.high if d == 1 else c.low) - entry), tt) for tt, c in after),
+                        key=lambda x: x[0])
+        if not hit and far >= step:
+            notes.append(f"After the stop, price turned and reached +{far:.2f} points by {when:%H:%M}. "
+                         f"The stop ({abs(entry - t['stop']):.2f} points from the entry, at the breakout "
+                         f"candle) was too tight that day.")
+        elif hit and far >= len(hit) * step + step:
+            notes.append(f"The last contracts were stopped at {fills[-1]['price']}, then price reached "
+                         f"+{far:.2f} points by {when:%H:%M}. A looser stop after the targets would have "
+                         "caught more.")
+        elif hit:
+            notes.append("Moving the stop after each target locked in the profit; price never reached "
+                         "the next target afterwards.")
+        else:
+            notes.append("The breakout failed and price kept going the other way, so the stop did its "
+                         "job and kept the loss small.")
+    if any(f["what"] == "Runner" for f in fills):
+        notes.append("Every target and the runner target paid: the best possible result for this plan.")
+    key = t["top"] if d == 1 else t["bottom"]
+    past = d * (entry - key)
+    if past > step / 2:
+        notes.append(f"The entry was {past:.2f} points past the breakout level ({key:.2f}), chasing a "
+                     "stretched move. A smaller breakout candle would have meant a tighter stop.")
+    return notes or ["Nothing to improve: the trade followed the plan."]
+
+
+def chart(market, t, path):
+    """The same chart as the paper trader's trades (agents/trade_review.py)."""
+    import trade_review
+    d = 1 if t["direction"] == "long" else -1
+    result = {"session_start": t["start"], "exit_time": t["exit_time"], "instrument": market,
+              "direction": t["direction"], "entry": t["entry"], "stop": t["stop"],
+              "key_high": round(t["top"], 2), "key_low": round(t["bottom"], 2),
+              "sell_plan": [2, 2, 1], "entry_time": t["entry_time"], "contracts": 6,
+              "fills": [{"time": f"{f['time']:%H:%M}", "price": f["price"], "profit": f["profit"],
+                         "contracts": f["contracts"]} for f in t["fills"]],
+              "date": t["day"].isoformat(), "profit": sum(f["profit"] for f in t["fills"])}
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    try:
+        return trade_review.draw(result, t["candles"], path)
+    except Exception as error:      # a chart is nice to have, never worth failing the log
+        print(f"No chart for {market} {t['day']}: {error}")
+        return None
+
+
+def detail(market, t):
+    key = f"{t['day'].isoformat()}|{market}"
+    path = os.path.join(CHART_DIR, f"{t['day'].isoformat()}-{market}.svg")
+    drawn = chart(market, t, path)
+    return key, {"fills": [{"time": f"{f['time']:%H:%M}", "what": f["what"], "contracts": f["contracts"],
+                            "price": f["price"], "profit": f["profit"]} for f in t["fills"]],
+                 "targets": [round(x, 2) for x in t["targets"][:3]],
+                 "lessons": lessons(market, t),
+                 "chart": os.path.relpath(path, ROOT) if drawn is not False and os.path.exists(path) else ""}
+
+
+def read_details():
+    try:
+        with open(DETAILS_PATH) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
 def read_rows():
     if not os.path.exists(CSV_PATH):
         return []
@@ -54,7 +140,7 @@ def read_rows():
         return list(csv.DictReader(f))
 
 
-def new_rows(now, done):
+def new_rows(now, done, details=None):
     rows = []
     for market, cfg in SETTINGS.items():
         data = {market: load_from_yahoo(SYMBOLS[market], "5m", "60d")}
@@ -63,7 +149,13 @@ def new_rows(now, done):
             key = (t["day"].isoformat(), market)
             hour, minute = OPENS[market]
             opened = datetime(t["day"].year, t["day"].month, t["day"].day, hour, minute)
-            if key in done or opened + FINISHED_AFTER[market] > now:
+            if opened + FINISHED_AFTER[market] > now:
+                continue
+            if details is not None and f"{key[0]}|{market}" not in details and \
+                    (key not in done or done[key] == round(float(t["net"]), 2)):
+                k, v = detail(market, t)       # only when it is the same trade as the log's
+                details[k] = v
+            if key in done:
                 continue
             rows.append({"day": key[0], "market": market, "direction": t["direction"],
                          "entry_time": f"{t['entry_time']:%H:%M}", "entry": t["entry"],
@@ -92,8 +184,11 @@ def summary(rows):
 def main(now=None):
     now = now or datetime.now(ZoneInfo("America/New_York")).replace(tzinfo=None)
     rows = read_rows()
-    done = {(r["day"], r["market"]) for r in rows}
-    added = new_rows(now, done)
+    done = {(r["day"], r["market"]): round(float(r["net"]), 2) for r in rows}
+    details = read_details()
+    added = new_rows(now, done, details)
+    with open(DETAILS_PATH, "w") as f:
+        json.dump(details, f, indent=1, sort_keys=True)
     rows = sorted(rows + added, key=lambda r: (r["day"], r["market"]))
     os.makedirs(os.path.dirname(CSV_PATH), exist_ok=True)
     with open(CSV_PATH, "w", newline="") as f:

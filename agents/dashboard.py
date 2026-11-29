@@ -185,21 +185,44 @@ def mamba_journal_section(how_many=15):
             f"({worst_day[0]}) · biggest drop from a high {_money(-dd)} · "
             f"best day = {best_day[1] / total:.0%} of the profit" if total > 0 else
             f"- Best day {_money(best_day[1])} · worst day {_money(worst_day[1])}",
-            "", "Newest first, New York time. Nasdaq trades 9:30-11:00 AM, gold 8-10 PM. "
-            "6 micro contracts: 2 / 2 / 1 sold at the 3 targets and 1 runner. "
-            "From MAMBA's permanent log (Yahoo prices, so a trade can differ a little from TradingView). "
-            "[Every trade](paper-trading/mamba.csv) · [The script](tradingview/mamba_nq_strategy.pine)", "",
-            "| Date | Market | Side | Entry | Stop | Out | Result | Balance after |",
-            "|---|---|---|---|---|---|---|---|"]
-    bal, after = 50000.0, []
-    for n in nets:
-        bal += n
-        after.append(bal)
-    for r, n, b in list(zip(rows, nets, after))[::-1][:how_many]:
+            "", "Newest first. Times are New York time. Nasdaq trades 9:30-11:00 AM, gold 8-10 PM. "
+            "6 micro contracts: 2 / 2 / 1 sold at the 3 targets and 1 runner. Each sale shows contracts @ "
+            "price, time. The 📈 link opens a chart of the trade; TV opens the same market on TradingView "
+            "(add [the MAMBA script](tradingview/mamba_nq_strategy.pine) to see each trade marked). "
+            "From MAMBA's permanent log on Yahoo prices, so a trade can differ a little from TradingView. "
+            "[Every trade](paper-trading/mamba.csv)", "",
+            "| Date | Market | Side | Lots | Entry | Target 1 | Target 2 | Target 3 / out | "
+            "Result | What could have gone better | See it |",
+            "|---|---|---|---|---|---|---|---|---|---|---|"]
+    details = mamba_log.read_details()
+
+    def sale(f, label=""):
+        return (f"{label}{f['contracts']} @ {f['price']}, {f['time']} "
+                f"({_money(f['profit'])})")
+
+    latest_chart = None
+    for r, n in list(zip(rows, nets))[::-1][:how_many]:
         market = "Nasdaq" if r["market"] == "nasdaq" else "Gold"
-        out.append(f"| {r['day']} | {market} | {r['direction']} | {r['entry']} @ {r['entry_time']} | "
-                   f"{r['stop']} | {r['exit_time'][-5:]} | {'✅' if n > 0 else '❌'} **{_money(n)}** | "
-                   f"{_money(b)} |")
+        info = details.get(f"{r['day']}|{r['market']}", {})
+        fills = info.get("fills", [])
+        cells = {}
+        for f in fills:
+            if f["what"] in ("T1", "T2"):
+                cells[f["what"]] = sale(f)
+        last = [sale(f, "T3: " if f["what"] == "T3" else "runner: " if f["what"] == "Runner"
+                     else "stop: " if f["what"] == "Stop" else "closed: ")
+                for f in fills if f["what"] not in ("T1", "T2")]
+        notes = "<br>".join(f"• {x}" for x in info.get("lessons", [])) or "Older than the saved details."
+        see = [f"[TV]({TV_LINKS[r['market']]})"]
+        if info.get("chart"):
+            see.insert(0, f"[📈 chart]({info['chart']})")
+            latest_chart = latest_chart or info["chart"]
+        out.append(f"| {r['day']} | {market} | {r['direction']} | 6 | {r['entry']} @ {r['entry_time']}"
+                   f"<br>stop {r['stop']} | {cells.get('T1', '–')} | {cells.get('T2', '–')} | "
+                   f"{'<br>'.join(last) or '–'} | {'✅' if n > 0 else '❌'} **{_money(n)}**<br>out "
+                   f"{r['exit_time'][-5:]} | {notes} | {' · '.join(see)} |")
+    if latest_chart:
+        out += ["", "**Latest trade:**", "", f"![Latest MAMBA trade]({latest_chart})"]
     return out + [""]
 
 

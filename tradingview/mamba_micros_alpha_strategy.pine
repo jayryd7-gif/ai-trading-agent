@@ -301,12 +301,12 @@ if barstate.islast
 // Partial exits of one trade count as one trade. ----
 statsFrom  = input.time(timestamp("2026-11-04T00:00:00-05:00"), "Stats panel: count trades from (New York time)")
 showStats  = input.bool(true, "Show the stats panel")
-statsWhere = input.string("Middle right", "Stats panel position", options = ["Top right", "Middle right", "Bottom right", "Bottom left"])
-var table stats = table.new(statsWhere == "Top right" ? position.top_right : statsWhere == "Middle right" ? position.middle_right : statsWhere == "Bottom right" ? position.bottom_right : position.bottom_left, 2, 13, bgcolor = color.new(color.black, 15), border_width = 1)
+statsWhere = input.string("Bottom left", "Stats panel position", options = ["Top right", "Middle right", "Bottom right", "Top center", "Bottom center", "Middle left", "Bottom left"])
+var table stats = table.new(statsWhere == "Top right" ? position.top_right : statsWhere == "Middle right" ? position.middle_right : statsWhere == "Bottom right" ? position.bottom_right : statsWhere == "Top center" ? position.top_center : statsWhere == "Bottom center" ? position.bottom_center : statsWhere == "Middle left" ? position.middle_left : position.bottom_left, 2, 13, bgcolor = color.new(color.black, 15), border_width = 1)
 statMoney(float v) => (v < 0 ? "-$" : "$") + str.tostring(math.abs(v), "#,###")
 statRow(int i, string k, string v, color c) =>
-    table.cell(stats, 0, i, k, text_color = color.silver, text_size = size.small, text_halign = text.align_left)
-    table.cell(stats, 1, i, v, text_color = c, text_size = size.small, text_halign = text.align_right)
+    table.cell(stats, 0, i, k, text_color = color.silver, text_size = size.tiny, text_halign = text.align_left)
+    table.cell(stats, 1, i, v, text_color = c, text_size = size.tiny, text_halign = text.align_right)
 if showStats and barstate.islast
     float net   = 0.0
     float gw    = 0.0
