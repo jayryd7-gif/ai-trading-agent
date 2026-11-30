@@ -101,6 +101,8 @@ watchAfter  = input.int(90, "Until this many minutes after 9:30 (90 = 11:00 AM)"
 startFrom   = input.time(timestamp("2026-11-30T00:00:00-05:00"), "The account starts on (New York time)")
 showLines   = input.bool(true, "Draw the structure lines while watching")
 nearKey     = input.float(10, "Nasdaq: skip a breakout that closes less than this many points past the 7:30-9:30 high/low (0 = off)", minval = 0)
+maxStopPts  = input.float(60, "Nasdaq: stop at most this many points from the entry (0 = off, since 2026-11-30)", minval = 0)
+ddBuffer    = input.float(1000, "Keep this much room above the max-loss floor: no trade may risk it, and everything closes if the account gets this close (since 2026-11-30)", minval = 0)
 // ------------------------------------------
 
 if timeframe.period != "5"
@@ -219,8 +221,10 @@ if inWatch and not traded and not dayOver and not resetDue and strategy.position
     unclear = not isGold and nearKey > 0 and d0 != 0 and not na(keyNow) and d0 * (close - keyNow) >= 0 and d0 * (close - keyNow) < nearKey
     d = unclear ? 0 : d0
     stopPx  = d == 1 ? low : high
+    if not isGold and maxStopPts > 0 and d != 0 and math.abs(close - stopPx) > maxStopPts
+        stopPx := close - d * maxStopPts     // a 60-point cap: tighter stop, bigger size inside the loss room
     risk1   = math.abs(close - stopPx) * syminfo.pointvalue
-    allow   = math.min(math.min(dayExit, dailyLoss) + todayPnl, bal - floorLvl)
+    allow   = math.min(math.min(dayExit, dailyLoss) + todayPnl, bal - floorLvl - ddBuffer)
     // Size (since 2026-11-28): the biggest multiple of the 2/2/1 + 1 plan, up to
     // sizeX, whose stop fits today's loss room; else 1/1/1/1, 1/1/1, 1/1, 1.
     int mult = 0
@@ -271,6 +275,11 @@ if strategy.position_size != 0 and time >= closeAt
 
 // ---- Tradeify limits: the daily loss closes everything for the day; the
 // floor closes everything and counts a blown account ----
+// Drawdown safety (since 2026-11-30): close everything and stop for the day
+// once the account (closed + open) is within ddBuffer of the max-loss floor.
+if strategy.position_size != 0 and not resetDue and ddBuffer > 0 and bal + strategy.openprofit <= floorLvl + ddBuffer
+    strategy.close_all(comment = "Drawdown safety exit", alert_message = syminfo.ticker + " MAMBA MICROS: within $" + str.tostring(ddBuffer, "#") + " of the max-loss floor, closed all")
+    dayOver := true
 if not resetDue and bal + strategy.openprofit <= floorLvl
     strategy.close_all(comment = "Drawdown floor hit", alert_message = syminfo.ticker + " MAMBA MICROS: drawdown floor hit, closed all")
     blown    += 1

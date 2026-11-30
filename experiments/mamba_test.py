@@ -91,7 +91,8 @@ def trade_partials(candles, i, d, stop, targets, plan, moves, pv):
 
 def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
           target_r=1.0, stop_mode="structure", room=0.0, open_at=None, max_trades=1,
-          exits=None, moves=None, plan=(2, 2, 2), levels="structure", margin=0.0, near_key=0.0):
+          exits=None, moves=None, plan=(2, 2, 2), levels="structure", margin=0.0, near_key=0.0,
+          max_stop=0.0):
     ev = R.timeline(data[instrument])
     last = ev[-1][0]
     first = (last - timedelta(days=days)).date()
@@ -146,6 +147,8 @@ def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
                 stop = (bottom if d == 1 else top) - d * room
             else:                                   # the breakout candle's far end
                 stop = (c.low if d == 1 else c.high) - d * room
+            if max_stop and abs(c.close - stop) > max_stop:   # cap the stop distance
+                stop = c.close - d * max_stop
             if exits:
                 kind, steps = exits
                 entry = c.close
