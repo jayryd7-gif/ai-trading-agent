@@ -1,6 +1,6 @@
 # Agent dashboard
 
-Last updated 2026-11-29 11:59 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
+Last updated 2026-11-29 22:07 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
 
 **[🪙 Open the Crypto Dashboard →](CRYPTO-DASHBOARD.md)** · **[𝕏 Open the X Brief Dashboard →](X-DASHBOARD.md)**
 
@@ -21,8 +21,8 @@ Last updated 2026-11-29 11:59 New York time. Everything here is written by softw
 | 🔴 | World news brief | Overnight news and today's events: politics, economy, war, trade | 11 days ago | daily about 5-6 AM New York time |
 | 🔴 | Crypto research brief | Pumping coins, whales, government and adoption news | 11 days ago | daily about 5:30-6:30 AM New York time |
 | 🔴 | Stock research brief | Movers, AI, nuclear, minerals, earnings dates and estimates | 11 days ago | Mon, Wed, Fri about 6-7 AM New York time |
-| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | 43 hours ago | after each session ends |
-| 🟢 | Scorer | Checks each lean against what price did | 38 hours ago | after each session ends |
+| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | 2 days ago | after each session ends |
+| 🟢 | Scorer | Checks each lean against what price did | 48 hours ago | after each session ends |
 
 🟢 ran recently  🟡 a bit late  🔴 check it  ⚪ never ran
 
@@ -155,31 +155,28 @@ Newest first. Times are New York time. Each sale shows contracts @ price, time. 
 ## 📅 Weekly report
 
 <details>
-<summary><b>Week ending 2026-11-22</b></summary>
+<summary><b>Week ending 2026-11-29</b></summary>
 
 #### The week in one look
 
-- **Futures paper:** +$812 this week
+- **Futures paper:** -$2,165 this week
 - **Rotation bot:** $0.00 this week
-- **Buy-and-hold bot:** -$49.50 this week
-- **AI costs:** $2.29 this week
+- **Buy-and-hold bot:** -$19.00 this week
+- **AI costs:** $0.00 this week
 
 #### Futures paper trading
 
-- **This week:** +$812 after fees, 7 trades (5 wins, 2 losses), 3 sessions with no trade
-- **Since paper trading began:** -$316 over 32 trades
-- Nasdaq (MNQ): -$288 over 3 trades
-- Gold (MGC): +$1,100 over 4 trades
+- **This week:** -$2,165 after fees, 4 trades (0 wins, 4 losses), 3 sessions with no trade
+- **Since paper trading began:** -$2,481 over 36 trades
+- Nasdaq (MNQ): $0 over 0 trades
+- Gold (MGC): -$2,165 over 4 trades
 
 | Day | Market | Side | Entry | Result |
 |---|---|---|---|---|
-| 2026-11-16 | gold | short | 3875.3 at 20:05 | +$655 |
-| 2026-11-16 | nasdaq | short | 27437.0 at 10:00 | +$237 |
-| 2026-11-17 | gold | short | 3849.2 at 20:20 | -$385 |
-| 2026-11-17 | nasdaq | short | 27266.75 at 09:35 | -$762 |
-| 2026-11-18 | gold | short | 3810.4 at 20:45 | +$415 |
-| 2026-11-20 | gold | short | 3576.0 at 20:25 | +$415 |
-| 2026-11-20 | nasdaq | long | 26432.0 at 09:55 | +$237 |
+| 2026-11-23 | gold | long | 3618.1 at 20:10 | -$605 |
+| 2026-11-24 | gold | long | 3674.1 at 20:35 | -$680 |
+| 2026-11-25 | gold | short | 3534.1 at 20:20 | -$310 |
+| 2026-11-26 | gold | short | 3586.1 at 20:35 | -$570 |
 
 #### TradingView strategy
 
@@ -195,14 +192,13 @@ Export the List of trades from each chart and say "update TradingView" to refres
 | Bot | Start of week | End of week | Change | Since it started ($1,000) |
 |---|---|---|---|---|
 | Rotation bot | $979.35 | $979.35 | $0.00 (+0.0%) | -$20.65 |
-| Buy-and-hold bot | $753.33 | $703.83 | -$49.50 (-6.6%) | -$296.17 |
+| Buy-and-hold bot | $714.82 | $695.82 | -$19.00 (-2.7%) | -$304.18 |
 
 **Alpaca copy:** 0 order(s) this week.
 
 #### Market briefs (Nasdaq and gold)
 
-- 2 briefs scored; 0 gave a direction, 0 of those were right.
-- 2 were Neutral.
+No briefs scored this week.
 
 #### CEO check
 
@@ -210,16 +206,7 @@ Export the List of trades from each chart and say "update TradingView" to refres
 
 #### AI costs this week
 
-| Agent | Runs | Cost |
-|---|---|---|
-| crypto-brief | 3 | $0.72 |
-| market-brief-nasdaq | 3 | $0.61 |
-| stock-brief | 2 | $0.48 |
-| world-brief | 3 | $0.30 |
-| market-brief-gold | 1 | $0.17 |
-| **Total** | 12 | **$2.29** |
-
-At this pace: about $10 a month.
+No AI runs logged this week.
 
 [Main dashboard](../../DASHBOARD.md) · [Crypto dashboard](../../CRYPTO-DASHBOARD.md)
 
