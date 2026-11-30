@@ -1,6 +1,6 @@
 # 👔 CEO check
 
-*Checked 2026-11-29 22:07 New York time. Plain code, no AI.*
+*Checked 2026-11-30 03:55 New York time. Plain code, no AI.*
 
 **❌ 6 broken rule(s)**: 8 passed, 0 warnings, 6 broken rules.
 
@@ -26,7 +26,7 @@
 
 ### Costs
 
-- ✅ Spent $11.37 so far this month on 97 AI runs; on pace for about $12 (budget $50).
+- ✅ Spent $11.37 so far this month on 97 AI runs; on pace for about $11 (budget $50).
 
 ### Agent health
 
@@ -36,7 +36,7 @@
 
 ### Ready to run on its own?
 
-- ✅ 29 of 15 trading days on the paper record
+- ✅ 30 of 15 trading days on the paper record
 - ⏳ 3 rule problem(s) in the paper trader above
 - ⏳ the Tradeify practice account never failed
 - ⏳ the Tradeify practice evaluation has not passed yet
