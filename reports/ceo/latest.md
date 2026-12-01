@@ -1,6 +1,6 @@
 # 👔 CEO check
 
-*Checked 2026-11-30 19:02 New York time. Plain code, no AI.*
+*Checked 2026-12-01 05:54 New York time. Plain code, no AI.*
 
 **❌ 6 broken rule(s)**: 8 passed, 0 warnings, 6 broken rules.
 
@@ -9,7 +9,7 @@
 - ❌ Tradeify practice evaluation failed: reset on 2026-10-28: only $96 above the floor, too close for any trade.
 - ❌ Tradeify practice evaluation failed: reset on 2026-11-02: only $299 above the floor, too close for any trade.
 - ❌ Tradeify practice evaluation failed: reset on 2026-11-26: only $324 above the floor, too close for any trade.
-- ✅ Tradeify practice evaluation: $1,430 above the $2,000 trailing drawdown floor.
+- ✅ Tradeify practice evaluation: $1,190 above the $2,000 trailing drawdown floor.
 
 ### Your trade journal
 
@@ -26,7 +26,7 @@
 
 ### Costs
 
-- ✅ Spent $11.37 so far this month on 97 AI runs; on pace for about $11 (budget $50).
+- ✅ Spent $0.00 so far this month on 0 AI runs; on pace for about $0 (budget $50).
 
 ### Agent health
 
@@ -36,11 +36,11 @@
 
 ### Ready to run on its own?
 
-- ✅ 30 of 15 trading days on the paper record
+- ✅ 31 of 15 trading days on the paper record
 - ⏳ 3 rule problem(s) in the paper trader above
 - ⏳ the Tradeify practice account never failed
 - ⏳ the Tradeify practice evaluation has not passed yet
-- ⏳ profit factor 0.76 (needs 1.3 or more), total $-2,481 over 36 trades
+- ⏳ profit factor 0.74 (needs 1.3 or more), total $-2,721 over 37 trades
 - ✅ worst trading day $-1,148 (needs $-1,250 or better)
 - ⏳ You: Tradeify confirms in writing that TradersPost automation is allowed on the Select 50K
 - ⏳ You: 2+ weeks of the live 50K alerts traded by hand with no rule broken
