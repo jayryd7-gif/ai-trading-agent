@@ -4,6 +4,30 @@ Written automatically by paper_trader.py as each paper trade closes. Nothing her
 
 ---
 
+### ❌ 2026-12-01 | Gold (MGC) | Short | -$240
+- **Session start (New York):** 2026-11-30 20:00
+- **Why:** two 5-minute candles closed beyond the key low (3629.8)
+- **Entry:** Sold short **5 contracts** at **3629.4** at **20:30** (sell plan 1/2/2)
+- **Stop:** 3634.1
+
+| Time | What | Contracts | Price | Profit |
+|---|---|---|---|---|
+| 20:35 | Stop | 5 | 3634.1 | -$235 |
+
+- **Exit:** last contract out at **20:35**, average 3634.1
+- **Result:** -$235 before fees, **-$240 after fees**
+- **What could have gone better:**
+  - Price never reached Target 1: the best it did was +2.00 points, and Target 1 needed 6.
+  - After the stop, price turned and reached +16.30 points by 21:00. The stop (4.70 points from entry) was too tight: a stop just past the key level (3629.800048828125) would have kept you in.
+  - Fakeout re-entry (switched off): price closed back beyond the entry at 20:45; re-entering 3 contracts at 3623.7 (stop 3633.2) would have made -$133.
+  - Biggest move against you while in the trade: 5.40 points ($270 on paper). Best move for you: 2.00 points.
+
+![Chart of this trade](charts/2026-11-30-gold.svg)
+
+[Open Gold (MGC) on TradingView](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) (add tradingview/breakout_strategy.pine to see this trade marked)
+
+---
+
 ### ❌ 2026-11-26 | Gold (MGC) | Short | -$570
 - **Session start (New York):** 2026-11-25 20:00
 - **Why:** two 5-minute candles closed beyond the key low (3586.4)
@@ -878,8 +902,8 @@ Written automatically by paper_trader.py as each paper trade closes. Nothing her
 
 ## Total
 
-- **Total profit / loss after fees:** **-$2,481** over 36 trades
-- **Winners:** 16 (44%), **losers:** 20
-- **Before fees:** -$2,317, fees paid: $164
+- **Total profit / loss after fees:** **-$2,721** over 37 trades
+- **Winners:** 16 (43%), **losers:** 21
+- **Before fees:** -$2,552, fees paid: $169
 - **Nasdaq (MNQ):** -$3,302 over 14 trades
-- **Gold (MGC):** $821 over 22 trades
+- **Gold (MGC):** $581 over 23 trades
