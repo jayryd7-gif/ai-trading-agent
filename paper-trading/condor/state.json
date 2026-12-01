@@ -83,6 +83,11 @@
    "date": "2026-11-27",
    "equity_usd": 7199.14,
    "start_usd": 6987.09
+  },
+  {
+   "date": "2026-12-01",
+   "equity_usd": 7199.14,
+   "start_usd": 6987.09
   }
  ],
  "months": {}

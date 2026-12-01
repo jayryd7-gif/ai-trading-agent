@@ -1,6 +1,6 @@
 # Wheel paper account ($10K CAD)
 
-Updated 2026-11-27 21:07 New York. Started 2026-11-16.
+Updated 2026-12-01 04:03 New York. Started 2026-11-16.
 
 | | |
 |---|---|
@@ -17,9 +17,9 @@ Updated 2026-11-27 21:07 New York. Started 2026-11-16.
 
 | Stock | Holding | Sold put on | Bought shares on | Got / paid | Option worth now | Stock now | Expiry | Up / down CAD | Up / down % |
 |---|---|---|---|---|---|---|---|---|---|
-| AAL | 1 put $11 | 2026-11-27 | - | got $0.28 | $0.28 | $12.57 | 2027-01-15 | 🔴 -1 | -0.1% |
-| RIVN | 1 put $11 | 2026-11-27 | - | got $0.59 | $0.59 | $11.71 | 2027-01-15 | 🔴 -1 | -0.1% |
-| SOFI | 1 put $14 | 2026-11-16 | - | got $0.55 | $1.08 | $13.07 | 2026-12-18 | 🔴 -77 | -3.8% |
-| VALE | 1 put $9 | 2026-11-27 | - | got $0.16 | $0.16 | $9.81 | 2027-01-15 | 🔴 -1 | -0.1% |
+| AAL | 1 put $11 | 2026-11-27 | - | got $0.28 | $0.28 | $12.85 | 2027-01-15 | 🔴 -1 | -0.1% |
+| RIVN | 1 put $11 | 2026-11-27 | - | got $0.59 | $0.59 | $12.24 | 2027-01-15 | 🔴 -1 | -0.1% |
+| SOFI | 1 put $14 | 2026-11-16 | - | got $0.55 | $1.08 | $13.48 | 2026-12-18 | 🔴 -77 | -3.8% |
+| VALE | 1 put $9 | 2026-11-27 | - | got $0.16 | $0.16 | $10.33 | 2027-01-15 | 🔴 -1 | -0.1% |
 
 Prices from Yahoo Finance option chains. Paper only: no real orders. Rules: agents/wheel_rules.py (account "ours"). Every move: [journal.md](journal.md).
