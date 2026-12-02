@@ -3,3 +3,4 @@ time_ny,ticker,action,type,strike,expiry,contracts,price,pnl_usd,cash_usd,note
 2026-11-16 21:35,HOOD,SOLD,put,65.0,2026-12-18,3,3.02,,201794.9,"3 cash-secured puts, delta 0.27, IV 73%, 32 days. Stock $72.06. Ties up $19,500."
 2026-11-16 21:35,NVDA,SOLD,put,142.0,2026-12-18,1,5.49,,202343.0,"1 cash-secured put, delta 0.27, IV 64%, 32 days. Stock $156.14. Ties up $14,200."
 2026-11-20 19:56,BE,SOLD,put,125.0,2026-12-18,1,11.29,,203471.1,"1 cash-secured put, delta 0.29, IV 128%, 28 days. Stock $142.39. Ties up $12,500."
+2026-12-02 10:45,BE,BOUGHT BACK,put,125.0,2026-12-18,1,0.34,1093.7,203436.7,Hit 80% profit.
