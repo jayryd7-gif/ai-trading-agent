@@ -1,6 +1,6 @@
 # Agent dashboard
 
-Last updated 2026-12-02 12:22 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
+Last updated 2026-12-02 13:17 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
 
 **[🪙 Open the Crypto Dashboard →](CRYPTO-DASHBOARD.md)** · **[𝕏 Open the X Brief Dashboard →](X-DASHBOARD.md)**
 
@@ -22,7 +22,7 @@ Last updated 2026-12-02 12:22 New York time. Everything here is written by softw
 | 🔴 | Crypto research brief | Pumping coins, whales, government and adoption news | 14 days ago | daily about 5:30-6:30 AM New York time |
 | 🔴 | Stock research brief | Movers, AI, nuclear, minerals, earnings dates and estimates | 14 days ago | Mon, Wed, Fri about 6-7 AM New York time |
 | 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | under an hour ago | after each session ends |
-| 🟢 | Scorer | Checks each lean against what price did | under an hour ago | after each session ends |
+| 🟢 | Scorer | Checks each lean against what price did | 1 hours ago | after each session ends |
 
 🟢 ran recently  🟡 a bit late  🔴 check it  ⚪ never ran
 
@@ -113,7 +113,7 @@ Newest first. Times are New York time. Each sale shows contracts @ price, time. 
 - ❌ Tradeify practice evaluation failed: reset on 2026-10-28: only $96 above the floor, too close for any trade.
 - ❌ Tradeify practice evaluation failed: reset on 2026-11-02: only $299 above the floor, too close for any trade.
 - ❌ Tradeify practice evaluation failed: reset on 2026-11-26: only $324 above the floor, too close for any trade.
-- ✅ Tradeify practice evaluation: $558 above the $2,000 trailing drawdown floor.
+- ⚠️ Tradeify practice evaluation: $264 above the $2,000 trailing drawdown floor.
 
 ##### Your trade journal
 
@@ -140,11 +140,11 @@ Newest first. Times are New York time. Each sale shows contracts @ price, time. 
 
 ##### Ready to run on its own?
 
-- ✅ 31 of 15 trading days on the paper record
+- ✅ 32 of 15 trading days on the paper record
 - ⏳ 3 rule problem(s) in the paper trader above
 - ⏳ the Tradeify practice account never failed
 - ⏳ the Tradeify practice evaluation has not passed yet
-- ⏳ profit factor 0.70 (needs 1.3 or more), total $-3,352 over 38 trades
+- ⏳ profit factor 0.68 (needs 1.3 or more), total $-3,646 over 39 trades
 - ✅ worst trading day $-1,148 (needs $-1,250 or better)
 - ⏳ You: Tradeify confirms in writing that TradersPost automation is allowed on the Select 50K
 - ⏳ You: 2+ weeks of the live 50K alerts traded by hand with no rule broken
