@@ -4,6 +4,31 @@ Written automatically by paper_trader.py as each paper trade closes. Nothing her
 
 ---
 
+### ❌ 2026-12-02 | Gold (MGC) | Short | -$294
+- **Session start (New York):** 2026-12-01 20:00
+- **Why:** two 5-minute candles closed beyond the key low (3606.9)
+- **Entry:** Sold short **3 contracts** at **3604.8** at **20:10** (sell plan 1/1/1)
+- **Stop:** 3614.5
+- **Small size:** less than $1,500 was left before the $4,000 max drawdown, so it traded 1 contract per target.
+
+| Time | What | Contracts | Price | Profit |
+|---|---|---|---|---|
+| 20:30 | Stop | 3 | 3614.5 | -$291 |
+
+- **Exit:** last contract out at **20:30**, average 3614.5
+- **Result:** -$291 before fees, **-$294 after fees**
+- **What could have gone better:**
+  - Price never reached Target 1: the best it did was +4.60 points, and Target 1 needed 6.
+  - After the stop, price turned and reached +10.00 points by 22:15. The stop (9.70 points from entry) was too tight: a stop just past the key level (3606.89990234375) would have kept you in.
+  - Fakeout re-entry (switched off): price closed back beyond the entry at 20:50; re-entering 3 contracts at 3603.2 (stop 3610.3) would have made -$216.
+  - Biggest move against you while in the trade: 11.60 points ($348 on paper). Best move for you: 4.60 points.
+
+![Chart of this trade](charts/2026-12-01-gold.svg)
+
+[Open Gold (MGC) on TradingView](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) (add tradingview/breakout_strategy.pine to see this trade marked)
+
+---
+
 ### ❌ 2026-12-01 | Nasdaq (MNQ) | Short | -$632
 - **Session start (New York):** 2026-12-01 09:30
 - **Why:** two 5-minute candles closed beyond the key low (27181.0)
@@ -927,8 +952,8 @@ Written automatically by paper_trader.py as each paper trade closes. Nothing her
 
 ## Total
 
-- **Total profit / loss after fees:** **-$3,352** over 38 trades
-- **Winners:** 16 (42%), **losers:** 22
-- **Before fees:** -$3,180, fees paid: $172
+- **Total profit / loss after fees:** **-$3,646** over 39 trades
+- **Winners:** 16 (41%), **losers:** 23
+- **Before fees:** -$3,472, fees paid: $175
 - **Nasdaq (MNQ):** -$3,934 over 15 trades
-- **Gold (MGC):** $581 over 23 trades
+- **Gold (MGC):** $287 over 24 trades
