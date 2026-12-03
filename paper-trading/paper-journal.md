@@ -4,6 +4,31 @@ Written automatically by paper_trader.py as each paper trade closes. Nothing her
 
 ---
 
+### ✅ 2026-12-03 | Nasdaq (MNQ) | Long | $357
+- **Session start (New York):** 2026-12-03 09:30
+- **Why:** two 5-minute candles closed beyond the key high (27328.25)
+- **Entry:** Bought **3 contracts** at **27432.25** at **09:35** (sell plan 1/1/1)
+- **Stop:** 27295.25
+- **Small size:** less than $1,500 was left before the $4,000 max drawdown, so it traded 1 contract per target.
+
+| Time | What | Contracts | Price | Profit |
+|---|---|---|---|---|
+| 09:40 | Target 1 | 1 | 27462.25 | $60 |
+| 09:55 | Target 2 | 1 | 27492.25 | $120 |
+| 09:55 | Target 3 | 1 | 27522.25 | $180 |
+
+- **Exit:** last contract out at **09:55**, average 27492.25
+- **Result:** $360 before fees, **$357 after fees**
+- **What could have gone better:**
+  - Price kept going 69.50 points past Target 3 (by 10:30). Letting the last 1 contract(s) run with a trailing stop could have made up to $139 more.
+  - Biggest move against you while in the trade: 57.75 points ($346 on paper). Best move for you: 94.75 points.
+
+![Chart of this trade](charts/2026-12-03-nasdaq.svg)
+
+[Open Nasdaq (MNQ) on TradingView](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) (add tradingview/breakout_strategy.pine to see this trade marked)
+
+---
+
 ### ❌ 2026-12-02 | Gold (MGC) | Short | -$294
 - **Session start (New York):** 2026-12-01 20:00
 - **Why:** two 5-minute candles closed beyond the key low (3606.9)
@@ -952,8 +977,8 @@ Written automatically by paper_trader.py as each paper trade closes. Nothing her
 
 ## Total
 
-- **Total profit / loss after fees:** **-$3,646** over 39 trades
-- **Winners:** 16 (41%), **losers:** 23
-- **Before fees:** -$3,472, fees paid: $175
-- **Nasdaq (MNQ):** -$3,934 over 15 trades
+- **Total profit / loss after fees:** **-$3,290** over 40 trades
+- **Winners:** 17 (42%), **losers:** 23
+- **Before fees:** -$3,112, fees paid: $178
+- **Nasdaq (MNQ):** -$3,576 over 16 trades
 - **Gold (MGC):** $287 over 24 trades

@@ -2840,6 +2840,41 @@
    27446.5
   ]
  },
+ "2026-12-02|gold": {
+  "chart": "paper-trading/charts/mamba/2026-12-02-gold.svg",
+  "fills": [
+   {
+    "contracts": 2,
+    "price": 3690.7,
+    "profit": 120.0,
+    "time": "20:55",
+    "what": "T1"
+   },
+   {
+    "contracts": 2,
+    "price": 3696.7,
+    "profit": 240.0,
+    "time": "21:00",
+    "what": "T2"
+   },
+   {
+    "contracts": 2,
+    "price": 3684.2,
+    "profit": -10.0,
+    "time": "21:15",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "The last contracts were stopped at 3684.2, then price reached +31.50 points by 01:45. A looser stop after the targets would have caught more.",
+   "The entry was 5.90 points past the breakout level (3678.80), chasing a stretched move. A smaller breakout candle would have meant a tighter stop."
+  ],
+  "targets": [
+   3690.7,
+   3696.7,
+   3702.7
+  ]
+ },
  "2026-12-02|nasdaq": {
   "chart": "paper-trading/charts/mamba/2026-12-02-nasdaq.svg",
   "fills": [
