@@ -2896,5 +2896,47 @@
    27250.0,
    27220.0
   ]
+ },
+ "2026-12-03|nasdaq": {
+  "chart": "paper-trading/charts/mamba/2026-12-03-nasdaq.svg",
+  "fills": [
+   {
+    "contracts": 2,
+    "price": 27403.0,
+    "profit": 120.0,
+    "time": "09:35",
+    "what": "T1"
+   },
+   {
+    "contracts": 2,
+    "price": 27433.0,
+    "profit": 240.0,
+    "time": "09:35",
+    "what": "T2"
+   },
+   {
+    "contracts": 1,
+    "price": 27463.0,
+    "profit": 180.0,
+    "time": "09:40",
+    "what": "T3"
+   },
+   {
+    "contracts": 1,
+    "price": 27422.25,
+    "profit": 98.5,
+    "time": "09:45",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "The last contracts were stopped at 27422.25, then price reached +419.75 points by 12:50. A looser stop after the targets would have caught more.",
+   "The entry was 44.75 points past the breakout level (27328.25), chasing a stretched move. A smaller breakout candle would have meant a tighter stop."
+  ],
+  "targets": [
+   27403.0,
+   27433.0,
+   27463.0
+  ]
  }
 }
