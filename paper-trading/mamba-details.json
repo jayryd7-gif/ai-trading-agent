@@ -2960,5 +2960,27 @@
    27433.0,
    27463.0
   ]
+ },
+ "2026-12-04|nasdaq": {
+  "chart": "paper-trading/charts/mamba/2026-12-04-nasdaq.svg",
+  "fills": [
+   {
+    "contracts": 6,
+    "price": 27146.25,
+    "profit": -1632.0,
+    "time": "09:40",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "Price never reached Target 1: the best it did was +8.25 points, and Target 1 needed 30.",
+   "The breakout failed and price kept going the other way, so the stop did its job and kept the loss small.",
+   "The entry was 62.50 points past the breakout level (27219.75), chasing a stretched move. A smaller breakout candle would have meant a tighter stop."
+  ],
+  "targets": [
+   27312.25,
+   27342.25,
+   27372.25
+  ]
  }
 }
