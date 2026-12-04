@@ -4,6 +4,30 @@ Written automatically by paper_trader.py as each paper trade closes. Nothing her
 
 ---
 
+### ✅ 2026-12-04 | Gold (MGC) | Long | $415
+- **Session start (New York):** 2026-12-03 20:00
+- **Why:** two 5-minute candles closed beyond the key high (3767.9)
+- **Entry:** Bought **5 contracts** at **3765.9** at **19:55** (sell plan 1/2/2)
+- **Stop:** 3760.1
+
+| Time | What | Contracts | Price | Profit |
+|---|---|---|---|---|
+| 20:00 | Target 1 | 1 | 3771.9 | $60 |
+| 20:05 | Target 2 | 2 | 3777.9 | $240 |
+| 20:10 | Stop | 2 | 3771.9 | $120 |
+
+- **Exit:** last contract out at **20:10**, average 3774.3
+- **Result:** $420 before fees, **$415 after fees**
+- **What could have gone better:**
+  - Moving the stop to Target 1 after Target 2 locked in the profit; price never reached Target 3 afterwards.
+  - Biggest move against you while in the trade: 1.70 points ($85 on paper). Best move for you: 12.80 points.
+
+![Chart of this trade](charts/2026-12-03-gold.svg)
+
+[Open Gold (MGC) on TradingView](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) (add tradingview/breakout_strategy.pine to see this trade marked)
+
+---
+
 ### ✅ 2026-12-03 | Nasdaq (MNQ) | Long | $357
 - **Session start (New York):** 2026-12-03 09:30
 - **Why:** two 5-minute candles closed beyond the key high (27328.25)
@@ -977,8 +1001,8 @@ Written automatically by paper_trader.py as each paper trade closes. Nothing her
 
 ## Total
 
-- **Total profit / loss after fees:** **-$3,290** over 40 trades
-- **Winners:** 17 (42%), **losers:** 23
-- **Before fees:** -$3,112, fees paid: $178
+- **Total profit / loss after fees:** **-$2,874** over 41 trades
+- **Winners:** 18 (44%), **losers:** 23
+- **Before fees:** -$2,692, fees paid: $183
 - **Nasdaq (MNQ):** -$3,576 over 16 trades
-- **Gold (MGC):** $287 over 24 trades
+- **Gold (MGC):** $702 over 25 trades
