@@ -92,7 +92,7 @@ def trade_partials(candles, i, d, stop, targets, plan, moves, pv):
 def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
           target_r=1.0, stop_mode="structure", room=0.0, open_at=None, max_trades=1,
           exits=None, moves=None, plan=(2, 2, 2), levels="structure", margin=0.0, near_key=0.0,
-          max_stop=0.0, only=0, confirm=False, buy_key=False):
+          max_stop=0.0, only=0, confirm=False, buy_key=False, key_sells=False):
     ev = R.timeline(data[instrument])
     last = ev[-1][0]
     first = (last - timedelta(days=days)).date()
@@ -145,11 +145,17 @@ def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
                         continue
             if only and d != only:
                 continue              # this side switched off (1 = buys only, -1 = sells only)
-            if buy_key and d == 1:    # buys must close above the 2-hour pre-open high
-                pre = [x for tt, x in ev if start - timedelta(hours=2) <= tt < start]
-                if pre and c.close <= max(x.high for x in pre):
-                    continue
-                top = max([top] + [x.high for x in pre])
+            if buy_key and (d == 1 or key_sells):   # must close past the pre-open high (buys) / low (sells)
+                hrs = 2 if buy_key is True else buy_key
+                pre = [x for tt, x in ev if start - timedelta(hours=hrs) <= tt < start]
+                if pre:
+                    key = max(x.high for x in pre) if d == 1 else min(x.low for x in pre)
+                    if d * (c.close - key) <= 0:
+                        continue
+                    if d == 1:
+                        top = max(top, key)
+                    else:
+                        bottom = min(bottom, key)
             if confirm and (confirm is True or confirm == d):   # wait for the next candle to close past the line too
                 if i + 1 >= len(cs):
                     continue
