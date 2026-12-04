@@ -2693,5 +2693,272 @@
    26438.5,
    26468.5
   ]
+ },
+ "2026-11-29|gold": {
+  "chart": "paper-trading/charts/mamba/2026-11-29-gold.svg",
+  "fills": [
+   {
+    "contracts": 6,
+    "price": 3713.6,
+    "profit": -570.0,
+    "time": "20:05",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "Price never reached Target 1: the best it did was +3.40 points, and Target 1 needed 6.",
+   "The breakout failed and price kept going the other way, so the stop did its job and kept the loss small.",
+   "The entry was 3.40 points past the breakout level (3719.70), chasing a stretched move. A smaller breakout candle would have meant a tighter stop."
+  ],
+  "targets": [
+   3729.1,
+   3735.1,
+   3741.1
+  ]
+ },
+ "2026-11-30|gold": {
+  "chart": "paper-trading/charts/mamba/2026-11-30-gold.svg",
+  "fills": [
+   {
+    "contracts": 2,
+    "price": 3646.1,
+    "profit": 120.0,
+    "time": "20:05",
+    "what": "T1"
+   },
+   {
+    "contracts": 2,
+    "price": 3652.1,
+    "profit": 240.0,
+    "time": "20:10",
+    "what": "T2"
+   },
+   {
+    "contracts": 2,
+    "price": 3644.2,
+    "profit": 82.0,
+    "time": "20:15",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "The last contracts were stopped at 3644.2, then price reached +42.50 points by 04:00. A looser stop after the targets would have caught more."
+  ],
+  "targets": [
+   3646.1,
+   3652.1,
+   3658.1
+  ]
+ },
+ "2026-11-30|nasdaq": {
+  "chart": "paper-trading/charts/mamba/2026-11-30-nasdaq.svg",
+  "fills": [
+   {
+    "contracts": 2,
+    "price": 27057.75,
+    "profit": 120.0,
+    "time": "09:35",
+    "what": "T1"
+   },
+   {
+    "contracts": 2,
+    "price": 27087.75,
+    "profit": 240.0,
+    "time": "09:35",
+    "what": "T2"
+   },
+   {
+    "contracts": 2,
+    "price": 26980.75,
+    "profit": -188.0,
+    "time": "09:40",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "The last contracts were stopped at 26980.75, then price reached +211.75 points by 15:50. A looser stop after the targets would have caught more."
+  ],
+  "targets": [
+   27057.75,
+   27087.75,
+   27117.75
+  ]
+ },
+ "2026-12-01|gold": {
+  "chart": "paper-trading/charts/mamba/2026-12-01-gold.svg",
+  "fills": [
+   {
+    "contracts": 6,
+    "price": 3605.6,
+    "profit": -228.0,
+    "time": "20:20",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "Price never reached Target 1: the best it did was +0.60 points, and Target 1 needed 6.",
+   "After the stop, price turned and reached +7.00 points by 22:15. The stop (3.80 points from the entry, at the breakout candle) was too tight that day."
+  ],
+  "targets": [
+   3595.8,
+   3589.8,
+   3583.8
+  ]
+ },
+ "2026-12-01|nasdaq": {
+  "chart": "paper-trading/charts/mamba/2026-12-01-nasdaq.svg",
+  "fills": [
+   {
+    "contracts": 2,
+    "price": 27386.5,
+    "profit": 120.0,
+    "time": "09:55",
+    "what": "T1"
+   },
+   {
+    "contracts": 2,
+    "price": 27416.5,
+    "profit": 240.0,
+    "time": "09:55",
+    "what": "T2"
+   },
+   {
+    "contracts": 2,
+    "price": 27339.25,
+    "profit": -69.0,
+    "time": "10:00",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "The last contracts were stopped at 27339.25, then price reached +256.75 points by 15:45. A looser stop after the targets would have caught more.",
+   "The entry was 90.75 points past the breakout level (27265.75), chasing a stretched move. A smaller breakout candle would have meant a tighter stop."
+  ],
+  "targets": [
+   27386.5,
+   27416.5,
+   27446.5
+  ]
+ },
+ "2026-12-02|gold": {
+  "chart": "paper-trading/charts/mamba/2026-12-02-gold.svg",
+  "fills": [
+   {
+    "contracts": 2,
+    "price": 3690.7,
+    "profit": 120.0,
+    "time": "20:55",
+    "what": "T1"
+   },
+   {
+    "contracts": 2,
+    "price": 3696.7,
+    "profit": 240.0,
+    "time": "21:00",
+    "what": "T2"
+   },
+   {
+    "contracts": 2,
+    "price": 3684.2,
+    "profit": -10.0,
+    "time": "21:15",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "The last contracts were stopped at 3684.2, then price reached +31.50 points by 01:45. A looser stop after the targets would have caught more.",
+   "The entry was 5.90 points past the breakout level (3678.80), chasing a stretched move. A smaller breakout candle would have meant a tighter stop."
+  ],
+  "targets": [
+   3690.7,
+   3696.7,
+   3702.7
+  ]
+ },
+ "2026-12-02|nasdaq": {
+  "chart": "paper-trading/charts/mamba/2026-12-02-nasdaq.svg",
+  "fills": [
+   {
+    "contracts": 6,
+    "price": 27394.5,
+    "profit": -1014.0,
+    "time": "09:45",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "Price never reached Target 1: the best it did was +19.50 points, and Target 1 needed 30.",
+   "After the stop, price turned and reached +71.00 points by 10:25. The stop (84.50 points from the entry, at the breakout candle) was too tight that day.",
+   "The entry was 62.00 points past the breakout level (27372.00), chasing a stretched move. A smaller breakout candle would have meant a tighter stop."
+  ],
+  "targets": [
+   27280.0,
+   27250.0,
+   27220.0
+  ]
+ },
+ "2026-12-03|gold": {
+  "chart": "paper-trading/charts/mamba/2026-12-03-gold.svg",
+  "fills": [
+   {
+    "contracts": 6,
+    "price": 3765.4,
+    "profit": -624.01,
+    "time": "20:10",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "Price never reached Target 1: the best it did was +2.90 points, and Target 1 needed 6.",
+   "The breakout failed and price kept going the other way, so the stop did its job and kept the loss small.",
+   "The entry was 7.90 points past the breakout level (3767.90), chasing a stretched move. A smaller breakout candle would have meant a tighter stop."
+  ],
+  "targets": [
+   3781.8,
+   3787.8,
+   3793.8
+  ]
+ },
+ "2026-12-03|nasdaq": {
+  "chart": "paper-trading/charts/mamba/2026-12-03-nasdaq.svg",
+  "fills": [
+   {
+    "contracts": 2,
+    "price": 27403.0,
+    "profit": 120.0,
+    "time": "09:35",
+    "what": "T1"
+   },
+   {
+    "contracts": 2,
+    "price": 27433.0,
+    "profit": 240.0,
+    "time": "09:35",
+    "what": "T2"
+   },
+   {
+    "contracts": 1,
+    "price": 27463.0,
+    "profit": 180.0,
+    "time": "09:40",
+    "what": "T3"
+   },
+   {
+    "contracts": 1,
+    "price": 27422.25,
+    "profit": 98.5,
+    "time": "09:45",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "The last contracts were stopped at 27422.25, then price reached +419.75 points by 12:50. A looser stop after the targets would have caught more.",
+   "The entry was 44.75 points past the breakout level (27328.25), chasing a stretched move. A smaller breakout candle would have meant a tighter stop."
+  ],
+  "targets": [
+   27403.0,
+   27433.0,
+   27463.0
+  ]
  }
 }

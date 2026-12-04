@@ -1,6 +1,6 @@
 # Agent dashboard
 
-Last updated 2026-11-29 11:31 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
+Last updated 2026-12-04 06:25 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
 
 **[🪙 Open the Crypto Dashboard →](CRYPTO-DASHBOARD.md)** · **[𝕏 Open the X Brief Dashboard →](X-DASHBOARD.md)**
 
@@ -16,13 +16,13 @@ Last updated 2026-11-29 11:31 New York time. Everything here is written by softw
 
 | | Agent | What it does | Last ran | Runs |
 |---|---|---|---|---|
-| 🔴 | Market brief: nasdaq | Writes the brief before the New York session | 11 days ago | weekdays about 7-8 AM New York time |
-| 🔴 | Market brief: gold | Writes the brief before the Asia session | 12 days ago | Sun-Thu evenings about 6-7 PM New York time |
-| 🔴 | World news brief | Overnight news and today's events: politics, economy, war, trade | 11 days ago | daily about 5-6 AM New York time |
-| 🔴 | Crypto research brief | Pumping coins, whales, government and adoption news | 11 days ago | daily about 5:30-6:30 AM New York time |
-| 🔴 | Stock research brief | Movers, AI, nuclear, minerals, earnings dates and estimates | 11 days ago | Mon, Wed, Fri about 6-7 AM New York time |
-| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | 43 hours ago | after each session ends |
-| 🟢 | Scorer | Checks each lean against what price did | 37 hours ago | after each session ends |
+| 🔴 | Market brief: nasdaq | Writes the brief before the New York session | 16 days ago | weekdays about 7-8 AM New York time |
+| 🔴 | Market brief: gold | Writes the brief before the Asia session | 17 days ago | Sun-Thu evenings about 6-7 PM New York time |
+| 🔴 | World news brief | Overnight news and today's events: politics, economy, war, trade | 16 days ago | daily about 5-6 AM New York time |
+| 🔴 | Crypto research brief | Pumping coins, whales, government and adoption news | 16 days ago | daily about 5:30-6:30 AM New York time |
+| 🔴 | Stock research brief | Movers, AI, nuclear, minerals, earnings dates and estimates | 16 days ago | Mon, Wed, Fri about 6-7 AM New York time |
+| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | under an hour ago | after each session ends |
+| 🟢 | Scorer | Checks each lean against what price did | under an hour ago | after each session ends |
 
 🟢 ran recently  🟡 a bit late  🔴 check it  ⚪ never ran
 
@@ -36,65 +36,65 @@ Open the repo's Actions tab on GitHub for more detail.
 
 ## 📒 Trade journal (paper): MAMBA 50K
 
-- **MAMBA 50K account (micros, 2/2/1 + 1 runner): balance $62,116** (+$12,116) over 98 trades since 2026-09-20 · 58 won (59%) · profit factor 1.62
-- Best day $1,814 (2026-11-12) · worst day -$1,596 (2026-10-26) · biggest drop from a high -$5,988 · best day = 15% of the profit
+- **MAMBA 50K account (micros, 2/2/1 + 1 runner): balance $61,547** (+$11,547) over 107 trades since 2026-09-20 · 63 won (59%) · profit factor 1.53
+- Best day $1,814 (2026-11-12) · worst day -$1,596 (2026-10-26) · biggest drop from a high -$5,988 · best day = 16% of the profit
 
 Newest first. Times are New York time. Nasdaq trades 9:30-11:00 AM, gold 8-10 PM. 6 micro contracts: 2 / 2 / 1 sold at the 3 targets and 1 runner. Each sale shows contracts @ price, time. The 📈 link opens a chart of the trade; TV opens the same market on TradingView (add [the MAMBA script](tradingview/mamba_nq_strategy.pine) to see each trade marked). From MAMBA's permanent log on Yahoo prices, so a trade can differ a little from TradingView. [Every trade](paper-trading/mamba.csv)
 
 | Date | Market | Side | Lots | Entry | Target 1 | Target 2 | Target 3 / out | Result | What could have gone better | See it |
 |---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-03 | Nasdaq | long | 6 | 27373.0 @ 09:30<br>stop 27295.25 | 2 @ 27403.0, 09:35 ($120) | 2 @ 27433.0, 09:35 ($240) | T3: 1 @ 27463.0, 09:40 ($180)<br>stop: 1 @ 27422.25, 09:45 ($98) | ✅ **$636**<br>out 09:45 | • The last contracts were stopped at 27422.25, then price reached +419.75 points by 12:50. A looser stop after the targets would have caught more.<br>• The entry was 44.75 points past the breakout level (27328.25), chasing a stretched move. A smaller breakout candle would have meant a tighter stop. | [📈 chart](paper-trading/charts/mamba/2026-12-03-nasdaq.svg) · [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
+| 2026-12-03 | Gold | long | 6 | 3775.8 @ 20:00<br>stop 3765.4 | – | – | stop: 6 @ 3765.4, 20:10 (-$624) | ❌ **-$627**<br>out 20:10 | • Price never reached Target 1: the best it did was +2.90 points, and Target 1 needed 6.<br>• The breakout failed and price kept going the other way, so the stop did its job and kept the loss small.<br>• The entry was 7.90 points past the breakout level (3767.90), chasing a stretched move. A smaller breakout candle would have meant a tighter stop. | [📈 chart](paper-trading/charts/mamba/2026-12-03-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
+| 2026-12-02 | Nasdaq | short | 6 | 27310.0 @ 09:35<br>stop 27394.5 | – | – | stop: 6 @ 27394.5, 09:45 (-$1,014) | ❌ **-$1,017**<br>out 09:45 | • Price never reached Target 1: the best it did was +19.50 points, and Target 1 needed 30.<br>• After the stop, price turned and reached +71.00 points by 10:25. The stop (84.50 points from the entry, at the breakout candle) was too tight that day.<br>• The entry was 62.00 points past the breakout level (27372.00), chasing a stretched move. A smaller breakout candle would have meant a tighter stop. | [📈 chart](paper-trading/charts/mamba/2026-12-02-nasdaq.svg) · [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
+| 2026-12-02 | Gold | long | 6 | 3684.7 @ 20:50<br>stop 3670.6 | 2 @ 3690.7, 20:55 ($120) | 2 @ 3696.7, 21:00 ($240) | stop: 2 @ 3684.2, 21:15 (-$10) | ✅ **$347**<br>out 21:15 | • The last contracts were stopped at 3684.2, then price reached +31.50 points by 01:45. A looser stop after the targets would have caught more.<br>• The entry was 5.90 points past the breakout level (3678.80), chasing a stretched move. A smaller breakout candle would have meant a tighter stop. | [📈 chart](paper-trading/charts/mamba/2026-12-02-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
+| 2026-12-01 | Nasdaq | long | 6 | 27356.5 @ 09:45<br>stop 27233.25 | 2 @ 27386.5, 09:55 ($120) | 2 @ 27416.5, 09:55 ($240) | stop: 2 @ 27339.25, 10:00 (-$69) | ✅ **$288**<br>out 10:00 | • The last contracts were stopped at 27339.25, then price reached +256.75 points by 15:45. A looser stop after the targets would have caught more.<br>• The entry was 90.75 points past the breakout level (27265.75), chasing a stretched move. A smaller breakout candle would have meant a tighter stop. | [📈 chart](paper-trading/charts/mamba/2026-12-01-nasdaq.svg) · [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
+| 2026-12-01 | Gold | short | 6 | 3601.8 @ 20:15<br>stop 3605.6 | – | – | stop: 6 @ 3605.6, 20:20 (-$228) | ❌ **-$231**<br>out 20:20 | • Price never reached Target 1: the best it did was +0.60 points, and Target 1 needed 6.<br>• After the stop, price turned and reached +7.00 points by 22:15. The stop (3.80 points from the entry, at the breakout candle) was too tight that day. | [📈 chart](paper-trading/charts/mamba/2026-12-01-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
+| 2026-11-30 | Nasdaq | long | 6 | 27027.75 @ 09:30<br>stop 26929.75 | 2 @ 27057.75, 09:35 ($120) | 2 @ 27087.75, 09:35 ($240) | stop: 2 @ 26980.75, 09:40 (-$188) | ✅ **$169**<br>out 09:40 | • The last contracts were stopped at 26980.75, then price reached +211.75 points by 15:50. A looser stop after the targets would have caught more. | [📈 chart](paper-trading/charts/mamba/2026-11-30-nasdaq.svg) · [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
+| 2026-11-30 | Gold | long | 6 | 3640.1 @ 20:00<br>stop 3632.5 | 2 @ 3646.1, 20:05 ($120) | 2 @ 3652.1, 20:10 ($240) | stop: 2 @ 3644.2, 20:15 ($82) | ✅ **$439**<br>out 20:15 | • The last contracts were stopped at 3644.2, then price reached +42.50 points by 04:00. A looser stop after the targets would have caught more. | [📈 chart](paper-trading/charts/mamba/2026-11-30-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
+| 2026-11-29 | Gold | long | 6 | 3723.1 @ 20:00<br>stop 3713.6 | – | – | stop: 6 @ 3713.6, 20:05 (-$570) | ❌ **-$573**<br>out 20:05 | • Price never reached Target 1: the best it did was +3.40 points, and Target 1 needed 6.<br>• The breakout failed and price kept going the other way, so the stop did its job and kept the loss small.<br>• The entry was 3.40 points past the breakout level (3719.70), chasing a stretched move. A smaller breakout candle would have meant a tighter stop. | [📈 chart](paper-trading/charts/mamba/2026-11-29-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
 | 2026-11-27 | Nasdaq | long | 6 | 26378.5 @ 10:10<br>stop 26277.5 | 2 @ 26408.5, 10:15 ($120) | – | stop: 4 @ 26340.75, 10:20 (-$302) | ❌ **-$185**<br>out 10:20 | • The last contracts were stopped at 26340.75, then price reached +437.50 points by 12:55. A looser stop after the targets would have caught more. | [📈 chart](paper-trading/charts/mamba/2026-11-27-nasdaq.svg) · [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
 | 2026-11-25 | Nasdaq | short | 6 | 25212.75 @ 09:30<br>stop 25439.5 | 2 @ 25182.75, 09:35 ($120) | 2 @ 25152.75, 09:40 ($240) | T3: 1 @ 25122.75, 09:40 ($180)<br>stop: 1 @ 25226.25, 09:50 (-$27) | ✅ **$510**<br>out 09:50 | • The last contracts were stopped at 25226.25, then price reached +151.50 points by 11:15. A looser stop after the targets would have caught more.<br>• The entry was 181.00 points past the breakout level (25393.75), chasing a stretched move. A smaller breakout candle would have meant a tighter stop. | [📈 chart](paper-trading/charts/mamba/2026-11-25-nasdaq.svg) · [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
 | 2026-11-25 | Gold | long | 6 | 3606.1 @ 20:10<br>stop 3590.7 | 2 @ 3612.1, 20:15 ($120) | – | stop: 4 @ 3600.1, 20:20 (-$240) | ❌ **-$123**<br>out 20:20 | • The last contracts were stopped at 3600.1, then price reached +28.60 points by 21:40. A looser stop after the targets would have caught more. | [📈 chart](paper-trading/charts/mamba/2026-11-25-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
 | 2026-11-24 | Nasdaq | short | 6 | 26247.0 @ 10:15<br>stop 26410.25 | 2 @ 26217.0, 10:20 ($120) | 2 @ 26187.0, 10:25 ($240) | T3: 1 @ 26157.0, 10:25 ($180)<br>stop: 1 @ 26252.5, 10:30 (-$11) | ✅ **$526**<br>out 10:30 | • The last contracts were stopped at 26252.5, then price reached +249.00 points by 11:10. A looser stop after the targets would have caught more. | [📈 chart](paper-trading/charts/mamba/2026-11-24-nasdaq.svg) · [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
 | 2026-11-24 | Gold | short | 6 | 3538.9 @ 20:05<br>stop 3545.8 | 2 @ 3532.9, 20:15 ($120) | – | stop: 4 @ 3540.7, 20:25 (-$72) | ✅ **$45**<br>out 20:25 | • The last contracts were stopped at 3540.7, then price reached +27.60 points by 01:55. A looser stop after the targets would have caught more. | [📈 chart](paper-trading/charts/mamba/2026-11-24-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
 | 2026-11-23 | Nasdaq | short | 6 | 26569.0 @ 09:35<br>stop 26763.5 | 2 @ 26539.0, 09:40 ($120) | 2 @ 26509.0, 09:40 ($240) | T3: 1 @ 26479.0, 09:40 ($180)<br>stop: 1 @ 26651.25, 09:45 (-$164) | ✅ **$372**<br>out 09:45 | • Moving the stop after each target locked in the profit; price never reached the next target afterwards.<br>• The entry was 119.00 points past the breakout level (26688.00), chasing a stretched move. A smaller breakout candle would have meant a tighter stop. | [📈 chart](paper-trading/charts/mamba/2026-11-23-nasdaq.svg) · [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
-| 2026-11-23 | Gold | long | 6 | 3674.7 @ 20:35<br>stop 3668.5 | – | – | stop: 6 @ 3668.5, 20:45 (-$372) | ❌ **-$375**<br>out 20:45 | • Price never reached Target 1: the best it did was +2.00 points, and Target 1 needed 6.<br>• The breakout failed and price kept going the other way, so the stop did its job and kept the loss small.<br>• The entry was 3.90 points past the breakout level (3670.80), chasing a stretched move. A smaller breakout candle would have meant a tighter stop. | [📈 chart](paper-trading/charts/mamba/2026-11-23-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
-| 2026-11-22 | Gold | long | 6 | 3585.5 @ 20:00<br>stop 3570.0 | 2 @ 3591.5, 20:05 ($120) | 2 @ 3597.5, 20:05 ($240) | T3: 1 @ 3603.5, 20:05 ($180)<br>stop: 1 @ 3584.5, 21:10 (-$10) | ✅ **$527**<br>out 21:10 | • The last contracts were stopped at 3584.5, then price reached +50.90 points by 02:15. A looser stop after the targets would have caught more.<br>• The entry was 4.80 points past the breakout level (3580.70), chasing a stretched move. A smaller breakout candle would have meant a tighter stop. | [📈 chart](paper-trading/charts/mamba/2026-11-22-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
-| 2026-11-20 | Nasdaq | short | 6 | 26165.0 @ 09:30<br>stop 26323.0 | 2 @ 26135.0, 09:40 ($120) | – | stop: 4 @ 26224.0, 09:45 (-$472) | ❌ **-$355**<br>out 09:45 | • The last contracts were stopped at 26224.0, then price reached +1188.50 points by 15:55. A looser stop after the targets would have caught more.<br>• The entry was 20.75 points past the breakout level (26185.75), chasing a stretched move. A smaller breakout candle would have meant a tighter stop. | [📈 chart](paper-trading/charts/mamba/2026-11-20-nasdaq.svg) · [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
-| 2026-11-19 | Nasdaq | short | 6 | 27565.0 @ 10:10<br>stop 27698.25 | 2 @ 27535.0, 10:15 ($120) | 2 @ 27505.0, 10:15 ($240) | T3: 1 @ 27475.0, 10:15 ($180)<br>runner: 1 @ 27265.0, 10:30 ($600) | ✅ **$1,137**<br>out 10:30 | • Every target and the runner target paid: the best possible result for this plan.<br>• The entry was 55.00 points past the breakout level (27620.00), chasing a stretched move. A smaller breakout candle would have meant a tighter stop. | [📈 chart](paper-trading/charts/mamba/2026-11-19-nasdaq.svg) · [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
-| 2026-11-19 | Gold | short | 6 | 3577.5 @ 20:20<br>stop 3591.8 | 2 @ 3571.5, 20:40 ($120) | 2 @ 3565.5, 20:40 ($240) | stop: 2 @ 3579.6, 20:45 (-$42) | ✅ **$315**<br>out 20:45 | • The last contracts were stopped at 3579.6, then price reached +62.60 points by 00:15. A looser stop after the targets would have caught more.<br>• The entry was 5.10 points past the breakout level (3582.60), chasing a stretched move. A smaller breakout candle would have meant a tighter stop. | [📈 chart](paper-trading/charts/mamba/2026-11-19-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
-| 2026-11-18 | Nasdaq | short | 6 | 27104.75 @ 09:35<br>stop 27230.0 | 2 @ 27074.75, 09:40 ($120) | 2 @ 27044.75, 09:40 ($240) | T3: 1 @ 27014.75, 09:40 ($180)<br>stop: 1 @ 27130.0, 09:50 (-$50) | ✅ **$486**<br>out 09:50 | • The last contracts were stopped at 27130.0, then price reached +183.00 points by 11:20. A looser stop after the targets would have caught more.<br>• The entry was 95.00 points past the breakout level (27199.75), chasing a stretched move. A smaller breakout candle would have meant a tighter stop. | [📈 chart](paper-trading/charts/mamba/2026-11-18-nasdaq.svg) · [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
-| 2026-11-18 | Gold | short | 6 | 3743.0 @ 21:30<br>stop 3746.4 | 2 @ 3737.0, 21:40 ($120) | 2 @ 3731.0, 21:45 ($240) | T3: 1 @ 3725.0, 21:50 ($180)<br>stop: 1 @ 3729.4, 23:45 ($136) | ✅ **$673**<br>out 23:45 | • Moving the stop after each target locked in the profit; price never reached the next target afterwards. | [📈 chart](paper-trading/charts/mamba/2026-11-18-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
-| 2026-11-17 | Nasdaq | short | 6 | 27244.75 @ 09:30<br>stop 27342.5 | 2 @ 27214.75, 09:35 ($120) | – | stop: 4 @ 27301.75, 09:40 (-$456) | ❌ **-$339**<br>out 09:40 | • The last contracts were stopped at 27301.75, then price reached +586.25 points by 10:50. A looser stop after the targets would have caught more.<br>• The entry was 92.25 points past the breakout level (27337.00), chasing a stretched move. A smaller breakout candle would have meant a tighter stop. | [📈 chart](paper-trading/charts/mamba/2026-11-17-nasdaq.svg) · [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
-| 2026-11-17 | Gold | short | 6 | 3810.8 @ 20:40<br>stop 3820.0 | 2 @ 3804.8, 21:00 ($120) | 2 @ 3798.8, 21:05 ($240) | stop: 2 @ 3807.4, 21:10 ($68) | ✅ **$425**<br>out 21:10 | • The last contracts were stopped at 3807.4, then price reached +51.30 points by 03:20. A looser stop after the targets would have caught more.<br>• The entry was 3.50 points past the breakout level (3814.30), chasing a stretched move. A smaller breakout candle would have meant a tighter stop. | [📈 chart](paper-trading/charts/mamba/2026-11-17-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
 
 **Latest trade:**
 
-![Latest MAMBA trade](paper-trading/charts/mamba/2026-11-27-nasdaq.svg)
+![Latest MAMBA trade](paper-trading/charts/mamba/2026-12-03-nasdaq.svg)
 
 <details>
 <summary><b>Session Breakout bot: Tradeify 50K practice evaluation (no longer the tracked account)</b></summary>
 
 #### Session Breakout trade journal
 
-- **Tradeify 50K evaluation: balance $49,430**, $1,430 above the drawdown floor, $3,570 to pass; today -$570, $680 left before the daily loss limit. [Details](paper-trading/summary.md)
-- 📐 Opening range (9:30-10:00, tracked, not traded): $3,090 over 14 trades in 19 sessions since 2026-11-02, vs -$2,600 for the real Nasdaq rule (ahead). [Details](paper-trading/summary.md)
-- 🐍 **MAMBA (tracking, kept forever): $12,116** over 98 trades since 2026-09-20, 58 won. Last: 2026-11-27 nasdaq long -$185. [Every trade](paper-trading/mamba.csv)
+- **Tradeify 50K evaluation: balance $50,772**, $2,415 above the drawdown floor, $2,228 to pass; today $415, $1,665 left before the daily loss limit. [Details](paper-trading/summary.md)
+- 📐 Opening range (9:30-10:00, tracked, not traded): $2,405 over 17 trades in 23 sessions since 2026-11-02, vs -$2,875 for the real Nasdaq rule (ahead). [Details](paper-trading/summary.md)
+- 🐍 **MAMBA (tracking, kept forever): $11,547** over 107 trades since 2026-09-20, 63 won. Last: 2026-12-03 nasdaq long $636. [Every trade](paper-trading/mamba.csv)
 
 Newest first. Times are New York time. Each sale shows contracts @ price, time. The 📈 link opens a chart of the trade; TV opens the same market on TradingView (add [the strategy](tradingview/breakout_strategy.pine) to see each trade marked).
 
 | Date | Market | Side | Lots | Entry | Target 1 | Target 2 | Target 3 / out | Result | What could have gone better | See it |
 |---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-04 | Gold | long | 5 | 3765.9 @ 19:55<br>stop 3760.1 | 1 @ 3771.9, 20:00 ($60) | 2 @ 3777.9, 20:05 ($240) | stop: 2 @ 3771.9, 20:10 ($120) | ✅ **$415**<br>out 20:10 | • Moving the stop to Target 1 after Target 2 locked in the profit; price never reached Target 3 afterwards. | [📈 chart](paper-trading/charts/2026-12-03-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
+| 2026-12-03 | Nasdaq | long | 3 | 27432.25 @ 09:35<br>stop 27295.25 | 1 @ 27462.25, 09:40 ($60) | 1 @ 27492.25, 09:55 ($120) | 1 @ 27522.25, 09:55 ($180) | ✅ **$357**<br>out 09:55 | • Price kept going 69.50 points past Target 3 (by 10:30). Letting the last 1 contract(s) run with a trailing stop could have made up to $139 more. | [📈 chart](paper-trading/charts/2026-12-03-nasdaq.svg) · [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
+| 2026-12-03 | Gold | – | 0 | no breakout, no trade | | | | $0 | No confirmed breakout in the first 60 minutes. Key high 3688.50, low 3662.90. | [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
+| 2026-12-02 | Nasdaq | – | 0 | skipped: risk too big | | | | $0 | Breakout short at 09:40, but even the small size risked $186 and only $164 could be lost today without breaking the daily loss limit or the drawdown, so it was skipped. | [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
+| 2026-12-02 | Gold | short | 3 | 3604.8 @ 20:10<br>stop 3614.5 | – | – | stop: 3 @ 3614.5, 20:30 (-$291) | ❌ **-$294**<br>out 20:30 | • Price never reached Target 1: the best it did was +4.60 points, and Target 1 needed 6.<br>• After the stop, price turned and reached +10.00 points by 22:15. The stop (9.70 points from entry) was too tight: a stop just past the key level (3606.89990234375) would have kept you in.<br>• Fakeout re-entry (switched off): price closed back beyond the entry at 20:50; re-entering 3 contracts at 3603.2 (stop 3610.3) would have made -$216. | [📈 chart](paper-trading/charts/2026-12-01-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
+| 2026-12-01 | Nasdaq | short | 3 | 27161.0 @ 09:35<br>stop 27265.75 | – | – | stop: 3 @ 27265.75, 09:45 (-$628) | ❌ **-$632**<br>out 09:45 | • Price never reached Target 1: the best it did was +20.50 points, and Target 1 needed 30.<br>• The breakout failed and price kept going the other way, so the stop did its job and kept the loss small.<br>• The entry was 20.00 points past the key level, chasing a stretched move. Waiting for a pullback toward the level would have meant a better price and a smaller risk. | [📈 chart](paper-trading/charts/2026-12-01-nasdaq.svg) · [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
+| 2026-12-01 | Gold | short | 5 | 3629.4 @ 20:30<br>stop 3634.1 | – | – | stop: 5 @ 3634.1, 20:35 (-$235) | ❌ **-$240**<br>out 20:35 | • Price never reached Target 1: the best it did was +2.00 points, and Target 1 needed 6.<br>• After the stop, price turned and reached +16.30 points by 21:00. The stop (4.70 points from entry) was too tight: a stop just past the key level (3629.800048828125) would have kept you in.<br>• Fakeout re-entry (switched off): price closed back beyond the entry at 20:45; re-entering 3 contracts at 3623.7 (stop 3633.2) would have made -$133. | [📈 chart](paper-trading/charts/2026-11-30-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
+| 2026-11-30 | Nasdaq | – | 0 | no breakout, no trade | | | | $0 | No confirmed breakout in the first 60 minutes. Key high 27049.00, low 26870.25. | [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
+| 2026-11-30 | Gold | – | 0 | no breakout, no trade | | | | $0 | No confirmed breakout in the first 60 minutes. Key high 3729.40, low 3691.60. | [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
 | 2026-11-26 | Gold | short | 5 | 3586.1 @ 20:35<br>stop 3597.4 | – | – | stop: 5 @ 3597.4, 20:55 (-$565) | ❌ **-$570**<br>out 20:55 | • Price never reached Target 1: the best it did was +4.50 points, and Target 1 needed 6.<br>• The breakout failed and price kept going the other way, so the stop did its job and kept the loss small. | [📈 chart](paper-trading/charts/2026-11-25-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
 | 2026-11-25 | Nasdaq | – | 0 | skipped: risk too big | | | | $0 | Breakout short at 09:35, but even the small size risked $1,534 and only $224 could be lost today without breaking the daily loss limit or the drawdown, so it was skipped. | [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
 | 2026-11-25 | Gold | short | 5 | 3534.1 @ 20:20<br>stop 3540.2 | – | – | stop: 5 @ 3540.2, 20:25 (-$305) | ❌ **-$310**<br>out 20:25 | • Price never reached Target 1: the best it did was +1.60 points, and Target 1 needed 6.<br>• The breakout failed and price kept going the other way, so the stop did its job and kept the loss small.<br>• The entry was 3.80 points past the key level, chasing a stretched move. Waiting for a pullback toward the level would have meant a better price and a smaller risk. | [📈 chart](paper-trading/charts/2026-11-24-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
 | 2026-11-24 | Nasdaq | – | 0 | skipped: risk too big | | | | $0 | Breakout long at 10:00, but even the small size risked $513 and only $470 could be lost today without breaking the daily loss limit or the drawdown, so it was skipped. | [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
 | 2026-11-24 | Gold | long | 5 | 3674.1 @ 20:35<br>stop 3660.6 | – | – | stop: 5 @ 3660.6, 20:50 (-$675) | ❌ **-$680**<br>out 20:50 | • Price never reached Target 1: the best it did was +2.60 points, and Target 1 needed 6.<br>• The breakout failed and price kept going the other way, so the stop did its job and kept the loss small.<br>• The entry was 5.10 points past the key level, chasing a stretched move. Waiting for a pullback toward the level would have meant a better price and a smaller risk. | [📈 chart](paper-trading/charts/2026-11-23-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
 | 2026-11-23 | Nasdaq | – | 0 | skipped: risk too big | | | | $0 | Breakout long at 10:20, but even the small size risked $1,233 and only $545 could be lost today without breaking the daily loss limit or the drawdown, so it was skipped. | [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
-| 2026-11-23 | Gold | long | 3 | 3618.1 @ 20:10<br>stop 3585.0 | 1 @ 3624.1, 20:15 ($60) | – | stop: 2 @ 3585.0, 21:10 (-$662) | ❌ **-$605**<br>out 21:10 | • Target 1 paid $60, but the stop stayed at the start. Moving it to breakeven after Target 1 would have ended this trade at about $60 instead of -$602.<br>• The entry was 30.10 points past the key level, chasing a stretched move. Waiting for a pullback toward the level would have meant a better price and a smaller risk. | [📈 chart](paper-trading/charts/2026-11-22-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
-| 2026-11-20 | Nasdaq | long | 3 | 26432.0 @ 09:55<br>stop 26189.0 | 1 @ 26462.0, 10:00 ($60) | 1 @ 26492.0, 10:00 ($120) | stop: 1 @ 26462.0, 10:05 ($60) | ✅ **$237**<br>out 10:05 | • Moving the stop to Target 1 after Target 2 locked in the profit; price never reached Target 3 afterwards. | [📈 chart](paper-trading/charts/2026-11-20-nasdaq.svg) · [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
-| 2026-11-20 | Gold | short | 5 | 3576.0 @ 20:25<br>stop 3592.3 | 1 @ 3570.0, 20:40 ($60) | 2 @ 3564.0, 20:40 ($240) | stop: 2 @ 3570.0, 20:45 ($120) | ✅ **$415**<br>out 20:45 | • The last contracts were stopped at Target 1, then price reached Target 3 by 21:20. A looser stop after Target 2 would have caught it. | [📈 chart](paper-trading/charts/2026-11-19-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
-| 2026-11-19 | Nasdaq | – | 0 | skipped: risk too big | | | | $0 | Breakout short at 10:15, but even the small size risked $1,434 and only $1,150 could be lost today without breaking the daily loss limit or the drawdown, so it was skipped. | [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
-| 2026-11-19 | Gold | – | 0 | no breakout, no trade | | | | $0 | No confirmed breakout in the first 60 minutes. Key high 3757.60, low 3727.40. | [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
-| 2026-11-18 | Nasdaq | – | 0 | skipped: risk too big | | | | $0 | Breakout short at 09:40, but even the small size risked $1,282 and only $1,168 could be lost today without breaking the daily loss limit or the drawdown, so it was skipped. | [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
-| 2026-11-18 | Gold | short | 5 | 3810.4 @ 20:45<br>stop 3820.5 | 1 @ 3804.4, 21:00 ($60) | 2 @ 3798.4, 21:05 ($240) | stop: 2 @ 3804.4, 21:10 ($120) | ✅ **$415**<br>out 21:10 | • Moving the stop to Target 1 after Target 2 locked in the profit; price never reached Target 3 afterwards. | [📈 chart](paper-trading/charts/2026-11-17-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
-| 2026-11-17 | Nasdaq | short | 5 | 27266.75 @ 09:35<br>stop 27342.5 | – | – | stop: 5 @ 27342.5, 09:40 (-$758) | ❌ **-$762**<br>out 09:40 | • Price never reached Target 1: the best it did was +46.00 points, and Target 1 needed 30.<br>• After the stop, price turned and reached +608.25 points by 10:50. The stop (75.75 points from entry) was too tight: a stop just past the key level (27319.0) would have kept you in.<br>• The entry was 52.25 points past the key level, chasing a stretched move. Waiting for a pullback toward the level would have meant a better price and a smaller risk.<br>• Fakeout re-entry (switched off): price closed back beyond the entry at 09:50; re-entering 3 contracts at 27247.25 (stop 27278.25) would have made -$189. | [📈 chart](paper-trading/charts/2026-11-17-nasdaq.svg) · [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) |
-| 2026-11-17 | Gold | short | 5 | 3849.2 @ 20:20<br>stop 3856.8 | – | – | stop: 5 @ 3856.8, 20:35 (-$380) | ❌ **-$385**<br>out 20:35 | • Price never reached Target 1: the best it did was +3.30 points, and Target 1 needed 6.<br>• The breakout failed and price kept going the other way, so the stop did its job and kept the loss small.<br>• The entry was 5.00 points past the key level, chasing a stretched move. Waiting for a pullback toward the level would have meant a better price and a smaller risk. | [📈 chart](paper-trading/charts/2026-11-16-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) |
 
 **Latest trade:**
 
-![Latest paper trade](paper-trading/charts/2026-11-25-gold.svg)
+![Latest paper trade](paper-trading/charts/2026-12-03-gold.svg)
 
 [Full journal with every fill](paper-trading/paper-journal.md)
 
@@ -103,7 +103,7 @@ Newest first. Times are New York time. Each sale shows contracts @ price, time. 
 
 ## 👔 CEO check
 
-**❌ 6 broken rule(s)** ([read the full check](reports/ceo/latest.md))
+**❌ 7 broken rule(s)** ([read the full check](reports/ceo/latest.md))
 
 <details>
 <summary><b>What the CEO checked</b></summary>
@@ -113,7 +113,8 @@ Newest first. Times are New York time. Each sale shows contracts @ price, time. 
 - ❌ Tradeify practice evaluation failed: reset on 2026-10-28: only $96 above the floor, too close for any trade.
 - ❌ Tradeify practice evaluation failed: reset on 2026-11-02: only $299 above the floor, too close for any trade.
 - ❌ Tradeify practice evaluation failed: reset on 2026-11-26: only $324 above the floor, too close for any trade.
-- ✅ Tradeify practice evaluation: $1,430 above the $2,000 trailing drawdown floor.
+- ❌ Tradeify practice evaluation failed: reset on 2026-12-03: only $264 above the floor, too close for any trade.
+- ✅ Tradeify practice evaluation: $2,415 above the $2,000 trailing drawdown floor.
 
 ##### Your trade journal
 
@@ -130,7 +131,7 @@ Newest first. Times are New York time. Each sale shows contracts @ price, time. 
 
 ##### Costs
 
-- ✅ Spent $11.37 so far this month on 97 AI runs; on pace for about $12 (budget $50).
+- ✅ Spent $0.00 so far this month on 0 AI runs; on pace for about $0 (budget $50).
 
 ##### Agent health
 
@@ -140,11 +141,11 @@ Newest first. Times are New York time. Each sale shows contracts @ price, time. 
 
 ##### Ready to run on its own?
 
-- ✅ 29 of 15 trading days on the paper record
-- ⏳ 3 rule problem(s) in the paper trader above
+- ✅ 34 of 15 trading days on the paper record
+- ⏳ 4 rule problem(s) in the paper trader above
 - ⏳ the Tradeify practice account never failed
 - ⏳ the Tradeify practice evaluation has not passed yet
-- ⏳ profit factor 0.76 (needs 1.3 or more), total $-2,481 over 36 trades
+- ⏳ profit factor 0.75 (needs 1.3 or more), total $-2,874 over 41 trades
 - ✅ worst trading day $-1,148 (needs $-1,250 or better)
 - ⏳ You: Tradeify confirms in writing that TradersPost automation is allowed on the Select 50K
 - ⏳ You: 2+ weeks of the live 50K alerts traded by hand with no rule broken
@@ -155,31 +156,28 @@ Newest first. Times are New York time. Each sale shows contracts @ price, time. 
 ## 📅 Weekly report
 
 <details>
-<summary><b>Week ending 2026-11-22</b></summary>
+<summary><b>Week ending 2026-11-29</b></summary>
 
 #### The week in one look
 
-- **Futures paper:** +$812 this week
+- **Futures paper:** -$2,165 this week
 - **Rotation bot:** $0.00 this week
-- **Buy-and-hold bot:** -$49.50 this week
-- **AI costs:** $2.29 this week
+- **Buy-and-hold bot:** -$19.00 this week
+- **AI costs:** $0.00 this week
 
 #### Futures paper trading
 
-- **This week:** +$812 after fees, 7 trades (5 wins, 2 losses), 3 sessions with no trade
-- **Since paper trading began:** -$316 over 32 trades
-- Nasdaq (MNQ): -$288 over 3 trades
-- Gold (MGC): +$1,100 over 4 trades
+- **This week:** -$2,165 after fees, 4 trades (0 wins, 4 losses), 3 sessions with no trade
+- **Since paper trading began:** -$2,481 over 36 trades
+- Nasdaq (MNQ): $0 over 0 trades
+- Gold (MGC): -$2,165 over 4 trades
 
 | Day | Market | Side | Entry | Result |
 |---|---|---|---|---|
-| 2026-11-16 | gold | short | 3875.3 at 20:05 | +$655 |
-| 2026-11-16 | nasdaq | short | 27437.0 at 10:00 | +$237 |
-| 2026-11-17 | gold | short | 3849.2 at 20:20 | -$385 |
-| 2026-11-17 | nasdaq | short | 27266.75 at 09:35 | -$762 |
-| 2026-11-18 | gold | short | 3810.4 at 20:45 | +$415 |
-| 2026-11-20 | gold | short | 3576.0 at 20:25 | +$415 |
-| 2026-11-20 | nasdaq | long | 26432.0 at 09:55 | +$237 |
+| 2026-11-23 | gold | long | 3618.1 at 20:10 | -$605 |
+| 2026-11-24 | gold | long | 3674.1 at 20:35 | -$680 |
+| 2026-11-25 | gold | short | 3534.1 at 20:20 | -$310 |
+| 2026-11-26 | gold | short | 3586.1 at 20:35 | -$570 |
 
 #### TradingView strategy
 
@@ -195,14 +193,13 @@ Export the List of trades from each chart and say "update TradingView" to refres
 | Bot | Start of week | End of week | Change | Since it started ($1,000) |
 |---|---|---|---|---|
 | Rotation bot | $979.35 | $979.35 | $0.00 (+0.0%) | -$20.65 |
-| Buy-and-hold bot | $753.33 | $703.83 | -$49.50 (-6.6%) | -$296.17 |
+| Buy-and-hold bot | $714.82 | $695.82 | -$19.00 (-2.7%) | -$304.18 |
 
 **Alpaca copy:** 0 order(s) this week.
 
 #### Market briefs (Nasdaq and gold)
 
-- 2 briefs scored; 0 gave a direction, 0 of those were right.
-- 2 were Neutral.
+No briefs scored this week.
 
 #### CEO check
 
@@ -210,16 +207,7 @@ Export the List of trades from each chart and say "update TradingView" to refres
 
 #### AI costs this week
 
-| Agent | Runs | Cost |
-|---|---|---|
-| crypto-brief | 3 | $0.72 |
-| market-brief-nasdaq | 3 | $0.61 |
-| stock-brief | 2 | $0.48 |
-| world-brief | 3 | $0.30 |
-| market-brief-gold | 1 | $0.17 |
-| **Total** | 12 | **$2.29** |
-
-At this pace: about $10 a month.
+No AI runs logged this week.
 
 [Main dashboard](../../DASHBOARD.md) · [Crypto dashboard](../../CRYPTO-DASHBOARD.md)
 
@@ -246,19 +234,19 @@ At this pace: about $10 a month.
 
 | Market | Trades | Won | Profit factor | Total |
 |---|---|---|---|---|
-| Nasdaq | 49 | 30 (61%) | 1.49 | $6,440 |
-| Gold (night) | 49 | 28 (57%) | 1.89 | $5,676 |
-| **Total** | 98 | 58 (59%) | 1.62 | $12,116 |
+| Nasdaq | 53 | 33 (62%) | 1.46 | $6,516 |
+| Gold (night) | 54 | 30 (56%) | 1.65 | $5,031 |
+| **Total** | 107 | 63 (59%) | 1.53 | $11,547 |
 
 [Every MAMBA trade](paper-trading/mamba.csv) · Yahoo prices, can differ a little from TradingView
 
-- Total after fees: **-$2,481** over 36 trades (56 sessions watched)
-- Trading days with a trade: **27**, profitable: **10**, losing: 17
+- Total after fees: **-$2,874** over 41 trades (65 sessions watched)
+- Trading days with a trade: **31**, profitable: **12**, losing: 19
 - Win rate: 44%
-- Profit factor: 0.76
-- Biggest drop from a high (max drawdown): $4,726
+- Profit factor: 0.75
+- Biggest drop from a high (max drawdown): $5,891
 - Room left before the $4,000 max drawdown: **$0**
-- Progress toward a prop demo: **27 of 20** trading days
+- Progress toward a prop demo: **31 of 20** trading days
 
 ![Nasdaq since Nov 15: MAMBA, Opening Range, Session Breakout](reports/charts/nasdaq-scripts-live.svg)
 
@@ -279,14 +267,19 @@ At this pace: about $10 a month.
 
 | Market | Trades | Wins | Total after fees |
 |---|---|---|---|
-| nasdaq | 14 | 6 | -$3,302 |
-| gold | 22 | 10 | $821 |
+| nasdaq | 16 | 7 | -$3,576 |
+| gold | 25 | 11 | $702 |
 
 
 #### Daily results
 
 | Trading day | Sessions | Result after fees |
 |---|---|---|
+| 2026-12-04 | gold long | $415 |
+| 2026-12-03 | gold no trade, nasdaq long | $357 |
+| 2026-12-02 | gold short, nasdaq skipped, risk too big for today's limits | -$294 |
+| 2026-12-01 | gold short, nasdaq short | -$872 |
+| 2026-11-30 | gold no trade, nasdaq no trade | $0 |
 | 2026-11-26 | gold short | -$570 |
 | 2026-11-25 | gold short, nasdaq skipped, risk too big for today's limits | -$310 |
 | 2026-11-24 | gold long, nasdaq skipped, risk too big for today's limits | -$680 |
@@ -312,10 +305,6 @@ At this pace: about $10 a month.
 | 2026-10-27 | gold no trade, nasdaq long | -$688 |
 | 2026-10-26 | gold short, nasdaq no trade | -$329 |
 | 2026-10-23 | gold short, nasdaq long | -$888 |
-| 2026-10-22 | gold short, nasdaq short | $1,070 |
-| 2026-10-21 | gold no trade, nasdaq short | -$252 |
-| 2026-10-20 | gold short, nasdaq long | $1,070 |
-| 2026-10-19 | gold no trade, nasdaq long | $357 |
 
 [Every paper trade](paper-journal.md) · [Raw data](trades.csv)
 
@@ -343,17 +332,17 @@ Two paper accounts run side by side: **ours** ($10K CAD, cheaper stocks) and a *
 
 | Account | Up / down % | Wins / losses | Open | Since |
 |---|---|---|---|---|
-| Ours ($10K CAD) | **-0.6%** | 2 / 1 | 4 | 2026-11-16 |
-| Ryan-style ($200K USD) | **+0.2%** | 0 / 0 | 4 | 2026-11-16 |
+| Ours ($10K CAD) | **-0.2%** | 2 / 1 | 4 | 2026-11-16 |
+| Ryan-style ($200K USD) | **+1.0%** | 1 / 0 | 3 | 2026-11-16 |
 
 ### Ours ($10K CAD)
 
-Updated 2026-11-27 21:07 New York. Started 2026-11-16.
+Updated 2026-12-03 15:17 New York. Started 2026-11-16.
 
 | | |
 |---|---|
-| Account value | **$9,937 CAD** ($6,943 USD) |
-| Up / down | **-63 CAD** (-0.6%) |
+| Account value | **$9,983 CAD** ($6,975 USD) |
+| Up / down | **-17 CAD** (-0.2%) |
 | Closed trades | 2 wins, 1 losses |
 | Cash | $10,239 CAD, of which $6,440 CAD is set aside to cover the puts |
 
@@ -363,23 +352,23 @@ Updated 2026-11-27 21:07 New York. Started 2026-11-16.
 
 | Stock | Holding | Sold put on | Bought shares on | Got / paid | Option worth now | Stock now | Expiry | Up / down CAD | Up / down % |
 |---|---|---|---|---|---|---|---|---|---|
-| AAL | 1 put $11 | 2026-11-27 | - | got $0.28 | $0.28 | $12.57 | 2027-01-15 | 🔴 -1 | -0.1% |
-| RIVN | 1 put $11 | 2026-11-27 | - | got $0.59 | $0.59 | $11.71 | 2027-01-15 | 🔴 -1 | -0.1% |
-| SOFI | 1 put $14 | 2026-11-16 | - | got $0.55 | $1.08 | $13.07 | 2026-12-18 | 🔴 -77 | -3.8% |
-| VALE | 1 put $9 | 2026-11-27 | - | got $0.16 | $0.16 | $9.81 | 2027-01-15 | 🔴 -1 | -0.1% |
+| AAL | 1 put $11 | 2026-11-27 | - | got $0.28 | $0.23 | $12.52 | 2027-01-15 | 🟢 +6 | +0.4% |
+| RIVN | 1 put $11 | 2026-11-27 | - | got $0.59 | $0.51 | $12.23 | 2027-01-15 | 🟢 +10 | +0.6% |
+| SOFI | 1 put $14 | 2026-11-16 | - | got $0.55 | $0.92 | $13.49 | 2026-12-18 | 🔴 -53 | -2.7% |
+| VALE | 1 put $9 | 2026-11-27 | - | got $0.16 | $0.13 | $10.16 | 2027-01-15 | 🟢 +4 | +0.3% |
 
 [Account](paper-trading/wheel/summary.md) · [Every move](paper-trading/wheel/journal.md)
 
 ### Ryan-style ($200K USD, his stocks)
 
-Updated 2026-11-27 21:07 New York. Started 2026-11-16.
+Updated 2026-12-03 15:17 New York. Started 2026-11-16.
 
 | | |
 |---|---|
-| Account value | **$200,426 USD** |
-| Up / down | **+426 USD** (+0.2%) |
-| Closed trades | 0 wins, 0 losses |
-| Cash | $203,471 USD, of which $56,700 USD is set aside to cover the puts |
+| Account value | **$201,940 USD** |
+| Up / down | **+1,940 USD** (+1.0%) |
+| Closed trades | 1 wins, 0 losses |
+| Cash | $203,437 USD, of which $44,200 USD is set aside to cover the puts |
 
 ![Account profit / loss](paper-trading/wheel-ryan/value.svg)
 
@@ -387,10 +376,9 @@ Updated 2026-11-27 21:07 New York. Started 2026-11-16.
 
 | Stock | Holding | Sold put on | Bought shares on | Got / paid | Option worth now | Stock now | Expiry | Up / down USD | Up / down % |
 |---|---|---|---|---|---|---|---|---|---|
-| BE | 1 put $125 | 2026-11-20 | - | got $11.29 | $3.85 | $152.89 | 2026-12-18 | 🟢 +743 | +5.9% |
-| CRDO | 1 put $105 | 2026-11-16 | - | got $8.90 | $9.35 | $106.79 | 2026-12-18 | 🔴 -46 | -0.4% |
-| HOOD | 3 puts $65 | 2026-11-16 | - | got $3.02 | $3.45 | $65.78 | 2026-12-18 | 🔴 -129 | -0.7% |
-| NVDA | 1 put $142 | 2026-11-16 | - | got $5.49 | $6.90 | $149.30 | 2026-12-18 | 🔴 -142 | -1.0% |
+| CRDO | 1 put $105 | 2026-11-16 | - | got $8.90 | $6.00 | $111.74 | 2026-12-18 | 🟢 +289 | +2.8% |
+| HOOD | 3 puts $65 | 2026-11-16 | - | got $3.02 | $1.54 | $73.23 | 2026-12-18 | 🟢 +444 | +2.3% |
+| NVDA | 1 put $142 | 2026-11-16 | - | got $5.49 | $4.35 | $149.46 | 2026-12-18 | 🟢 +113 | +0.8% |
 
 [Account](paper-trading/wheel-ryan/summary.md) · [Every move](paper-trading/wheel-ryan/journal.md)
 
@@ -398,15 +386,15 @@ Updated 2026-11-27 21:07 New York. Started 2026-11-16.
 
 A separate cash-flow test: SPY/QQQ iron condors, about 30 days out. Backtest: about $100-250 CAD a month, with drops of 16-30% along the way.
 
-Updated 2026-11-27 21:07 New York. Started 2026-11-16. Goal: steady monthly cash flow from SPY/QQQ iron condors.
+Updated 2026-12-03 15:17 New York. Started 2026-11-16. Goal: steady monthly cash flow from SPY/QQQ iron condors.
 
 | | |
 |---|---|
-| Account value | **$10,303 CAD** ($7,199 USD) |
-| Up / down | **+303 CAD** (+3.0%) |
-| Closed this month (2026-11) | **+0 CAD** |
-| Closed trades | 0 wins, 0 losses |
-| Money at risk now | $3,154 CAD (limit 36% of the account) |
+| Account value | **$10,679 CAD** ($7,461 USD) |
+| Up / down | **+679 CAD** (+6.8%) |
+| Closed this month (2026-12) | **+670 CAD** |
+| Closed trades | 2 wins, 0 losses |
+| Money at risk now | $3,218 CAD (limit 36% of the account) |
 
 
 ![Condor account profit / loss](paper-trading/condor/value.svg)
@@ -415,12 +403,12 @@ Updated 2026-11-27 21:07 New York. Started 2026-11-16. Goal: steady monthly cash
 
 | Underlying | Condor | Opened | Price then / now | Credit | Worth now | Up / down CAD | Max loss CAD |
 |---|---|---|---|---|---|---|---|
-| QQQ | 1x 600/615 puts + 708/721 calls exp 2026-12-18 | 2026-11-16 | $661.75 / $633.93 | $4.31 | $3.13 | 🟢 +165 | 1,534 |
-| SPY | 1x 690/703 puts + 772/787 calls exp 2026-12-18 | 2026-11-16 | $739.95 / $716.70 | $3.71 | $2.71 | 🟢 +139 | 1,620 |
+| QQQ | 1x 610/625 puts + 701/714 calls exp 2026-12-31 | 2026-12-02 | $663.85 / $671.94 | $4.03 | $4.30 | 🔴 -42 | 1,573 |
+| SPY | 1x 693/708 puts + 764/779 calls exp 2026-12-31 | 2026-12-02 | $737.96 / $738.41 | $3.54 | $3.15 | 🟢 +51 | 1,645 |
 
 | Month | Profit / loss |
 |---|---|
-| (no closed trades yet) | |
+| 2026-12 | 🟢 +670 |
 
 [Account](paper-trading/condor/summary.md) · [Every move](paper-trading/condor/journal.md)
 
