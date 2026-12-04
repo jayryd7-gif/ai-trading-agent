@@ -2897,6 +2897,28 @@
    27220.0
   ]
  },
+ "2026-12-03|gold": {
+  "chart": "paper-trading/charts/mamba/2026-12-03-gold.svg",
+  "fills": [
+   {
+    "contracts": 6,
+    "price": 3765.4,
+    "profit": -624.01,
+    "time": "20:10",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "Price never reached Target 1: the best it did was +2.90 points, and Target 1 needed 6.",
+   "The breakout failed and price kept going the other way, so the stop did its job and kept the loss small.",
+   "The entry was 7.90 points past the breakout level (3767.90), chasing a stretched move. A smaller breakout candle would have meant a tighter stop."
+  ],
+  "targets": [
+   3781.8,
+   3787.8,
+   3793.8
+  ]
+ },
  "2026-12-03|nasdaq": {
   "chart": "paper-trading/charts/mamba/2026-12-03-nasdaq.svg",
   "fills": [
