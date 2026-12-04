@@ -100,6 +100,8 @@ watchAfter  = input.int(90, "Until this many minutes after 9:30 (90 = 11:00 AM)"
 startFrom   = input.time(timestamp("2026-11-04T00:00:00-05:00"), "The account starts on (New York time)")
 showLines   = input.bool(true, "Draw the structure lines while watching")
 nearKey     = input.float(10, "Nasdaq: skip a breakout that closes less than this many points past the 7:30-9:30 high/low (0 = off)", minval = 0)
+confirmNq   = input.bool(true, "Nasdaq: wait for the NEXT 5-minute candle to also close past the line before entering (no rejection / fakeout candles)")
+confirmFrom = input.time(timestamp("2026-12-07T00:00:00-05:00"), "Nasdaq: the wait-a-candle rule starts on (New York time)")
 // ------------------------------------------
 
 if timeframe.period != "5"
@@ -185,8 +187,12 @@ var float t4Lvl   = na
 var int   dir     = 0
 var int   entryBar = 0
 var int   moved   = 0      // the last target whose candle moved the stop
+var int   pendDir  = 0      // a breakout waiting for the next candle to confirm it
+var float pendLine = na
+var int   pendBar  = -1
 if ta.change(dayofmonth(time, NY)) != 0
     traded := false
+    pendDir := 0
 
 px(float p) => str.tostring(p, format.mintick)
 
@@ -216,7 +222,15 @@ if inWatch and not traded and not dayOver and not resetDue and strategy.position
     d0 = longSig and close - low > 0 ? 1 : shortSig and high - close > 0 ? -1 : 0
     keyNow = d0 == 1 ? keyHi : keyLo
     unclear = not isGold and nearKey > 0 and d0 != 0 and not na(keyNow) and d0 * (close - keyNow) >= 0 and d0 * (close - keyNow) < nearKey
-    d = unclear ? 0 : d0
+    dSig = unclear ? 0 : d0
+    // Nasdaq, since Dec 7 2026: never enter on the breakout candle itself. The NEXT 5-minute candle must
+    // also close past the same line, in the same direction (skips rejection / fakeout candles).
+    waitOn = confirmNq and not isGold and time >= confirmFrom
+    ok = pendDir != 0 and bar_index == pendBar + 1 and pendDir * (close - pendLine) > 0 and pendDir * (close - open) > 0
+    d = not waitOn ? dSig : ok ? pendDir : 0
+    pendDir  := waitOn and d == 0 ? dSig : 0
+    pendLine := dSig == 1 ? top : dSig == -1 ? bottom : na
+    pendBar  := bar_index
     stopPx  = d == 1 ? low : high
     risk1   = math.abs(close - stopPx) * syminfo.pointvalue
     allow   = math.min(math.min(dayExit, dailyLoss) + todayPnl, bal - floorLvl)

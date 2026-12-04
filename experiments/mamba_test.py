@@ -92,7 +92,7 @@ def trade_partials(candles, i, d, stop, targets, plan, moves, pv):
 def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
           target_r=1.0, stop_mode="structure", room=0.0, open_at=None, max_trades=1,
           exits=None, moves=None, plan=(2, 2, 2), levels="structure", margin=0.0, near_key=0.0,
-          max_stop=0.0):
+          max_stop=0.0, only=0, confirm=False, buy_key=False):
     ev = R.timeline(data[instrument])
     last = ev[-1][0]
     first = (last - timedelta(days=days)).date()
@@ -143,6 +143,20 @@ def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
                     key = max(x.high for x in pre) if d == 1 else min(x.low for x in pre)
                     if 0 <= d * (c.close - key) < near_key:
                         continue
+            if only and d != only:
+                continue              # this side switched off (1 = buys only, -1 = sells only)
+            if buy_key and d == 1:    # buys must close above the 2-hour pre-open high
+                pre = [x for tt, x in ev if start - timedelta(hours=2) <= tt < start]
+                if pre and c.close <= max(x.high for x in pre):
+                    continue
+                top = max([top] + [x.high for x in pre])
+            if confirm and (confirm is True or confirm == d):   # wait for the next candle to close past the line too
+                if i + 1 >= len(cs):
+                    continue
+                t2, c2 = cs[i + 1]
+                if d * (c2.close - (top if d == 1 else bottom)) <= 0 or d * (c2.close - (c2.open or c2.close)) <= 0:
+                    continue
+                i, t, c = i + 1, t2, c2
             if stop_mode == "structure":
                 stop = (bottom if d == 1 else top) - d * room
             else:                                   # the breakout candle's far end

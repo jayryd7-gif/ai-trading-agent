@@ -48,6 +48,24 @@ SETTINGS = {
     "gold": dict(COMMON, after=120, open_at=(20, 0), exits=("pts", [6, 12, 18, 60]),
                  moves={1: ("candle", 1), 2: ("candle", 1), 3: ("candle", 1)}),
 }
+# Rule changes, from a day on (New York date). Days before keep the old rule, so the log
+# never rewrites what the rules did back then.
+CHANGES = {
+    # 2026-12-04: Nasdaq waits for the NEXT 5-minute candle to close past the line too
+    # (no entries on rejection / fakeout candles). 60 days: $5,037 vs $2,061 before.
+    "nasdaq": [("2026-12-05", dict(confirm=True))],
+}
+
+
+def configs(market):
+    """[(from day, until day, settings)] for one market."""
+    steps, cfg = [("0000-00-00", SETTINGS[market])], SETTINGS[market]
+    for since, kw in CHANGES.get(market, []):
+        cfg = dict(cfg, **kw)
+        steps.append((since, cfg))
+    return [(a, steps[i + 1][0] if i + 1 < len(steps) else "9999-99-99", c) for i, (a, c) in enumerate(steps)]
+
+
 # A session counts as finished (safe to record) this long after its open.
 FINISHED_AFTER = {"nasdaq": timedelta(hours=6, minutes=30), "gold": timedelta(hours=8)}
 OPENS = {"nasdaq": (9, 30), "gold": (20, 0)}
@@ -142,10 +160,13 @@ def read_rows():
 
 def new_rows(now, done, details=None):
     rows = []
-    for market, cfg in SETTINGS.items():
+    for market in SETTINGS:
         data = {market: load_from_yahoo(SYMBOLS[market], "5m", "60d")}
-        M.mamba(market, data, 60, **cfg)
-        for t in M.mamba.details:
+        trades = []
+        for since, until, cfg in configs(market):
+            M.mamba(market, data, 60, **cfg)
+            trades += [t for t in M.mamba.details if since <= t["day"].isoformat() < until]
+        for t in trades:
             key = (t["day"].isoformat(), market)
             hour, minute = OPENS[market]
             opened = datetime(t["day"].year, t["day"].month, t["day"].day, hour, minute)
