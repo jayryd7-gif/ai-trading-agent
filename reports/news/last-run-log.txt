@@ -1,8 +1,3 @@
-Hearings headlines failed: HTTP Error 503: Service Unavailable
-Google News headlines failed for President Trump and the White House: HTTP Error 503: Service Unavailable
-Google News headlines failed for US politics and Congress: HTTP Error 503: Service Unavailable
-Google News headlines failed for Economy, the Fed and tariffs: HTTP Error 503: Service Unavailable
-Google News headlines failed for World: HTTP Error 503: Service Unavailable
 Traceback (most recent call last):
   File "/home/runner/work/ai-trading-agent/ai-trading-agent/agents/world_news_brief.py", line 232, in <module>
     main()
@@ -29,4 +24,4 @@ Traceback (most recent call last):
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/anthropic/_base_client.py", line 1441, in _request
     raise self._make_status_error_from_response(response) from None
-anthropic.BadRequestError: 400 Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits. (request_id: req_011ChivcrSSvazKzMtEvAWzN, path: /v1/messages, type: invalid_request_error)
+anthropic.BadRequestError: 400 Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits. (request_id: req_011ChkpQ2kkexC3Tt1sw9zGX, path: /v1/messages, type: invalid_request_error)
