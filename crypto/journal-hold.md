@@ -24,9 +24,9 @@ Every trade, oldest first. No real money.
 ## Total
 
 - **Started with:** $1,000.00
-- **Value on 2026-12-04:** $565.65
-- **Total profit / loss:** **-$434.35 (-43.4%)**
+- **Value on 2026-12-05:** $540.95
+- **Total profit / loss:** **-$459.05 (-45.9%)**
   - From coins already sold: $0.00 (0 of 0 sells made money)
-  - On coins still held: -$434.35
+  - On coins still held: -$459.05
 - **Fees paid (included above):** $4.00
 - **Trades:** 3 buys, 0 sells
