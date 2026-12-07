@@ -1,6 +1,6 @@
 # Agent dashboard
 
-Last updated 2026-12-06 12:15 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
+Last updated 2026-12-06 21:59 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
 
 **[🪙 Open the Crypto Dashboard →](CRYPTO-DASHBOARD.md)** · **[𝕏 Open the X Brief Dashboard →](X-DASHBOARD.md)**
 
@@ -21,8 +21,8 @@ Last updated 2026-12-06 12:15 New York time. Everything here is written by softw
 | 🔴 | World news brief | Overnight news and today's events: politics, economy, war, trade | 18 days ago | daily about 5-6 AM New York time |
 | 🔴 | Crypto research brief | Pumping coins, whales, government and adoption news | 18 days ago | daily about 5:30-6:30 AM New York time |
 | 🔴 | Stock research brief | Movers, AI, nuclear, minerals, earnings dates and estimates | 18 days ago | Mon, Wed, Fri about 6-7 AM New York time |
-| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | 44 hours ago | after each session ends |
-| 🟢 | Scorer | Checks each lean against what price did | 38 hours ago | after each session ends |
+| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | 2 days ago | after each session ends |
+| 🟢 | Scorer | Checks each lean against what price did | 2 days ago | after each session ends |
 
 🟢 ran recently  🟡 a bit late  🔴 check it  ⚪ never ran
 
@@ -156,28 +156,30 @@ Newest first. Times are New York time. Each sale shows contracts @ price, time. 
 ## 📅 Weekly report
 
 <details>
-<summary><b>Week ending 2026-11-29</b></summary>
+<summary><b>Week ending 2026-12-06</b></summary>
 
 #### The week in one look
 
-- **Futures paper:** -$2,165 this week
+- **Futures paper:** -$1,526 this week
 - **Rotation bot:** $0.00 this week
-- **Buy-and-hold bot:** -$19.00 this week
+- **Buy-and-hold bot:** -$161.45 this week
 - **AI costs:** $0.00 this week
 
 #### Futures paper trading
 
-- **This week:** -$2,165 after fees, 4 trades (0 wins, 4 losses), 3 sessions with no trade
-- **Since paper trading began:** -$2,481 over 36 trades
-- Nasdaq (MNQ): $0 over 0 trades
-- Gold (MGC): -$2,165 over 4 trades
+- **This week:** -$1,526 after fees, 6 trades (2 wins, 4 losses), 4 sessions with no trade
+- **Since paper trading began:** -$4,007 over 42 trades
+- Nasdaq (MNQ): -$1,407 over 3 trades
+- Gold (MGC): -$119 over 3 trades
 
 | Day | Market | Side | Entry | Result |
 |---|---|---|---|---|
-| 2026-11-23 | gold | long | 3618.1 at 20:10 | -$605 |
-| 2026-11-24 | gold | long | 3674.1 at 20:35 | -$680 |
-| 2026-11-25 | gold | short | 3534.1 at 20:20 | -$310 |
-| 2026-11-26 | gold | short | 3586.1 at 20:35 | -$570 |
+| 2026-12-01 | gold | short | 3629.4 at 20:30 | -$240 |
+| 2026-12-01 | nasdaq | short | 27161.0 at 09:35 | -$632 |
+| 2026-12-02 | gold | short | 3604.8 at 20:10 | -$294 |
+| 2026-12-03 | nasdaq | long | 27432.25 at 09:35 | +$357 |
+| 2026-12-04 | gold | long | 3765.9 at 19:55 | +$415 |
+| 2026-12-04 | nasdaq | short | 26912.25 at 10:05 | -$1,132 |
 
 #### TradingView strategy
 
@@ -193,7 +195,7 @@ Export the List of trades from each chart and say "update TradingView" to refres
 | Bot | Start of week | End of week | Change | Since it started ($1,000) |
 |---|---|---|---|---|
 | Rotation bot | $979.35 | $979.35 | $0.00 (+0.0%) | -$20.65 |
-| Buy-and-hold bot | $714.82 | $695.82 | -$19.00 (-2.7%) | -$304.18 |
+| Buy-and-hold bot | $702.40 | $540.95 | -$161.45 (-23.0%) | -$459.05 |
 
 **Alpaca copy:** 0 order(s) this week.
 
@@ -203,7 +205,7 @@ No briefs scored this week.
 
 #### CEO check
 
-**❌ Rules were broken this week.** 18 checks ran. [Latest CEO check](../ceo/latest.md)
+**❌ Rules were broken this week.** 16 checks ran. [Latest CEO check](../ceo/latest.md)
 
 #### AI costs this week
 
