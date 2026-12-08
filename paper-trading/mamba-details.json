@@ -3011,6 +3011,40 @@
    3772.7
   ]
  },
+ "2026-12-07|gold": {
+  "chart": "paper-trading/charts/mamba/2026-12-07-gold.svg",
+  "fills": [
+   {
+    "contracts": 2,
+    "price": 3807.2,
+    "profit": 120.0,
+    "time": "20:15",
+    "what": "T1"
+   },
+   {
+    "contracts": 2,
+    "price": 3813.2,
+    "profit": 240.0,
+    "time": "20:15",
+    "what": "T2"
+   },
+   {
+    "contracts": 2,
+    "price": 3799.5,
+    "profit": -34.0,
+    "time": "20:25",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "Moving the stop after each target locked in the profit; price never reached the next target afterwards."
+  ],
+  "targets": [
+   3807.2,
+   3813.2,
+   3819.2
+  ]
+ },
  "2026-12-07|nasdaq": {
   "chart": "paper-trading/charts/mamba/2026-12-07-nasdaq.svg",
   "fills": [
