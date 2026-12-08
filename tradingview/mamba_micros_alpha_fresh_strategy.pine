@@ -1,5 +1,6 @@
 //@version=6
 // MAMBA MICROS - ALPHA FUNDED, FRESH (added 2026-11-28): a clean copy of tradingview/mamba_micros_alpha_strategy.pine whose account starts on Monday 2026-11-30 (no trades before then). The Nov 4 copy stays as it is.
+// RESTARTED 2026-12-08 (user request, made after that morning's session): the account starts again on Dec 8 with a full $100K. The Nov 30 - Dec 7 run ended at $97,539 (-$2,461), about $1,180 above its max-loss floor.
 // MAMBA MICROS - ALPHA FUNDED (added 2026-11-28): the SAME rules and size
 // as "MAMBA NQ - Breakout Scalp (50K tracking)" (micros, 2/2/1 + 1 runner,
 // tradingview/mamba_nq_strategy.pine stays as it is), tracked inside an
@@ -58,7 +59,7 @@
 //   less than 10 points past the 7:30-9:30 high/low is skipped.
 // - One trade a day. Anything still open at 3:55 PM is closed.
 // Fees: $0.50 per micro contract each way.
-strategy("MAMBA MICROS - Alpha Funded 100K Flex (fresh from Nov 30)", overlay = true,
+strategy("MAMBA MICROS - Alpha Funded 100K Flex (fresh from Dec 8)", overlay = true,
      process_orders_on_close = true, pyramiding = 0,
      initial_capital = 100000, margin_long = 0, margin_short = 0,
      default_qty_type = strategy.fixed, default_qty_value = 6,
@@ -98,7 +99,7 @@ lookback    = input.int(6, "Structure: the last this many 5-minute candles", min
 push        = input.float(1.0, "Push: breakout body at least this many times the average body", minval = 0)
 watchBefore = input.int(0, "Entries from this many minutes before 9:30 (0 = never before 9:30)", minval = 0)
 watchAfter  = input.int(90, "Until this many minutes after 9:30 (90 = 11:00 AM)", minval = 5)
-startFrom   = input.time(timestamp("2026-11-30T00:00:00-05:00"), "The account starts on (New York time)")
+startFrom   = input.time(timestamp("2026-12-08T00:00:00-05:00"), "The account starts on (New York time)")
 showLines   = input.bool(true, "Draw the structure lines while watching")
 nearKey     = input.float(10, "Nasdaq: skip a breakout that closes less than this many points past the 7:30-9:30 high/low (0 = off)", minval = 0)
 confirmNq   = input.bool(true, "Nasdaq: wait for the NEXT 5-minute candle to also close past the line before entering (no rejection / fakeout candles)")
@@ -323,7 +324,7 @@ if barstate.islast or barstate.islastconfirmedhistory
 
 // ---- Stats panel (grey box): this script's own results since "statsFrom".
 // Partial exits of one trade count as one trade. ----
-statsFrom  = input.time(timestamp("2026-11-30T00:00:00-05:00"), "Stats panel: count trades from (New York time)")
+statsFrom  = input.time(timestamp("2026-12-08T00:00:00-05:00"), "Stats panel: count trades from (New York time)")
 showStats  = input.bool(true, "Show the stats panel")
 statsWhere = input.string("Middle right", "Stats panel position", options = ["Top right", "Middle right", "Bottom right", "Top center", "Bottom center", "Middle left", "Bottom left"])
 var table stats = table.new(statsWhere == "Top right" ? position.top_right : statsWhere == "Middle right" ? position.middle_right : statsWhere == "Bottom right" ? position.bottom_right : statsWhere == "Top center" ? position.top_center : statsWhere == "Bottom center" ? position.bottom_center : statsWhere == "Middle left" ? position.middle_left : position.bottom_left, 2, 13, bgcolor = color.new(color.black, 15), border_width = 1)
