@@ -1,10 +1,10 @@
 # Paper trading summary
 
-*Updated 2026-12-07 16:03 New York time. Paper results from real 5-minute candles with perfect fills at target and stop prices, after $1.00 per contract in fees. Real fills can be worse.*
+*Updated 2026-12-07 21:55 New York time. Paper results from real 5-minute candles with perfect fills at target and stop prices, after $1.00 per contract in fees. Real fills can be worse.*
 
 ## At a glance
 
-- Total after fees: **-$4,672** over 44 trades (68 sessions watched)
+- Total after fees: **-$4,672** over 44 trades (69 sessions watched)
 - Trading days with a trade: **32**, profitable: **11**, losing: 21
 - Win rate: 43%
 - Profit factor: 0.65
@@ -32,7 +32,7 @@ Rules from Tradeify's help center (Oct 2026): evaluation passes at $53,000; trai
 | 2 | Evaluation | 2026-10-28 | 2026-10-30 | 3 | $48,299 | Failed | – | reset on 2026-11-02: only $299 above the floor, too close for any trade |
 | 3 | Evaluation | 2026-11-02 | 2026-11-25 | 16 | $49,450 | Failed | – | reset on 2026-11-26: only $324 above the floor, too close for any trade |
 | 4 | Evaluation | 2026-11-26 | 2026-12-02 | 3 | $48,264 | Failed | – | reset on 2026-12-03: only $264 above the floor, too close for any trade |
-| 5 | Evaluation | 2026-12-03 | 2026-12-07 | 3 | $48,975 | In progress | – |  |
+| 5 | Evaluation | 2026-12-03 | 2026-12-08 | 3 | $48,975 | In progress | – |  |
 
 ## Opening range (tracked, not traded)
 
@@ -60,6 +60,7 @@ Opening range (9:30-10:00, tracked, not traded): $1,692 over 18 trades in 25 ses
 
 | Trading day | Sessions | Result after fees |
 |---|---|---|
+| 2026-12-08 | gold no trade | $0 |
 | 2026-12-07 | gold short, nasdaq short | -$664 |
 | 2026-12-04 | gold long, nasdaq short | -$718 |
 | 2026-12-03 | gold no trade, nasdaq long | $357 |
@@ -89,6 +90,5 @@ Opening range (9:30-10:00, tracked, not traded): $1,692 over 18 trades in 25 ses
 | 2026-10-29 | gold short, nasdaq skipped, risk too big for today's limits | -$365 |
 | 2026-10-28 | gold long, nasdaq short | -$1,071 |
 | 2026-10-27 | gold no trade, nasdaq long | -$688 |
-| 2026-10-26 | gold short, nasdaq no trade | -$329 |
 
 [Every paper trade](paper-journal.md) · [Raw data](trades.csv)
