@@ -4,6 +4,83 @@ Written automatically by paper_trader.py as each paper trade closes. Nothing her
 
 ---
 
+### ❌ 2026-12-07 | Nasdaq (MNQ) | Short | -$902
+- **Session start (New York):** 2026-12-07 09:30
+- **Why:** two 5-minute candles closed beyond the key low (26580.75)
+- **Entry:** Sold short **3 contracts** at **26484.0** at **09:35** (sell plan 1/1/1)
+- **Stop:** 26633.75
+- **Small size:** less than $1,500 was left before the $4,000 max drawdown, so it traded 1 contract per target.
+
+| Time | What | Contracts | Price | Profit |
+|---|---|---|---|---|
+| 09:45 | Stop | 3 | 26633.75 | -$898 |
+
+- **Exit:** last contract out at **09:45**, average 26633.75
+- **Result:** -$898 before fees, **-$902 after fees**
+- **What could have gone better:**
+  - Price never reached Target 1: the best it did was +9.00 points, and Target 1 needed 30.
+  - After the stop, price turned and reached +110.50 points by 13:00. The stop (149.75 points from entry) was too tight: a stop just past the key level (26580.75) would have kept you in.
+  - The entry was 96.75 points past the key level, chasing a stretched move. Waiting for a pullback toward the level would have meant a better price and a smaller risk.
+  - Fakeout re-entry (switched off): price closed back beyond the entry at 11:20; re-entering 3 contracts at 26469.75 (stop 26511.75) would have made -$111.
+  - Biggest move against you while in the trade: 156.50 points ($939 on paper). Best move for you: 9.00 points.
+
+![Chart of this trade](charts/2026-12-07-nasdaq.svg)
+
+[Open Nasdaq (MNQ) on TradingView](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) (add tradingview/breakout_strategy.pine to see this trade marked)
+
+---
+
+### ✅ 2026-12-07 | Gold (MGC) | Short | $237
+- **Session start (New York):** 2026-12-06 20:00
+- **Why:** two 5-minute candles closed beyond the key low (3815.5)
+- **Entry:** Sold short **3 contracts** at **3790.7** at **20:10** (sell plan 1/1/1)
+- **Stop:** 3823.7
+- **Small size:** less than $1,500 was left before the $4,000 max drawdown, so it traded 1 contract per target.
+
+| Time | What | Contracts | Price | Profit |
+|---|---|---|---|---|
+| 20:35 | Target 1 | 1 | 3784.7 | $60 |
+| 00:40 | Target 2 | 1 | 3778.7 | $120 |
+| 00:45 | Stop | 1 | 3784.7 | $60 |
+
+- **Exit:** last contract out at **00:45**, average 3782.7
+- **Result:** $240 before fees, **$237 after fees**
+- **What could have gone better:**
+  - Moving the stop to Target 1 after Target 2 locked in the profit; price never reached Target 3 afterwards.
+  - Biggest move against you while in the trade: 15.80 points ($474 on paper). Best move for you: 12.10 points.
+
+![Chart of this trade](charts/2026-12-06-gold.svg)
+
+[Open Gold (MGC) on TradingView](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) (add tradingview/breakout_strategy.pine to see this trade marked)
+
+---
+
+### ❌ 2026-12-04 | Nasdaq (MNQ) | Short | -$1,132
+- **Session start (New York):** 2026-12-04 09:30
+- **Why:** two 5-minute candles closed beyond the key low (27046.0)
+- **Entry:** Sold short **3 contracts** at **26912.25** at **10:05** (sell plan 1/1/1)
+- **Stop:** 27100.5
+- **Small size:** less than $1,500 was left before the $4,000 max drawdown, so it traded 1 contract per target.
+
+| Time | What | Contracts | Price | Profit |
+|---|---|---|---|---|
+| 11:35 | Stop | 3 | 27100.5 | -$1,130 |
+
+- **Exit:** last contract out at **11:35**, average 27100.5
+- **Result:** -$1,130 before fees, **-$1,132 after fees**
+- **What could have gone better:**
+  - Price never reached Target 1: the best it did was +15.00 points, and Target 1 needed 30.
+  - After the stop, price turned and reached +93.50 points by 15:25. The stop (188.25 points from entry) was too tight: a stop just past the key level (27046.0) would have kept you in.
+  - The entry was 133.75 points past the key level, chasing a stretched move. Waiting for a pullback toward the level would have meant a better price and a smaller risk.
+  - Fakeout re-entry (switched off): price closed back beyond the entry at 13:05; re-entering 3 contracts at 26908.5 (stop 26945.5) would have made -$225.
+  - Biggest move against you while in the trade: 211.75 points ($1,270 on paper). Best move for you: 15.00 points.
+
+![Chart of this trade](charts/2026-12-04-nasdaq.svg)
+
+[Open Nasdaq (MNQ) on TradingView](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) (add tradingview/breakout_strategy.pine to see this trade marked)
+
+---
+
 ### ✅ 2026-12-04 | Gold (MGC) | Long | $415
 - **Session start (New York):** 2026-12-03 20:00
 - **Why:** two 5-minute candles closed beyond the key high (3767.9)
@@ -1001,8 +1078,8 @@ Written automatically by paper_trader.py as each paper trade closes. Nothing her
 
 ## Total
 
-- **Total profit / loss after fees:** **-$2,874** over 41 trades
-- **Winners:** 18 (44%), **losers:** 23
-- **Before fees:** -$2,692, fees paid: $183
-- **Nasdaq (MNQ):** -$3,576 over 16 trades
-- **Gold (MGC):** $702 over 25 trades
+- **Total profit / loss after fees:** **-$4,672** over 44 trades
+- **Winners:** 19 (43%), **losers:** 25
+- **Before fees:** -$4,480, fees paid: $192
+- **Nasdaq (MNQ):** -$5,610 over 18 trades
+- **Gold (MGC):** $939 over 26 trades
