@@ -1,10 +1,10 @@
 # Paper trading summary
 
-*Updated 2026-12-08 05:48 New York time. Paper results from real 5-minute candles with perfect fills at target and stop prices, after $1.00 per contract in fees. Real fills can be worse.*
+*Updated 2026-12-08 19:01 New York time. Paper results from real 5-minute candles with perfect fills at target and stop prices, after $1.00 per contract in fees. Real fills can be worse.*
 
 ## At a glance
 
-- Total after fees: **-$4,672** over 44 trades (69 sessions watched)
+- Total after fees: **-$4,672** over 44 trades (70 sessions watched)
 - Trading days with a trade: **32**, profitable: **11**, losing: 21
 - Win rate: 43%
 - Profit factor: 0.65
@@ -36,10 +36,11 @@ Rules from Tradeify's help center (Oct 2026): evaluation passes at $53,000; trai
 
 ## Opening range (tracked, not traded)
 
-Opening range (9:30-10:00, tracked, not traded): $1,692 over 18 trades in 25 sessions since 2026-11-02, vs -$4,909 for the real Nasdaq rule (ahead).
+Opening range (9:30-10:00, tracked, not traded): $670 over 19 trades in 26 sessions since 2026-11-02, vs -$4,909 for the real Nasdaq rule (ahead).
 
 | Day | Range | Trade | Entry | Stop | Out | Result |
 |---|---|---|---|---|---|---|
+| 2026-12-08 | 26543.25-26821.5 | short | 26495.0 11:00 | 26596.75 | 11:50 | -$1,022 |
 | 2026-12-07 | 26410.25-26640.5 | no trade |   |  |  | $0 |
 | 2026-12-04 | 26988.0-27306.75 | short | 26957.0 10:10 | 27027.75 | 10:15 | -$712 |
 | 2026-12-03 | 27295.25-27527.0 | long | 27559.5 10:30 | 27453.25 | 11:00 | $655 |
@@ -54,13 +55,12 @@ Opening range (9:30-10:00, tracked, not traded): $1,692 over 18 trades in 25 ses
 | 2026-11-19 | 27620.0-27838.0 | short | 27459.25 10:15 | 27698.25 | 10:25 | $655 |
 | 2026-11-18 | 26951.75-27317.75 | no trade |   |  |  | $0 |
 | 2026-11-17 | 27197.0-27351.0 | short | 27179.25 10:20 | 27215.75 | 10:25 | -$370 |
-| 2026-11-16 | 27485.75-27716.25 | short | 27436.5 10:05 | 27535.0 | 10:25 | $655 |
 
 ## Daily results
 
 | Trading day | Sessions | Result after fees |
 |---|---|---|
-| 2026-12-08 | gold no trade | $0 |
+| 2026-12-08 | gold no trade, nasdaq skipped, risk too big for today's limits | $0 |
 | 2026-12-07 | gold short, nasdaq short | -$664 |
 | 2026-12-04 | gold long, nasdaq short | -$718 |
 | 2026-12-03 | gold no trade, nasdaq long | $357 |
