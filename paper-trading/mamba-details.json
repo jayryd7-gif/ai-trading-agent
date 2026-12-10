@@ -3144,6 +3144,47 @@
    26810.5
   ]
  },
+ "2026-12-09|gold": {
+  "chart": "paper-trading/charts/mamba/2026-12-09-gold.svg",
+  "fills": [
+   {
+    "contracts": 2,
+    "price": 3826.1,
+    "profit": 120.0,
+    "time": "20:05",
+    "what": "T1"
+   },
+   {
+    "contracts": 2,
+    "price": 3820.1,
+    "profit": 240.0,
+    "time": "20:10",
+    "what": "T2"
+   },
+   {
+    "contracts": 1,
+    "price": 3814.1,
+    "profit": 180.0,
+    "time": "20:10",
+    "what": "T3"
+   },
+   {
+    "contracts": 1,
+    "price": 3789.6,
+    "profit": 425.0,
+    "time": "04:00",
+    "what": "Close"
+   }
+  ],
+  "lessons": [
+   "The entry was 6.10 points past the breakout level (3838.20), chasing a stretched move. A smaller breakout candle would have meant a tighter stop."
+  ],
+  "targets": [
+   3826.1,
+   3820.1,
+   3814.1
+  ]
+ },
  "2026-12-09|nasdaq": {
   "chart": "paper-trading/charts/mamba/2026-12-09-nasdaq.svg",
   "fills": [
