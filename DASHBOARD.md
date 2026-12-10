@@ -1,6 +1,6 @@
 # Agent dashboard
 
-Last updated 2026-12-09 23:04 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
+Last updated 2026-12-10 03:33 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
 
 **[🪙 Open the Crypto Dashboard →](CRYPTO-DASHBOARD.md)** · **[𝕏 Open the X Brief Dashboard →](X-DASHBOARD.md)**
 
@@ -16,13 +16,13 @@ Last updated 2026-12-09 23:04 New York time. Everything here is written by softw
 
 | | Agent | What it does | Last ran | Runs |
 |---|---|---|---|---|
-| 🔴 | Market brief: nasdaq | Writes the brief before the New York session | 21 days ago | weekdays about 7-8 AM New York time |
+| 🔴 | Market brief: nasdaq | Writes the brief before the New York session | 22 days ago | weekdays about 7-8 AM New York time |
 | 🔴 | Market brief: gold | Writes the brief before the Asia session | 23 days ago | Sun-Thu evenings about 6-7 PM New York time |
-| 🔴 | World news brief | Overnight news and today's events: politics, economy, war, trade | 21 days ago | daily about 5-6 AM New York time |
-| 🔴 | Crypto research brief | Pumping coins, whales, government and adoption news | 21 days ago | daily about 5:30-6:30 AM New York time |
-| 🔴 | Stock research brief | Movers, AI, nuclear, minerals, earnings dates and estimates | 21 days ago | Mon, Wed, Fri about 6-7 AM New York time |
-| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | under an hour ago | after each session ends |
-| 🟢 | Scorer | Checks each lean against what price did | 3 hours ago | after each session ends |
+| 🔴 | World news brief | Overnight news and today's events: politics, economy, war, trade | 22 days ago | daily about 5-6 AM New York time |
+| 🔴 | Crypto research brief | Pumping coins, whales, government and adoption news | 22 days ago | daily about 5:30-6:30 AM New York time |
+| 🔴 | Stock research brief | Movers, AI, nuclear, minerals, earnings dates and estimates | 22 days ago | Mon, Wed, Fri about 6-7 AM New York time |
+| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | 4 hours ago | after each session ends |
+| 🟢 | Scorer | Checks each lean against what price did | 8 hours ago | after each session ends |
 
 🟢 ran recently  🟡 a bit late  🔴 check it  ⚪ never ran
 
@@ -339,7 +339,7 @@ Two paper accounts run side by side: **ours** ($10K CAD, cheaper stocks) and a *
 
 ### Ours ($10K CAD)
 
-Updated 2026-12-08 23:16 New York. Started 2026-11-16.
+Updated 2026-12-10 03:33 New York. Started 2026-11-16.
 
 | | |
 |---|---|
@@ -354,16 +354,16 @@ Updated 2026-12-08 23:16 New York. Started 2026-11-16.
 
 | Stock | Holding | Sold put on | Bought shares on | Got / paid | Option worth now | Stock now | Expiry | Up / down CAD | Up / down % |
 |---|---|---|---|---|---|---|---|---|---|
-| AAL | 1 put $11 | 2026-11-27 | - | got $0.28 | $0.45 | $11.54 | 2027-01-15 | 🔴 -25 | -1.6% |
-| RIVN | 1 put $11 | 2026-11-27 | - | got $0.59 | $0.62 | $11.84 | 2027-01-15 | 🔴 -6 | -0.4% |
-| SOFI | 1 put $14 | 2026-11-16 | - | got $0.55 | $1.11 | $13.08 | 2026-12-18 | 🔴 -82 | -4.1% |
-| VALE | 1 put $9 | 2026-11-27 | - | got $0.16 | $0.11 | $10.21 | 2027-01-15 | 🟢 +7 | +0.5% |
+| AAL | 1 put $11 | 2026-11-27 | - | got $0.28 | $0.45 | $12.10 | 2027-01-15 | 🔴 -25 | -1.6% |
+| RIVN | 1 put $11 | 2026-11-27 | - | got $0.59 | $0.62 | $10.81 | 2027-01-15 | 🔴 -6 | -0.4% |
+| SOFI | 1 put $14 | 2026-11-16 | - | got $0.55 | $1.11 | $13.33 | 2026-12-18 | 🔴 -82 | -4.1% |
+| VALE | 1 put $9 | 2026-11-27 | - | got $0.16 | $0.11 | $10.26 | 2027-01-15 | 🟢 +7 | +0.5% |
 
 [Account](paper-trading/wheel/summary.md) · [Every move](paper-trading/wheel/journal.md)
 
 ### Ryan-style ($200K USD, his stocks)
 
-Updated 2026-12-08 23:16 New York. Started 2026-11-16.
+Updated 2026-12-10 03:33 New York. Started 2026-11-16.
 
 | | |
 |---|---|
@@ -378,9 +378,9 @@ Updated 2026-12-08 23:16 New York. Started 2026-11-16.
 
 | Stock | Holding | Sold put on | Bought shares on | Got / paid | Option worth now | Stock now | Expiry | Up / down USD | Up / down % |
 |---|---|---|---|---|---|---|---|---|---|
-| CRDO | 1 put $105 | 2026-11-16 | - | got $8.90 | $16.40 | $90.85 | 2026-12-18 | 🔴 -751 | -7.1% |
-| HOOD | 3 puts $65 | 2026-11-16 | - | got $3.02 | $1.82 | $69.38 | 2026-12-18 | 🟢 +358 | +1.8% |
-| NVDA | 1 put $142 | 2026-11-16 | - | got $5.49 | $14.73 | $129.86 | 2026-12-18 | 🔴 -924 | -6.5% |
+| CRDO | 1 put $105 | 2026-11-16 | - | got $8.90 | $16.40 | $94.24 | 2026-12-18 | 🔴 -751 | -7.1% |
+| HOOD | 3 puts $65 | 2026-11-16 | - | got $3.02 | $1.82 | $74.35 | 2026-12-18 | 🟢 +358 | +1.8% |
+| NVDA | 1 put $142 | 2026-11-16 | - | got $5.49 | $14.73 | $132.82 | 2026-12-18 | 🔴 -924 | -6.5% |
 
 [Account](paper-trading/wheel-ryan/summary.md) · [Every move](paper-trading/wheel-ryan/journal.md)
 
@@ -388,7 +388,7 @@ Updated 2026-12-08 23:16 New York. Started 2026-11-16.
 
 A separate cash-flow test: SPY/QQQ iron condors, about 30 days out. Backtest: about $100-250 CAD a month, with drops of 16-30% along the way.
 
-Updated 2026-12-08 23:16 New York. Started 2026-11-16. Goal: steady monthly cash flow from SPY/QQQ iron condors.
+Updated 2026-12-10 03:33 New York. Started 2026-11-16. Goal: steady monthly cash flow from SPY/QQQ iron condors.
 
 | | |
 |---|---|
@@ -405,8 +405,8 @@ Updated 2026-12-08 23:16 New York. Started 2026-11-16. Goal: steady monthly cash
 
 | Underlying | Condor | Opened | Price then / now | Credit | Worth now | Up / down CAD | Max loss CAD |
 |---|---|---|---|---|---|---|---|
-| QQQ | 1x 610/625 puts + 701/714 calls exp 2026-12-31 | 2026-12-02 | $663.85 / $649.73 | $4.03 | $3.95 | 🟢 +8 | 1,573 |
-| SPY | 1x 693/708 puts + 764/779 calls exp 2026-12-31 | 2026-12-02 | $737.96 / $724.36 | $3.54 | $3.38 | 🟢 +18 | 1,645 |
+| QQQ | 1x 610/625 puts + 701/714 calls exp 2026-12-31 | 2026-12-02 | $663.85 / $653.69 | $4.03 | $3.95 | 🟢 +8 | 1,573 |
+| SPY | 1x 693/708 puts + 764/779 calls exp 2026-12-31 | 2026-12-02 | $737.96 / $724.75 | $3.54 | $3.38 | 🟢 +18 | 1,645 |
 
 | Month | Profit / loss |
 |---|---|
