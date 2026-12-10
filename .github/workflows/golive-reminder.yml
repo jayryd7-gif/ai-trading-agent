@@ -1,0 +1,38 @@
+name: Go-Live Reminders
+
+# Two phone reminders (ntfy, no AI, $0) every day at about 9 AM New York time,
+# from Dec 11, 2026, until you tell Claude each one is done:
+#   1. Buy the Tradeify Growth 50K (Tradovate) and connect it to TradersPost
+#   2. Add the TradingView alert for "MAMBA NQ - Tradeify 50K Growth (automated)"
+# To stop one, Claude sets its DONE_* value below to "yes" (or deletes this file).
+on:
+  schedule:
+    - cron: "0 14 * * *"   # 14:00 UTC = 9 AM New York (winter time)
+  workflow_dispatch:
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      DONE_ACCOUNT: "no"   # bought the Tradeify 50K + connected TradersPost
+      DONE_ALERTS: "no"    # TradingView alert added (webhook to TradersPost)
+    steps:
+      - name: Send the reminders that are not done yet
+        run: |
+          if [ -z "$NTFY_TOPIC" ]; then echo "No NTFY_TOPIC secret set."; exit 0; fi
+          if [ "$DONE_ACCOUNT" != "yes" ]; then
+            curl -s -H "Title: Reminder: buy the Tradeify 50K + connect TradersPost" -H "Priority: high" -H "Tags: moneybag" \
+              -H "Click: https://tradeify.co" \
+              -d "Buy a Tradeify GROWTH 50K evaluation (platform: Tradovate). Then sign up at TradersPost, Brokers > connect Tradovate with your Tradeify login, create a strategy and copy its webhook URL. Tell Claude when it's bought so the script starts on your real start day. Steps: Obsidian > Going Live - Alpha and Tradeify." \
+              "https://ntfy.sh/$NTFY_TOPIC" > /dev/null
+            echo "Account reminder sent."
+          fi
+          if [ "$DONE_ALERTS" != "yes" ]; then
+            curl -s -H "Title: Reminder: add the MAMBA Tradeify alert in TradingView" -H "Priority: high" -H "Tags: bell" \
+              -H "Click: https://www.tradingview.com/chart/RNccOxP2/" \
+              -d "On the MNQ1! 5-minute chart, right-click 'MAMBA NQ - Tradeify 50K Growth (automated)' > Add alert. Condition: Order fills and alert() function calls. Webhook URL: your TradersPost URL. Message: the JSON in Obsidian > Going Live - Alpha and Tradeify. Expiry: open-ended. No alert on the gold chart. Do this AFTER Claude sets the start date. Done? Tell Claude." \
+              "https://ntfy.sh/$NTFY_TOPIC" > /dev/null
+            echo "Alerts reminder sent."
+          fi
