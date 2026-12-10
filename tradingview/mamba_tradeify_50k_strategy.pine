@@ -6,6 +6,7 @@
 // enforced in real time, no consistency rule, 40 micros max. Safety: a 60-point Nasdaq stop cap, everything
 // closes at a $1,250 day loss, and no trade may risk the last $250 above the drawdown floor.
 // Built from tradingview/mamba_micros_alpha_fresh_strategy.pine (the same entries, exits and sizing steps).
+// LIVE START: Monday 2026-12-14, Nasdaq chart only. Until then the grey box shows the backtest from Oct 11 (+$9,419, 2 passes). BEFORE the first live day set "The account starts on" and "Stats panel: count trades from" to the real start date, so the script sizes trades for a fresh $50K like the real account.
 // MAMBA MICROS - ALPHA FUNDED (added 2026-11-28): the SAME rules and size
 // as "MAMBA NQ - Breakout Scalp (50K tracking)" (micros, 2/2/1 + 1 runner,
 // tradingview/mamba_nq_strategy.pine stays as it is), tracked inside an
@@ -332,7 +333,7 @@ if barstate.islast or barstate.islastconfirmedhistory
 // Partial exits of one trade count as one trade. ----
 statsFrom  = input.time(timestamp("2026-10-11T00:00:00-05:00"), "Stats panel: count trades from (New York time)")
 showStats  = input.bool(true, "Show the stats panel")
-statsWhere = input.string("Bottom right", "Stats panel position", options = ["Top right", "Middle right", "Bottom right", "Top center", "Bottom center", "Middle left", "Bottom left"])
+statsWhere = input.string("Top right", "Stats panel position", options = ["Top right", "Middle right", "Bottom right", "Top center", "Bottom center", "Middle left", "Bottom left"])
 var table stats = table.new(statsWhere == "Top right" ? position.top_right : statsWhere == "Middle right" ? position.middle_right : statsWhere == "Bottom right" ? position.bottom_right : statsWhere == "Top center" ? position.top_center : statsWhere == "Bottom center" ? position.bottom_center : statsWhere == "Middle left" ? position.middle_left : position.bottom_left, 2, 13, bgcolor = color.new(color.black, 15), border_width = 1)
 statMoney(float v) => (v < 0 ? "-$" : "$") + str.tostring(math.abs(v), "#,###")
 statRow(int i, string k, string v, color c) =>
