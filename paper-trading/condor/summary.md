@@ -1,6 +1,6 @@
 # Iron condor paper account ($10K CAD)
 
-Updated 2026-12-08 23:16 New York. Started 2026-11-16. Goal: steady monthly cash flow from SPY/QQQ iron condors.
+Updated 2026-12-10 03:33 New York. Started 2026-11-16. Goal: steady monthly cash flow from SPY/QQQ iron condors.
 
 | | |
 |---|---|
@@ -18,8 +18,8 @@ Updated 2026-12-08 23:16 New York. Started 2026-11-16. Goal: steady monthly cash
 
 | Underlying | Condor | Opened | Price then / now | Credit | Worth now | Up / down CAD | Max loss CAD |
 |---|---|---|---|---|---|---|---|
-| QQQ | 1x 610/625 puts + 701/714 calls exp 2026-12-31 | 2026-12-02 | $663.85 / $649.73 | $4.03 | $3.95 | 🟢 +8 | 1,573 |
-| SPY | 1x 693/708 puts + 764/779 calls exp 2026-12-31 | 2026-12-02 | $737.96 / $724.36 | $3.54 | $3.38 | 🟢 +18 | 1,645 |
+| QQQ | 1x 610/625 puts + 701/714 calls exp 2026-12-31 | 2026-12-02 | $663.85 / $653.69 | $4.03 | $3.95 | 🟢 +8 | 1,573 |
+| SPY | 1x 693/708 puts + 764/779 calls exp 2026-12-31 | 2026-12-02 | $737.96 / $724.75 | $3.54 | $3.38 | 🟢 +18 | 1,645 |
 
 ## Cash flow by month (closed trades, CAD)
 
