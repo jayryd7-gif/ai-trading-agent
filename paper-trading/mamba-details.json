@@ -3212,5 +3212,47 @@
    26862.5,
    26892.5
   ]
+ },
+ "2026-12-10|nasdaq": {
+  "chart": "paper-trading/charts/mamba/2026-12-10-nasdaq.svg",
+  "fills": [
+   {
+    "contracts": 2,
+    "price": 26945.25,
+    "profit": 120.0,
+    "time": "09:40",
+    "what": "T1"
+   },
+   {
+    "contracts": 2,
+    "price": 26975.25,
+    "profit": 240.0,
+    "time": "09:40",
+    "what": "T2"
+   },
+   {
+    "contracts": 1,
+    "price": 27005.25,
+    "profit": 180.0,
+    "time": "09:40",
+    "what": "T3"
+   },
+   {
+    "contracts": 1,
+    "price": 26908.25,
+    "profit": -14.0,
+    "time": "09:45",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "Moving the stop after each target locked in the profit; price never reached the next target afterwards.",
+   "The entry was 305.25 points past the breakout level (26610.00), chasing a stretched move. A smaller breakout candle would have meant a tighter stop."
+  ],
+  "targets": [
+   26945.25,
+   26975.25,
+   27005.25
+  ]
  }
 }
