@@ -4,6 +4,31 @@ Written automatically by paper_trader.py as each paper trade closes. Nothing her
 
 ---
 
+### ✅ 2026-12-11 | Nasdaq (MNQ) | Long | $357
+- **Session start (New York):** 2026-12-11 09:30
+- **Why:** two 5-minute candles closed beyond the key high (26129.25)
+- **Entry:** Bought **3 contracts** at **26181.5** at **10:25** (sell plan 1/1/1)
+- **Stop:** 26032.75
+- **Small size:** less than $1,500 was left before the $4,000 max drawdown, so it traded 1 contract per target.
+
+| Time | What | Contracts | Price | Profit |
+|---|---|---|---|---|
+| 10:30 | Target 1 | 1 | 26211.5 | $60 |
+| 10:30 | Target 2 | 1 | 26241.5 | $120 |
+| 10:30 | Target 3 | 1 | 26271.5 | $180 |
+
+- **Exit:** last contract out at **10:30**, average 26241.5
+- **Result:** $360 before fees, **$357 after fees**
+- **What could have gone better:**
+  - Price kept going 249.25 points past Target 3 (by 11:30). Letting the last 1 contract(s) run with a trailing stop could have made up to $498 more.
+  - Biggest move against you while in the trade: 5.25 points ($32 on paper). Best move for you: 106.25 points.
+
+![Chart of this trade](charts/2026-12-11-nasdaq.svg)
+
+[Open Nasdaq (MNQ) on TradingView](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) (add tradingview/breakout_strategy.pine to see this trade marked)
+
+---
+
 ### ✅ 2026-12-10 | Nasdaq (MNQ) | Long | $237
 - **Session start (New York):** 2026-12-10 09:30
 - **Why:** two 5-minute candles closed beyond the key high (26840.0)
@@ -1153,8 +1178,8 @@ Written automatically by paper_trader.py as each paper trade closes. Nothing her
 
 ## Total
 
-- **Total profit / loss after fees:** **-$4,208** over 47 trades
-- **Winners:** 21 (45%), **losers:** 26
-- **Before fees:** -$4,006, fees paid: $203
-- **Nasdaq (MNQ):** -$5,374 over 19 trades
+- **Total profit / loss after fees:** **-$3,852** over 48 trades
+- **Winners:** 22 (46%), **losers:** 26
+- **Before fees:** -$3,646, fees paid: $206
+- **Nasdaq (MNQ):** -$5,016 over 20 trades
 - **Gold (MGC):** $1,165 over 28 trades
