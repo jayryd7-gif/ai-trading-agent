@@ -6,7 +6,7 @@
 // enforced in real time, no consistency rule, 40 micros max. Safety: a 60-point Nasdaq stop cap, everything
 // closes at a $1,250 day loss, and no trade may risk the last $250 above the drawdown floor.
 // Built from tradingview/mamba_micros_alpha_fresh_strategy.pine (the same entries, exits and sizing steps).
-// NO FRIDAYS (Nasdaq) from 2026-12-14 (user request Dec 12). LIVE START: Monday 2026-12-14, Nasdaq chart only. Until then the grey box shows the backtest from Oct 11 (+$9,419, 2 passes). BEFORE the first live day set "The account starts on" and "Stats panel: count trades from" to the real start date, so the script sizes trades for a fresh $50K like the real account.
+// NO FRIDAYS (Nasdaq) from Friday 2026-12-18 (user request Dec 12). LIVE START: Monday 2026-12-14, Nasdaq chart only. Until then the grey box shows the backtest from Oct 11 (+$9,419, 2 passes). BEFORE the first live day set "The account starts on" and "Stats panel: count trades from" to the real start date, so the script sizes trades for a fresh $50K like the real account.
 // MAMBA MICROS - ALPHA FUNDED (added 2026-11-28): the SAME rules and size
 // as "MAMBA NQ - Breakout Scalp (50K tracking)" (micros, 2/2/1 + 1 runner,
 // tradingview/mamba_nq_strategy.pine stays as it is), tracked inside an
@@ -114,7 +114,7 @@ confirmFrom = input.time(timestamp("2026-10-01T00:00:00-05:00"), "Nasdaq: the wa
 maxStopPts  = input.float(60, "Nasdaq: stop at most this many points from the entry (0 = off, since 2026-11-30)", minval = 0)
 ddBuffer    = input.float(250, "Keep this much room above the max-loss floor: no trade may risk it, and everything closes if the account gets this close (since 2026-11-30)", minval = 0)
 skipFri     = input.bool(true, "Nasdaq: no trades on Fridays (volatile, messy price action; 60-day test: 2 of 7 Friday trades won, -$944)")
-skipFriFrom = input.time(timestamp("2026-12-14T00:00:00-05:00"), "Nasdaq: the no-Fridays rule starts on (New York time)")
+skipFriFrom = input.time(timestamp("2026-12-18T00:00:00-05:00"), "Nasdaq: the no-Fridays rule starts on (New York time)")
 // ------------------------------------------
 
 if timeframe.period != "5"
@@ -129,7 +129,7 @@ openT     = timestamp(NY, year(time, NY), month(time, NY), dayofmonth(time, NY),
 dow       = dayofweek(time, NY)
 weekday   = isGold ? dow != dayofweek.friday and dow != dayofweek.saturday : dow >= dayofweek.monday and dow <= dayofweek.friday
 watchEnd  = isGold ? gWatch : watchAfter
-noFriday  = skipFri and not isGold and time >= skipFriFrom and dow == dayofweek.friday   // since Dec 14 2026: Nasdaq sits out Fridays
+noFriday  = skipFri and not isGold and time >= skipFriFrom and dow == dayofweek.friday   // from Friday Dec 18 2026: Nasdaq sits out Fridays
 inWatch   = weekday and not noFriday and time >= startFrom and time >= openT - (isGold ? 0 : watchBefore) * 60000 and time < openT + watchEnd * 60000
 step      = isGold ? gSpacing : spacing
 runPts    = isGold ? gRunner : runnerPts
