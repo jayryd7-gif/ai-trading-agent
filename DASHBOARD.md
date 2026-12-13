@@ -1,8 +1,8 @@
 # Agent dashboard
 
-Last updated 2026-12-13 08:48 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
+Last updated 2026-12-13 16:26 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
 
-**[🪙 Open the Crypto Dashboard →](CRYPTO-DASHBOARD.md)** · **[𝕏 Open the X Brief Dashboard →](X-DASHBOARD.md)**
+**[🎯 Open the Select 50K Dashboard (live account) →](SELECT-50K-DASHBOARD.md)** · **[🪙 Open the Crypto Dashboard →](CRYPTO-DASHBOARD.md)** · **[𝕏 Open the X Brief Dashboard →](X-DASHBOARD.md)**
 
 ## Reminders
 
@@ -17,12 +17,12 @@ Last updated 2026-12-13 08:48 New York time. Everything here is written by softw
 | | Agent | What it does | Last ran | Runs |
 |---|---|---|---|---|
 | 🔴 | Market brief: nasdaq | Writes the brief before the New York session | 25 days ago | weekdays about 7-8 AM New York time |
-| 🔴 | Market brief: gold | Writes the brief before the Asia session | 26 days ago | Sun-Thu evenings about 6-7 PM New York time |
+| 🔴 | Market brief: gold | Writes the brief before the Asia session | 27 days ago | Sun-Thu evenings about 6-7 PM New York time |
 | 🔴 | World news brief | Overnight news and today's events: politics, economy, war, trade | 25 days ago | daily about 5-6 AM New York time |
 | 🔴 | Crypto research brief | Pumping coins, whales, government and adoption news | 25 days ago | daily about 5:30-6:30 AM New York time |
 | 🔴 | Stock research brief | Movers, AI, nuclear, minerals, earnings dates and estimates | 25 days ago | Mon, Wed, Fri about 6-7 AM New York time |
-| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | 31 hours ago | after each session ends |
-| 🟢 | Scorer | Checks each lean against what price did | 27 hours ago | after each session ends |
+| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | 39 hours ago | after each session ends |
+| 🟢 | Scorer | Checks each lean against what price did | 34 hours ago | after each session ends |
 
 🟢 ran recently  🟡 a bit late  🔴 check it  ⚪ never ran
 
@@ -220,16 +220,15 @@ No AI runs logged this week.
 
 ## Paper trading
 
-### 🏁 Scoreboard: your TradingView scripts since 11/15 (read 2026-11-19)
+### 🏁 Scoreboard: your TradingView scripts since 11/15 (read 2026-12-13)
 
 | Market | Script | Trades | Won | Profit factor | Total |
 |---|---|---|---|---|---|
-| Nasdaq | MAMBA | 4 | 2 (50%) | 1.23 | **$302** |
-| Nasdaq | Opening Range | 3 | 2 (67%) | 2.65 | **$635** |
-| Nasdaq | Session Breakout 50K | 4 | 2 (50%) | 1.31 | **$244** |
-| Gold | MAMBA | 4 | 3 (75%) | 15.18 | **$1,106** |
-| Gold | Opening Range | 2 | 2 (100%) | no losses | **$840** |
-| Gold | Session Breakout 50K | 2 | 1 (50%) | 2.54 | **$400** |
+| Nasdaq | MAMBA 50K (Growth) | 16 | 10 (62%) | 2.74 | **$3,257** |
+| Nasdaq | Opening Range | 13 | 6 (46%) | 0.79 | **-$822** |
+| Nasdaq | MAMBA Alpha 100K Flex | 4 | 2 (50%) | 1.57 | **$1,228** |
+| Gold | Opening Range | 13 | 7 (54%) | 1.22 | **$649** |
+| Gold | MAMBA Alpha 100K Flex | 3 | 2 (67%) | 2.43 | **$2,265** |
 
 *Ask Claude to refresh from TradingView.*
 
@@ -251,11 +250,11 @@ No AI runs logged this week.
 - Room left before the $4,000 max drawdown: **$0**
 - Progress toward a prop demo: **35 of 20** trading days
 
-![Nasdaq since Nov 15: MAMBA, Opening Range, Session Breakout](reports/charts/nasdaq-scripts-live.svg)
+![Nasdaq since Nov 15: every account](reports/charts/nasdaq-scripts-live.svg)
 
-![Gold since Nov 15: MAMBA, Opening Range, Session Breakout](reports/charts/gold-scripts-live.svg)
+![Gold since Nov 15: every account](reports/charts/gold-scripts-live.svg)
 
-*Your three TradingView scripts on Nasdaq and gold from Nov 15 on, read from TradingView's Strategy Tester (saved in `tradingview/script-trades/`; ask Claude to refresh them). The purple **MAMBA log** line is MAMBA's permanent trade log (`paper-trading/mamba.csv`): it updates every day on its own.*
+*Every account on Nasdaq and gold from Nov 15 on, each in its own colour: blue MAMBA 50K (Growth), orange Opening Range, green MAMBA Alpha 100K Flex, pink MAMBA Select 50K (live account …2363, from Dec 14). Read from TradingView's Strategy Tester (saved in `tradingview/script-trades/`; ask Claude to refresh them). The purple **MAMBA log** line is MAMBA's permanent trade log (`paper-trading/mamba.csv`): it updates every day on its own.*
 
 **Results so far (Sep 20 - Nov 15):**
 

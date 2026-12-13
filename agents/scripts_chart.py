@@ -34,15 +34,22 @@ DATA = os.path.join("tradingview", "script-trades")
 ACCOUNT = 50_000
 MARKETS = [("MNQ", "Nasdaq", "nasdaq-scripts"), ("MGC", "Gold", "gold-scripts")]
 LIVE_FROM = "2026-11-15"      # the "since today" charts count only trades from this date on
-SCRIPTS = [  # (TradingView name, card name, short line label, colour)
-    ("MAMBA NQ - Breakout Scalp (50K tracking)", "MAMBA (retest)", "MAMBA", C.BLUE),
-    ("OPENING RANGE - Session Breakout (tracking)", "Opening Range", "Opening Range", C.ORANGE),
-    ("Session Breakout - Tradeify 50K", "Session Breakout 50K", "Session BO", C.AQUA),
+# Every account / script, each in its own colour (updated 2026-12-13).
+# (TradingView names, newest first, card name, short line label, colour, account size, on the "since" charts)
+SCRIPTS = [
+    (("MAMBA NQ - Tradeify 50K Growth (automated)", "MAMBA NQ - Breakout Scalp (50K tracking)"),
+     "MAMBA 50K (Growth)", "MAMBA 50K", C.BLUE, 50_000, True),
+    (("OPENING RANGE - Session Breakout (tracking)",), "Opening Range", "Opening Range", C.ORANGE, 50_000, True),
+    (("MAMBA MICROS - Alpha Funded 100K Flex (fresh from Dec 8)",),
+     "MAMBA Alpha 100K Flex", "Alpha 100K", C.AQUA, 100_000, True),
+    (("MAMBA NQ - Tradeify Select 50K (fresh Dec 14)",),
+     "MAMBA Select 50K (live, …2363)", "Select 50K", "#d6336c", 50_000, True),
+    (("Session Breakout - Tradeify 50K",), "Session Breakout 50K (retired)", "Session BO", "#b08900", 50_000, False),
 ]
 # MAMBA's permanent trade log (agents/mamba_log.py, updated every day by the paper trading
 # workflow): every MAMBA trade kept forever, so this line keeps going after TradingView drops
 # old bars and between TradingView reads.
-LOG = ("MAMBA log", "MAMBA log (every trade, kept forever)", "MAMBA log", "#8a5cd6")
+LOG = (("MAMBA log",), "MAMBA log (every trade, kept forever)", "MAMBA log", "#8a5cd6", 50_000, True)
 LOG_CSV = os.path.join("paper-trading", "mamba.csv")
 LOG_MARKET = {"MNQ": "nasdaq", "MGC": "gold"}
 LOG_CONTRACTS = 6             # 2 / 2 / 1 + 1 runner
@@ -60,7 +67,7 @@ def load(first=False):
     return json.load(open(files[0 if first else -1])) if files else None
 
 
-def trades(raw):
+def trades(raw, size=ACCOUNT):
     """[entry 'YYYY-MM-DD HH:MM', exit 'HH:MM', 'l'/'s', contracts, net, against] -> dicts."""
     rows = []
     for e, x, side, ct, net, against in raw:
@@ -68,7 +75,7 @@ def trades(raw):
         b = datetime.strptime(x, "%H:%M")
         m = int((b - a).total_seconds() / 60)
         rows.append({"entry": e, "day": e[:10], "side": "long" if side == "l" else "short", "contracts": ct,
-                     "net": net, "pct": net / ACCOUNT * 100, "against": against, "min": m + 1440 if m < 0 else m})
+                     "net": net, "pct": net / size * 100, "against": against, "min": m + 1440 if m < 0 else m})
     return rows
 
 
@@ -90,15 +97,20 @@ def length_text(m):
 
 def build(market_data, since=None, log=None):
     accounts, everything, period = [], [], []
-    for tv_name, name, short, color in SCRIPTS + [LOG]:
-        if tv_name == LOG[0]:
+    for names, name, short, color, size, live in SCRIPTS + [LOG]:
+        is_log = names == LOG[0]
+        tv_name = next((n for n in names if market_data and n in market_data), None)
+        if not is_log and (tv_name is None or (since and not live)):
+            continue                        # not on this market's chart in this read
+        if is_log:
             ts = log or []
         else:
-            ts = trades(market_data[tv_name]["trades"]) if market_data and tv_name in market_data else []
+            ts = trades(market_data[tv_name]["trades"], size)
+        last_any = ts[-1]["day"] if ts else None
         if since:
             ts = [t for t in ts if t["day"] >= since]
-        tv_dd = market_data[tv_name].get("dd") if market_data and tv_name in market_data and not since else None
-        if tv_name != LOG[0]:
+        tv_dd = market_data[tv_name].get("dd") if tv_name and not since else None
+        if not is_log:
             everything += [(short, t) for t in ts]   # the log repeats MAMBA: keep it out of the times card
         series, run = [], 0.0
         for t in ts:
@@ -133,11 +145,12 @@ def build(market_data, since=None, log=None):
         dd = tv_dd or dd                  # TradingView's own max drawdown (counts moves inside open trades)
         accounts.append({
             "name": name, "short": short, "color": color, "two_line": True,
-            "sub": (f"{len(ts)} trades · {ts[0]['day'][5:]} to {ts[-1]['day'][5:]}" if ts else "no export yet"),
+            "sub": (f"{len(ts)} trades · {ts[0]['day'][5:]} to {ts[-1]['day'][5:]}" if ts
+                    else f"no trades since {since[5:]} (last one {last_any[5:]})" if last_any else "no trades yet"),
             "series": series, "markers": markers,
             "headline": money(total) if ts else "—",
-            "headline_sub": (f"{total / ACCOUNT * 100:+.1f}% of 50K · {len(wins)}/{len(ts)} won" if ts
-                             else "export its List of trades"),
+            "headline_sub": (f"{total / size * 100:+.1f}% of {size // 1000}K · {len(wins)}/{len(ts)} won" if ts
+                             else "stopped trading here" if last_any else "starts with its first trade"),
             "chips": ([f"avg {sum(t['contracts'] for t in ts) / len(ts):.1f} contracts",
                        f"avg {length_text(round(sum(mins) / len(mins)))} in trade" if mins else "",
                        f"worst drop {money(-dd)}",
@@ -165,7 +178,7 @@ def build(market_data, since=None, log=None):
     top = max(everything, key=lambda st: st[1]["pct"]) if everything else None
     accounts.append({
         "name": "Best times & trade length", "short": "", "color": C.NEUTRAL, "series": [], "markers": [],
-        "sub": "all three scripts · entry time in New York",
+        "sub": "all scripts · entry time in New York",
         "headline": f"{top[1]['pct']:+.1f}%" if top else "—",
         "headline_sub": f"best trade ({top[0]}, {top[1]['day'][5:]})" if top else "",
         "chips": [c for c in (f"winners avg {length_text(round(sum(win_m) / len(win_m)))}" if win_m else "",
@@ -186,9 +199,9 @@ def main():
             accounts, period = build(source.get(key) if source else None, since, log_trades(key))
             if since:
                 d = date.fromisoformat(since)
-                title = f"{label} scripts since {d:%b} {d.day}: MAMBA vs Opening Range vs Session Breakout + MAMBA log"
-                sub = (f"Forward results from {since} · read from TradingView (latest read {saved}) · "
-                       f"% = share of the 50K account")
+                title = f"{label} since {d:%b} {d.day}: every account + MAMBA log"
+                sub = (f"Forward results from {since} · TradingView Strategy Tester, trades to {saved} · "
+                       f"% = share of each account's size")
                 empty = f"Starts with the first trade from {d:%b} {d.day} on · ask Claude to refresh from TradingView"
             else:
                 title = f"{label} scripts: MAMBA vs Opening Range vs Session Breakout + MAMBA log"
