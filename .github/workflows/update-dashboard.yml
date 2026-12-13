@@ -22,13 +22,15 @@ jobs:
           python-version: "3.12"
 
       - name: Build the dashboard
-        run: python agents/dashboard.py
+        run: |
+          python agents/select50k_dashboard.py
+          python agents/dashboard.py
 
       - name: Save the dashboard in the repo
         run: |
           git config user.name "dashboard"
           git config user.email "dashboard@users.noreply.github.com"
-          git add DASHBOARD.md reports/charts
+          git add DASHBOARD.md SELECT-50K-DASHBOARD.md reports/charts
           git commit -m "Update dashboard" || echo "Nothing to commit"
           for attempt in 1 2 3; do
             git pull --rebase && git push && break
