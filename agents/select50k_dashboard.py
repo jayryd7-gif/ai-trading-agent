@@ -41,6 +41,7 @@ ACTUAL = os.path.join(ROOT, "paper-trading", "select50k-actual.csv")
 OUT = os.path.join(ROOT, "SELECT-50K-DASHBOARD.md")
 CHARTS = os.path.join(ROOT, "reports", "charts")
 BALANCE_SVG = "reports/charts/select50k-balance.svg"
+OVERVIEW_SVG = "reports/charts/select50k-overview.svg"
 DAYS_SVG = "reports/charts/select50k-days.svg"
 
 START_DAY = "2026-12-14"
@@ -51,6 +52,7 @@ TV = "https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5"
 
 # chart colours: the dashboard's validated palette
 BLUE, ORANGE, AQUA, RED, GREEN = "#2a78d6", "#eb6834", "#1baf7a", "#d64545", "#1baf7a"
+PINK = "#d6336c"            # this account's colour on every dashboard chart
 INK, INK2, MUTED, GRID = "#0b0b0b", "#52514e", "#8a8984", "#e6e5e1"
 
 
@@ -321,6 +323,89 @@ def days_chart(acc):
     return _svg(w, h, "".join(body), title, sub)
 
 
+def overview_chart(trades):
+    """Chart 3: the same overview style as the main dashboard's account charts, with only this
+    account: running profit with the best / worst trades marked, plus cards."""
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import overview_chart as C
+    series, run = [], 0.0
+    for t in trades:
+        run += t["net"]
+        series.append((t["day"], run))
+    wins = sorted([t for t in trades if t["net"] > 0], key=lambda t: -t["net"])
+    losses = sorted([t for t in trades if t["net"] < 0], key=lambda t: t["net"])
+    line = dict(series)
+    markers = [(t["day"], line[t["day"]], kind, f"{money(t['net'])}")
+               for kind, rows in (("best", wins[:2]), ("worst", losses[:2])) for t in rows]
+
+    def mins(t):
+        if not t["entry_time"] or not t["exit"]:
+            return None
+        a = datetime.strptime(t["entry_time"], "%H:%M")
+        b = datetime.strptime(t["exit"], "%H:%M")
+        return int((b - a).total_seconds() // 60) % 1440
+
+    def row(t, arrow):
+        d = date.fromisoformat(t["day"])
+        m = mins(t)
+        return (arrow, f"{d:%b} {d.day}", f"{money(t['net'])} ({t['net'] / START * 100:+.1f}%)",
+                f"6 micros · {t['side']}" + (f" · {m} min" if m is not None else "")
+                + (" · real" if t["real"] else " · estimate"))
+
+    peak = dd = run2 = 0.0
+    for t in trades:
+        run2 += t["net"]
+        peak = max(peak, run2)
+        dd = max(dd, peak - run2)
+    total = sum(t["net"] for t in trades)
+    ms = [mins(t) for t in trades if mins(t) is not None]
+    acct = {"name": "MAMBA Select 50K (live, …2363)", "short": "Select 50K", "color": PINK, "two_line": True,
+            "sub": (f"{len(trades)} trades · {trades[0]['day'][5:]} to {trades[-1]['day'][5:]}" if trades
+                    else "no trades yet · starts Mon Dec 14"),
+            "series": series, "markers": markers,
+            "headline": money(total) if trades else "—",
+            "headline_sub": (f"{total / START * 100:+.1f}% of 50K · {len(wins)}/{len(trades)} won" if trades
+                             else "starts with its first trade"),
+            "chips": [c for c in ([f"avg {round(sum(ms) / len(ms))} min in trade" if ms else "",
+                                   f"worst drop {money(-dd)}",
+                                   f"{sum(t['side'] == 'long' for t in trades)} long / "
+                                   f"{sum(t['side'] == 'short' for t in trades)} short"] if trades else []) if c],
+            "sections": [("Best trades", [row(t, "▲") for t in wins[:3]]),
+                         ("Worst trades", [row(t, "▼") for t in losses[:3]])]}
+    hours = {}
+    for t in trades:
+        if t["entry_time"]:
+            h = int(t["entry_time"][:2])
+            b = hours.setdefault(h, [0.0, 0, 0])
+            b[0] += t["net"]
+            b[1] += 1
+            b[2] += t["net"] > 0
+    ranked = sorted(hours.items(), key=lambda kv: -kv[1][0])
+
+    def hour_row(kv, arrow):
+        h, (net, n, w) = kv
+        return (arrow, f"{h % 12 or 12}{'pm' if h >= 12 else 'am'}", money(net), f"{w}/{n} won")
+
+    win_m = [mins(t) for t in wins if mins(t) is not None]
+    loss_m = [mins(t) for t in losses if mins(t) is not None]
+    times = {"name": "Best times & trade length", "short": "", "color": C.NEUTRAL, "series": [], "markers": [],
+             "sub": "this account · entry time in New York",
+             "headline": f"{wins[0]['net'] / START * 100:+.1f}%" if wins else "—",
+             "headline_sub": f"best trade ({wins[0]['day'][5:]})" if wins else "",
+             "chips": [c for c in (f"winners avg {round(sum(win_m) / len(win_m))} min" if win_m else "",
+                                   f"losers avg {round(sum(loss_m) / len(loss_m))} min" if loss_m else "") if c],
+             "sections": [("Most money made (entry hour)", [hour_row(kv, "▲") for kv in ranked[:3] if kv[1][0] > 0]),
+                          ("Most money lost (entry hour)",
+                           [hour_row(kv, "▼") for kv in sorted(ranked, key=lambda kv: kv[1][0])[:3] if kv[1][0] < 0])]}
+    return C.draw("MAMBA Select 50K (live account …2363): running profit",
+                  f"From {START_DAY} · Nasdaq only, 9:30-11:00 AM New York, Mon-Thu · % = share of the 50K account",
+                  [acct, times], unit="$",
+                  footnote="Estimates from MAMBA's trade log until a day's real Tradovate result is added "
+                           "(paper-trading/select50k-actual.csv).",
+                  empty="Starts with the first trade (Mon Dec 14)")
+
+
 # ---------------------------------------------------------------- page
 
 def fills_text(t):
@@ -338,6 +423,8 @@ def build():
         f.write(balance_chart(acc))
     with open(os.path.join(ROOT, DAYS_SVG), "w") as f:
         f.write(days_chart(acc))
+    with open(os.path.join(ROOT, OVERVIEW_SVG), "w") as f:
+        f.write(overview_chart(trades))
 
     now = datetime.now(ZoneInfo("America/New_York"))
     icon = {"in progress": "🟡", "passed": "✅", "blown": "❌"}[acc["status"]]
@@ -365,6 +452,7 @@ def build():
          "for the official balance. The live script also caps the stop at 60 points (the log does not), "
          "so on big-candle days the real loss can be smaller.*", "",
          "## Charts", "",
+         f"![Select 50K running profit, best and worst trades]({OVERVIEW_SVG})", "",
          f"![Balance vs floor and pass line]({BALANCE_SVG})", "",
          f"![Daily results vs the 40% limit]({DAYS_SVG})", "",
          "## What the trades are teaching us", ""]
