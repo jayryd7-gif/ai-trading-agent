@@ -1,8 +1,8 @@
 # 🎯 Tradeify Select 50K dashboard (account …2363)
 
-Last updated 2026-12-14 04:56 New York time. [← Back to the main dashboard](DASHBOARD.md)
+Last updated 2026-12-14 05:25 New York time. [← Back to the main dashboard](DASHBOARD.md)
 
-Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 14)** ([script](tradingview/mamba_nq_select50k_strategy.pine)) through TradersPost: Nasdaq only (6 micros: 2 / 2 / 1 at 30 / 60 / 90 points + 1 runner), entries 9:30-11:00 AM New York, Monday to Thursday. Starts with the first trade on Mon Dec 14, 2026.
+Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 14)** ([script](tradingview/mamba_nq_select50k_strategy.pine)) through TradersPost: Nasdaq only (6 micros: 2 / 2 / 1 at 30 / 60 / 90 points + 1 runner), entries 9:30-11:00 AM New York, Monday to Thursday. Mon Dec 14 was a paper day (TradersPost subscription off); the live account starts Tue Dec 15, 2026.
 
 ## Account
 
@@ -33,4 +33,4 @@ Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 14)** ([scrip
 
 Newest first. Times are New York time.
 
-*No trades yet. The first possible trade is Monday Dec 14 between 9:30 and 11:00 AM. Each trade shows up here after the session: why it was taken, every target, what could have gone better and advice.*
+*No trades yet. The first live trade can come Tuesday Dec 15 between 9:30 and 11:00 AM. Each trade shows up here after the session: why it was taken, every target, what could have gone better and advice.*

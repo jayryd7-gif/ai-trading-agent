@@ -44,7 +44,7 @@ BALANCE_SVG = "reports/charts/select50k-balance.svg"
 OVERVIEW_SVG = "reports/charts/select50k-overview.svg"
 DAYS_SVG = "reports/charts/select50k-days.svg"
 
-START_DAY = "2026-12-14"
+START_DAY = "2026-12-15"   # Dec 14 was a paper day (subscription off), live from Tue Dec 15
 START, TARGET, MAX_DD, LOCK = 50_000.0, 3_000.0, 2_000.0, 50_100.0
 CONSISTENCY, MIN_DAYS, DAY_STOP = 0.40, 3, 1_250.0
 STEP = 30                         # Nasdaq target spacing (points)
@@ -238,7 +238,7 @@ def balance_chart(acc):
     sub = (f"Balance after each trading day · floor trails the best end-of-day balance by $2,000 "
            f"(locks at $50,100) · pass at $53,000")
     if not hist:
-        return _svg(w, h, _empty(w, h, "Starts with the first trade (Mon Dec 14)"), title, sub)
+        return _svg(w, h, _empty(w, h, "Starts with the first trade (Tue Dec 15)"), title, sub)
     pts = [(START_DAY, START, START - MAX_DD)] + [(x["day"], x["bal"], x["floor"]) for x in hist]
     vals = [v for _, b, f in pts for v in (b, f)] + [START + TARGET]
     lo, hi = min(vals) - 250, max(vals) + 250
@@ -288,7 +288,7 @@ def days_chart(acc):
     sub = ("Green/red bars = each day's result · orange line = 40% of the total profit so far "
            "(a day above it blocks the pass until profit catches up)")
     if not hist:
-        return _svg(w, h, _empty(w, h, "Starts with the first trade (Mon Dec 14)"), title, sub)
+        return _svg(w, h, _empty(w, h, "Starts with the first trade (Tue Dec 15)"), title, sub)
     caps = [max(x["profit"], 0) * CONSISTENCY for x in hist]
     vals = [x["net"] for x in hist] + caps + [0]
     lo, hi = min(vals) - 100, max(vals) + 100
@@ -362,7 +362,7 @@ def overview_chart(trades):
     ms = [mins(t) for t in trades if mins(t) is not None]
     acct = {"name": "MAMBA Select 50K (live, …2363)", "short": "Select 50K", "color": PINK, "two_line": True,
             "sub": (f"{len(trades)} trades · {trades[0]['day'][5:]} to {trades[-1]['day'][5:]}" if trades
-                    else "no trades yet · starts Mon Dec 14"),
+                    else "no trades yet · starts Tue Dec 15"),
             "series": series, "markers": markers,
             "headline": money(total) if trades else "—",
             "headline_sub": (f"{total / START * 100:+.1f}% of 50K · {len(wins)}/{len(trades)} won" if trades
@@ -403,7 +403,7 @@ def overview_chart(trades):
                   [acct, times], unit="$",
                   footnote="Estimates from MAMBA's trade log until a day's real Tradovate result is added "
                            "(paper-trading/select50k-actual.csv).",
-                  empty="Starts with the first trade (Mon Dec 14)")
+                  empty="Starts with the first trade (Tue Dec 15)")
 
 
 # ---------------------------------------------------------------- page
@@ -434,7 +434,7 @@ def build():
          "Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 14)** "
          "([script](tradingview/mamba_nq_select50k_strategy.pine)) through TradersPost: Nasdaq only "
          "(6 micros: 2 / 2 / 1 at 30 / 60 / 90 points + 1 runner), entries 9:30-11:00 AM New York, "
-         "Monday to Thursday. Starts with the first trade on Mon Dec 14, 2026.", "",
+         "Monday to Thursday. Mon Dec 14 was a paper day (TradersPost subscription off); the live account starts Tue Dec 15, 2026.", "",
          "## Account", "",
          "| | |", "|---|---|",
          f"| Status | {icon} **{acc['status']}**"
@@ -459,7 +459,7 @@ def build():
     L += [f"- {p}" for p in patterns(trades, acc)]
     L += ["", "## Every trade", "", "Newest first. Times are New York time.", ""]
     if not trades:
-        L += ["*No trades yet. The first possible trade is Monday Dec 14 between 9:30 and 11:00 AM. "
+        L += ["*No trades yet. The first live trade can come Tuesday Dec 15 between 9:30 and 11:00 AM. "
               "Each trade shows up here after the session: why it was taken, every target, what could "
               "have gone better and advice.*"]
     for t in reversed(trades):
