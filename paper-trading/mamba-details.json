@@ -3298,5 +3298,38 @@
    26373.0,
    26403.0
   ]
+ },
+ "2026-12-13|gold": {
+  "chart": "paper-trading/charts/mamba/2026-12-13-gold.svg",
+  "fills": [
+   {
+    "contracts": 2,
+    "price": 3737.5,
+    "profit": 120.0,
+    "time": "20:35",
+    "what": "T1"
+   },
+   {
+    "contracts": 4,
+    "price": 3744.2,
+    "profit": -28.0,
+    "time": "20:40",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "The last contracts were stopped at 3744.2, then price reached +34.90 points by 03:45. A looser stop after the targets would have caught more."
+  ],
+  "targets": [
+   3737.5,
+   3731.5,
+   3725.5
+  ],
+  "why": [
+   "Short: price broke the last 30 minutes' low (3746.30) after the 20:00 open.",
+   "The 20:25 breakout candle closed at 3749.70 with a body 0.0x the average of the 6 candles before it (strong push).",
+   "The next candle (20:30) also closed past the line, confirming it was not a fakeout, so it entered there.",
+   "Stop at the breakout candle's far end (3750.80, 7.30 points of risk)."
+  ]
  }
 }
