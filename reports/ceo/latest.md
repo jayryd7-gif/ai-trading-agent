@@ -1,6 +1,6 @@
 # 👔 CEO check
 
-*Checked 2026-12-15 03:35 New York time. Plain code, no AI.*
+*Checked 2026-12-15 11:01 New York time. Plain code, no AI.*
 
 **❌ 8 broken rule(s)**: 8 passed, 0 warnings, 8 broken rules.
 
@@ -38,11 +38,11 @@
 
 ### Ready to run on its own?
 
-- ✅ 40 of 15 trading days on the paper record
+- ✅ 41 of 15 trading days on the paper record
 - ⏳ 5 rule problem(s) in the paper trader above
 - ⏳ the Tradeify practice account never failed
 - ⏳ the Tradeify practice evaluation has not passed yet
-- ⏳ profit factor 0.77 (needs 1.3 or more), total $-3,196 over 49 trades
+- ⏳ profit factor 0.82 (needs 1.3 or more), total $-2,542 over 50 trades
 - ✅ worst trading day $-1,148 (needs $-1,250 or better)
 - ⏳ You: Tradeify confirms in writing that TradersPost automation is allowed on the Select 50K
 - ⏳ You: 2+ weeks of the live 50K alerts traded by hand with no rule broken
