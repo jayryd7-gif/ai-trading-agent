@@ -3331,5 +3331,74 @@
    "The next candle (20:30) also closed past the line, confirming it was not a fakeout, so it entered there.",
    "Stop at the breakout candle's far end (3750.80, 7.30 points of risk)."
   ]
+ },
+ "2026-12-14|gold": {
+  "chart": "paper-trading/charts/mamba/2026-12-14-gold.svg",
+  "fills": [
+   {
+    "contracts": 6,
+    "price": 3696.8,
+    "profit": -474.01,
+    "time": "20:30",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "Price never reached Target 1: the best it did was +0.10 points, and Target 1 needed 6.",
+   "The breakout failed and price kept going the other way, so the stop did its job and kept the loss small."
+  ],
+  "targets": [
+   3682.9,
+   3676.9,
+   3670.9
+  ],
+  "why": [
+   "Short: price broke the last 30 minutes' low (3691.00) after the 20:00 open.",
+   "The 20:15 breakout candle closed at 3695.10 with a body 0.4x the average of the 6 candles before it (strong push).",
+   "The next candle (20:20) also closed past the line, confirming it was not a fakeout, so it entered there.",
+   "Stop at the breakout candle's far end (3696.80, 7.90 points of risk)."
+  ]
+ },
+ "2026-12-14|nasdaq": {
+  "chart": "paper-trading/charts/mamba/2026-12-14-nasdaq.svg",
+  "fills": [
+   {
+    "contracts": 2,
+    "price": 26679.5,
+    "profit": 120.0,
+    "time": "09:40",
+    "what": "T1"
+   },
+   {
+    "contracts": 2,
+    "price": 26709.5,
+    "profit": 240.0,
+    "time": "09:45",
+    "what": "T2"
+   },
+   {
+    "contracts": 2,
+    "price": 26644.75,
+    "profit": -19.0,
+    "time": "09:50",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "The last contracts were stopped at 26644.75, then price reached +121.00 points by 11:30. A looser stop after the targets would have caught more.",
+   "The entry was 246.00 points past the breakout level (26403.50), chasing a stretched move. A smaller breakout candle would have meant a tighter stop."
+  ],
+  "targets": [
+   26679.5,
+   26709.5,
+   26739.5
+  ],
+  "why": [
+   "Long: price broke the last 30 minutes' high (26403.50) after the 09:30 open.",
+   "The 09:30 breakout candle closed at 26512.00 with a body 12.4x the average of the 6 candles before it (strong push).",
+   "The next candle (09:35) also closed past the line, confirming it was not a fakeout, so it entered there.",
+   "It closed +246.00 points past the 7:30-9:30 high (26403.50); closes under 10 points past it are skipped.",
+   "Stop at the breakout candle's far end (26506.25, 143.25 points of risk)."
+  ]
  }
 }
