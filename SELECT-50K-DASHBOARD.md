@@ -1,6 +1,6 @@
 # 🎯 Tradeify Select 50K dashboard (account …2363)
 
-Last updated 2026-12-16 06:54 New York time. [← Back to the main dashboard](DASHBOARD.md)
+Last updated 2026-12-16 13:41 New York time. [← Back to the main dashboard](DASHBOARD.md)
 
 Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 15)** ([script](tradingview/mamba_nq_select50k_strategy.pine)) through TradersPost: Nasdaq only (6 micros: 2 / 2 / 1 at 30 / 60 / 90 points + 1 runner), entries 9:30-11:00 AM New York, Monday to Thursday. Mon Dec 14 was a paper day (TradersPost subscription off); the live account starts Tue Dec 15, 2026.
 
@@ -29,7 +29,7 @@ Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 15)** ([scrip
 
 | Ratio | This account | Backtest (TradingView backtest 10-19 to 12-10, Mon-Thu) |
 |---|---|---|
-| Trades / eval days | 0 / 1 (0% of days) | 77% of days |
+| Trades / eval days | 0 / 2 (0% of days) | 77% of days |
 | Win rate | — | 71% |
 | Profit factor | — | 4.40 |
 | Expectancy per trade | — | +$354 |
@@ -43,7 +43,7 @@ Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 15)** ([scrip
 
 - **Consistency headroom:** a single day up to **$1,200** keeps the pass line at $3,000 profit. A bigger day raises the profit needed to day ÷ 0.40 (e.g. a $1,500 day → $3,750 needed; the backtest's biggest day was $1,134). The script does not cap a day, so this is to know, not to act on.
 - **Profit still needed:** $3,000. No live pace yet. At the backtest pace (+$274 per eval day): about **11 eval days**. (At least 3 more trading day(s) are needed either way.)
-- **Chance from here** (32 sample days, 5,000 runs of the eval rules): **pass 99%**, **blow 1%**. Typical pass in **11 eval days** (half of the runs between 8 and 16).
+- **Chance from here** (33 sample days, 5,000 runs of the eval rules): **pass 99%**, **blow 1%**. Typical pass in **12 eval days** (half of the runs between 8 and 16).
 
 *The simulation re-draws real days (no-trade days included) from this account and the backtest, so it improves as the account ages. It is an estimate, not a promise.*
 
@@ -61,6 +61,7 @@ Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 15)** ([scrip
 
 | Day | Result | Gap | 7:30-9:30 range | 9:30-9:45 range | VIX | News | Why no trade (likely) |
 |---|---|---|---|---|---|---|---|
+| Wed Dec 16 | no trade | — | — | — | — | – | waiting for market data |
 | Tue Dec 15 | no trade | +225 pts | 160 pts | 146 pts | — | – | Broke down at 09:45 but the candle was not strong enough / other MAMBA filter (check the chart) |
 
 *From Yahoo NQ=F (can differ a little from MNQ) and ^VIX, saved daily by agents/select50k_context.py. News days come from [news-days.csv](paper-trading/news-days.csv). Next: Thu Dec 24: Christmas Eve (early close 1:15 PM); Thu Dec 31: New Year's Eve (thin trading); Wed Jan 13: CPI 8:30 AM; Wed Jan 27: FOMC decision 2:00 PM.*
