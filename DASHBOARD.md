@@ -1,6 +1,6 @@
 # Agent dashboard
 
-Last updated 2026-12-16 13:59 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
+Last updated 2026-12-16 14:08 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
 
 **[🎯 Open the Select 50K Dashboard (live account) →](SELECT-50K-DASHBOARD.md)** · **[🪙 Open the Crypto Dashboard →](CRYPTO-DASHBOARD.md)** · **[𝕏 Open the X Brief Dashboard →](X-DASHBOARD.md)**
 
@@ -22,7 +22,7 @@ Last updated 2026-12-16 13:59 New York time. Everything here is written by softw
 | 🔴 | Crypto research brief | Pumping coins, whales, government and adoption news | 28 days ago | daily about 5:30-6:30 AM New York time |
 | 🔴 | Stock research brief | Movers, AI, nuclear, minerals, earnings dates and estimates | 28 days ago | Mon, Wed, Fri about 6-7 AM New York time |
 | 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | 9 hours ago | after each session ends |
-| 🟢 | Scorer | Checks each lean against what price did | 9 hours ago | after each session ends |
+| 🟢 | Scorer | Checks each lean against what price did | 10 hours ago | after each session ends |
 
 🟢 ran recently  🟡 a bit late  🔴 check it  ⚪ never ran
 
@@ -30,7 +30,7 @@ Last updated 2026-12-16 13:59 New York time. Everything here is written by softw
 
 - ❌ **World news brief** failed on its last run: `anthropic.BadRequestError: 400 Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits. (request_id: req_011Ci5trFLZMHwZg5wJvATEc, path:` ([full log](reports/news/last-run-log.txt))
 - ❌ **Crypto brief** failed on its last run: `anthropic.BadRequestError: 400 Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits. (request_id: req_011Ci5vECrTxAdmycpLPt56D, path:` ([full log](reports/crypto/last-run-log.txt))
-- ❌ **Stock brief** failed on its last run: `anthropic.BadRequestError: 400 Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits. (request_id: req_011Ci2yW5feftXZcBZ57o6rV, path:` ([full log](reports/stocks/last-run-log.txt))
+- ❌ **Stock brief** failed on its last run: `anthropic.BadRequestError: 400 Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits. (request_id: req_011Ci5vw7dpy2WptbK1k9zqn, path:` ([full log](reports/stocks/last-run-log.txt))
 
 Open the repo's Actions tab on GitHub for more detail.
 
