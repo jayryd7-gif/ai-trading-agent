@@ -3434,5 +3434,34 @@
    "The next candle (20:20) also closed past the line, confirming it was not a fakeout, so it entered there.",
    "Stop at the breakout candle's far end (3713.00, 5.20 points of risk)."
   ]
+ },
+ "2026-12-16|nasdaq": {
+  "chart": "paper-trading/charts/mamba/2026-12-16-nasdaq.svg",
+  "fills": [
+   {
+    "contracts": 6,
+    "price": 26257.5,
+    "profit": -705.0,
+    "time": "10:00",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "Price never reached Target 1: the best it did was +21.00 points, and Target 1 needed 30.",
+   "After the stop, price turned and reached +136.75 points by 11:10. The stop (58.75 points from the entry, at the breakout candle) was too tight that day.",
+   "The entry was 94.50 points past the breakout level (26293.25), chasing a stretched move. A smaller breakout candle would have meant a tighter stop."
+  ],
+  "targets": [
+   26168.75,
+   26138.75,
+   26108.75
+  ],
+  "why": [
+   "Short: price broke the last 30 minutes' low (26293.25) after the 09:30 open.",
+   "The 09:45 breakout candle closed at 26237.25 with a body 2.6x the average of the 6 candles before it (strong push).",
+   "The next candle (09:50) also closed past the line, confirming it was not a fakeout, so it entered there.",
+   "It closed +152.75 points past the 7:30-9:30 low (26351.50); closes under 10 points past it are skipped.",
+   "Stop at the breakout candle's far end (26257.50, 58.75 points of risk)."
+  ]
  }
 }

@@ -12,5 +12,21 @@
   "window_range": 358.75,
   "traded": false,
   "reason": "Broke down at 09:45 but the candle was not strong enough / other MAMBA filter (check the chart)"
+ },
+ "2026-12-16": {
+  "day": "2026-12-16",
+  "news": "",
+  "open": 26375.25,
+  "vix": 24.42,
+  "gap": 372.5,
+  "pre_high": 26424.25,
+  "pre_low": 26311.25,
+  "pre_range": 113.0,
+  "first15_range": 124.75,
+  "window_range": 244.5,
+  "traded": true,
+  "mfe": 21.0,
+  "mae": -68.25,
+  "ran_after": 136.75
  }
 }
