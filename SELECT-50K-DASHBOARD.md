@@ -1,6 +1,6 @@
 # 🎯 Tradeify Select 50K dashboard (account …2363)
 
-Last updated 2026-12-16 00:38 New York time. [← Back to the main dashboard](DASHBOARD.md)
+Last updated 2026-12-16 01:29 New York time. [← Back to the main dashboard](DASHBOARD.md)
 
 Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 15)** ([script](tradingview/mamba_nq_select50k_strategy.pine)) through TradersPost: Nasdaq only (6 micros: 2 / 2 / 1 at 30 / 60 / 90 points + 1 runner), entries 9:30-11:00 AM New York, Monday to Thursday. Mon Dec 14 was a paper day (TradersPost subscription off); the live account starts Tue Dec 15, 2026.
 
@@ -61,7 +61,7 @@ Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 15)** ([scrip
 
 | Day | Result | Gap | 7:30-9:30 range | 9:30-9:45 range | VIX | News | Why no trade (likely) |
 |---|---|---|---|---|---|---|---|
-| Tue Dec 15 | no trade | — | — | — | — | – | waiting for market data |
+| Tue Dec 15 | no trade | +225 pts | 160 pts | 146 pts | — | – | Broke down at 09:45 but the candle was not strong enough / other MAMBA filter (check the chart) |
 
 *From Yahoo NQ=F (can differ a little from MNQ) and ^VIX, saved daily by agents/select50k_context.py. News days come from [news-days.csv](paper-trading/news-days.csv). Next: Thu Dec 24: Christmas Eve (early close 1:15 PM); Thu Dec 31: New Year's Eve (thin trading); Wed Jan 13: CPI 8:30 AM; Wed Jan 27: FOMC decision 2:00 PM.*
 

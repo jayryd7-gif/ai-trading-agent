@@ -1,1 +1,16 @@
-{}
+{
+ "2026-12-15": {
+  "day": "2026-12-15",
+  "news": "",
+  "open": 26463.75,
+  "vix": null,
+  "gap": 225.25,
+  "pre_high": 26579.0,
+  "pre_low": 26419.5,
+  "pre_range": 159.5,
+  "first15_range": 145.5,
+  "window_range": 358.75,
+  "traded": false,
+  "reason": "Broke down at 09:45 but the candle was not strong enough / other MAMBA filter (check the chart)"
+ }
+}
