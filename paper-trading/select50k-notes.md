@@ -1,0 +1,65 @@
+# Select 50K account (…2363): setup notes and decisions
+
+Summary of the Claude chat of Dec 13-15, 2026 that set up this account. Read this before changing
+anything about the Select 50K script, alert, TradersPost or dashboards.
+
+> **We tested everything on Mon Dec 14, 2026 (paper day, TradersPost subscription off). The account
+> officially started trading on Tue Dec 15, 2026.** The Dec 14 paper trade (+$337) does NOT count.
+
+## The account
+- Tradeify **Select 50K evaluation**, standard **40% consistency** (the 50% add-on was not bought;
+  the backtest showed it would have been about $110 worse).
+- Account **TDFYSL50166792363** (“2363”) on Tradovate.
+- Rules: $3,000 target, $2,000 end-of-day trailing drawdown (locks at $50,100 once the EOD balance
+  reaches $52,100), best day ≤ 40% of profit, minimum 3 trading days, no daily loss limit.
+  Days with no trade don't count as trading days.
+- Funded (Select Flex): payout every 5 winning days of $150+, 50% of profit, max $2,500, 90/10 split.
+
+## The script
+- TradingView: **“MAMBA NQ - Tradeify Select 50K (fresh Dec 15)”**, saved version **5**; the alert
+  runs this version. (Repo copy: `tradingview/mamba_nq_select50k_strategy.pine`, which still says
+  “fresh Dec 14”; the start date input is the only real difference.)
+- **Nasdaq only** (runtime error unless the symbol root is MNQ, so it can never trade gold).
+- 5-minute MNQ1!, entries **9:30-11:00 AM New York**, **Monday-Thursday only (no Fridays)**.
+- 6 micros: 2 / 2 / 1 at +30 / +60 / +90 points + 1 runner; stop moves up after each target;
+  stop capped at 60 points; own $1,250 daily stop; keeps $250 above the drawdown floor.
+- Start date **2026-12-15** so the Dec 14 paper trade is not counted.
+- The trading rules were **not** changed because of the Dec 14 result.
+
+## Alert and TradersPost
+- One TradingView alert with a webhook: CME_MINI:MNQ1! 5m, script v5, message sends ticker
+  **MNQH2027** (March 2027). Expires **Feb 10, 2027**. TradingView 2FA is on (needed for webhooks).
+- TradersPost strategy **“MAMBA NQ Select 50K”**: long & short, market orders, quantity from the
+  signal. Subscription to 2363 enabled. Old account 6217 disabled. “My First Strategy” disabled.
+- The webhook URL is in TradersPost: keep it private, never commit it.
+- Everything runs on TradingView's and TradersPost's servers: no phone or laptop needs to be on.
+
+## Results so far
+- Mon Dec 14 (paper): long 6 @ 26,922 at 9:35 → T1 +$118, T2 +$238, last 2 −$19 → +$337. All 5
+  signals reached TradersPost cleanly (nothing placed: subscription off).
+- Tue Dec 15 (first live day): **no trade**. No MAMBA setup 9:30-11:00. Growth / Alpha MAMBA also
+  stayed out; only Opening Range traded (about −$1,000). Account still $50,000, 0 / 3 days.
+
+## Backtest (TradingView, Oct 19-Dec 11, no Fridays)
+- +$8,497.50, 2 evals passed (Oct 19→Nov 5, Nov 9→Nov 19), 0 blown. Biggest day +$1,134, worst −$726.
+- Weekdays: Mon +$1,619, Tue +$4,112 (6/6 won), Wed −$336, Thu +$3,102 (Fri +$396, not traded).
+
+## Dashboards and tracking
+- `SELECT-50K-DASHBOARD.md` (built by `agents/select50k_dashboard.py` + `agents/select50k_analytics.py`):
+  account box, 3 original charts, key ratios vs backtest, eval outlook (consistency headroom,
+  days to pass, simulated chance to pass / blow), target hit rates, execution (slippage, delays,
+  rejected orders), market conditions per day (gap, ranges, VIX, news, likely no-trade reason),
+  7 more charts (R-multiples, entry time, weekday, MFE vs result, floor room, log vs real, rolling stats).
+- Data files: `paper-trading/select50k-actual.csv` (real daily results), `select50k-fills.csv`
+  (signal vs fill per leg: copy from TradersPost Signals + Tradovate after a trade),
+  `select50k-context.json` (written by `agents/select50k_context.py` in the Paper Trading workflow),
+  `news-days.csv` (CPI / FOMC / holidays).
+- The main dashboard's charts colour this account pink.
+- A Claude scheduled task (“Select 50K daily trade report”, Mon-Thu 12:27 PM Toronto) sends the
+  day's result as a Claude app notification, and by email once Gmail is connected.
+
+## Reminders
+- After a trade: TradersPost Signals should say *completed*; Tradovate should show MNQH7 fills.
+- ~Dec 22: TradersPost trial may end (Starter about $49/mo).
+- Before Feb 10, 2027: renew the TradingView alert.
+- ~Mar 11, 2027: roll the alert ticker from MNQH2027 to **MNQM2027**.

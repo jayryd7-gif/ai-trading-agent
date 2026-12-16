@@ -1,8 +1,8 @@
 """
 select50k_dashboard.py - Dashboard for the Tradeify SELECT 50K evaluation (account ...2363),
-traded live by "MAMBA NQ - Tradeify Select 50K (fresh Dec 14)" through TradersPost.
+traded live by "MAMBA NQ - Tradeify Select 50K (fresh Dec 15)" through TradersPost.
 
-Starts with the first trade on Monday 2026-12-14. For every trade it shows why the script
+Starts with the first live day, Tuesday 2026-12-15 (Mon Dec 14 was a paper test day). For every trade it shows why the script
 took it, what happened at each target, what could have gone better, and advice; then
 patterns and advice across all trades, which grow as the account ages.
 
@@ -416,8 +416,12 @@ def fills_text(t):
 
 
 def build():
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import select50k_analytics as X
     trades = load_trades()
     acc = account(trades)
+    extra = X.sections(trades, acc, START_DAY)
     os.makedirs(CHARTS, exist_ok=True)
     with open(os.path.join(ROOT, BALANCE_SVG), "w") as f:
         f.write(balance_chart(acc))
@@ -431,7 +435,7 @@ def build():
     L = ["# 🎯 Tradeify Select 50K dashboard (account …2363)", "",
          f"Last updated {now:%Y-%m-%d %H:%M} New York time. "
          "[← Back to the main dashboard](DASHBOARD.md)", "",
-         "Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 14)** "
+         "Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 15)** "
          "([script](tradingview/mamba_nq_select50k_strategy.pine)) through TradersPost: Nasdaq only "
          "(6 micros: 2 / 2 / 1 at 30 / 60 / 90 points + 1 runner), entries 9:30-11:00 AM New York, "
          "Monday to Thursday. Mon Dec 14 was a paper day (TradersPost subscription off); the live account starts Tue Dec 15, 2026.", "",
@@ -454,8 +458,9 @@ def build():
          "## Charts", "",
          f"![Select 50K running profit, best and worst trades]({OVERVIEW_SVG})", "",
          f"![Balance vs floor and pass line]({BALANCE_SVG})", "",
-         f"![Daily results vs the 40% limit]({DAYS_SVG})", "",
-         "## What the trades are teaching us", ""]
+         f"![Daily results vs the 40% limit]({DAYS_SVG})", ""]
+    L += extra
+    L += ["## What the trades are teaching us", ""]
     L += [f"- {p}" for p in patterns(trades, acc)]
     L += ["", "## Every trade", "", "Newest first. Times are New York time.", ""]
     if not trades:
@@ -473,6 +478,7 @@ def build():
                   f"{money(abs(t['entry'] - t['stop']) * 2 * 6, False)} for 6 micros) · out {t['exit']}",
                   f"- **Targets:** {' / '.join(str(x) for x in t['targets']) or '–'}",
                   f"- **Fills:** {fills_text(t)}"]
+        L += X.trade_lines(t)
         if t["real"] and t["est"] is not None:
             L.append(f"- **Real vs log:** real {money(t['net'])}, the log estimated {money(t['est'])}"
                      + (f" · {t['note']}" if t["note"] else ""))
