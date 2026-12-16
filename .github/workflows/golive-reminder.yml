@@ -16,8 +16,8 @@ jobs:
     timeout-minutes: 2
     env:
       NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-      DONE_ACCOUNT: "no"   # bought the Tradeify 50K + connected TradersPost
-      DONE_ALERTS: "no"    # TradingView alert added (webhook to TradersPost)
+      DONE_ACCOUNT: "yes"  # bought the Tradeify 50K + connected TradersPost
+      DONE_ALERTS: "yes"   # TradingView alert added (webhook to TradersPost)
     steps:
       - name: Send the reminders that are not done yet
         run: |
