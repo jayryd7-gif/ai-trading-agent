@@ -1,6 +1,6 @@
 # 🎯 Tradeify Select 50K dashboard (account …2363)
 
-Last updated 2026-12-17 10:11 New York time. [← Back to the main dashboard](DASHBOARD.md)
+Last updated 2026-12-17 11:51 New York time. [← Back to the main dashboard](DASHBOARD.md)
 
 Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 15)** ([script](tradingview/mamba_nq_select50k_strategy.pine)) through TradersPost: Nasdaq only (6 micros: 2 / 2 / 1 at 30 / 60 / 90 points + 1 runner), entries 9:30-11:00 AM New York, Monday to Thursday. Mon Dec 14 was a paper day (TradersPost subscription off); the live account starts Tue Dec 15, 2026.
 
@@ -31,7 +31,7 @@ Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 15)** ([scrip
 
 | Ratio | This account | Backtest (TradingView backtest 10-19 to 12-10, Mon-Thu) |
 |---|---|---|
-| Trades / eval days | 1 / 2 (50% of days) | 77% of days |
+| Trades / eval days | 1 / 3 (33% of days) | 77% of days |
 | Win rate | 0% | 71% |
 | Profit factor | 0.00 | 4.40 |
 | Expectancy per trade | −$2,008 | +$354 |
@@ -67,6 +67,7 @@ Total slippage so far: **$0** over 1 trade(s) (per leg: + points = filled worse 
 
 | Day | Result | Gap | 7:30-9:30 range | 9:30-9:45 range | VIX | News | Why no trade (likely) |
 |---|---|---|---|---|---|---|---|
+| Thu Dec 17 | no trade | — | — | — | — | – | waiting for market data |
 | Wed Dec 16 | −$2,008 | +372 pts | 113 pts | 125 pts | 24.4 | – |  |
 | Tue Dec 15 | no trade | +225 pts | 160 pts | 146 pts | — | – | Broke down at 09:45 but the candle was not strong enough / other MAMBA filter (check the chart) |
 
