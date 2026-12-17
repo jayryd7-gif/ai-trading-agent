@@ -226,3 +226,7 @@ tv-latest.csv
 Session_Breakout*.csv
 !tradingview/exports/*.csv
 experiments/.time_test_candles.pkl
+
+# My OS phone build output
+myos-web/site/
+_site/
