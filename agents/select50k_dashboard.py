@@ -47,6 +47,8 @@ DAYS_SVG = "reports/charts/select50k-days.svg"
 
 START_DAY = "2026-12-15"   # Dec 14 was a paper day (subscription off), live from Tue Dec 15
 LIVE_END = "2026-12-16"    # the live evaluation (…2363) was blown on its first trade, Wed Dec 16
+GOLD_PAPER = os.path.join(ROOT, "paper-trading", "gold-paper.csv")   # MAMBA GOLD on TradersPost Paper 2
+GOLD_START = "2026-12-17"  # first gold paper night: Thu Dec 17, 8 PM New York
 PAPER_START = "2026-12-17" # from Thu Dec 17 every trade is on the $50K TradersPost Paper account
 START, TARGET, MAX_DD, LOCK = 50_000.0, 3_000.0, 2_000.0, 50_100.0
 CONSISTENCY, MIN_DAYS, DAY_STOP = 0.40, 3, 1_250.0
@@ -413,6 +415,44 @@ def overview_chart(trades):
 
 # ---------------------------------------------------------------- page
 
+def load_gold():
+    """Gold paper nights: day,net,note copied from the TradersPost Paper 2 account (never estimated)."""
+    rows = []
+    if os.path.exists(GOLD_PAPER):
+        with open(GOLD_PAPER) as f:
+            for r in csv.DictReader(f):
+                if r.get("day") and r["day"] >= GOLD_START:
+                    rows.append({"day": r["day"], "net": float(r["net"]), "note": r.get("note", "")})
+    return sorted(rows, key=lambda r: r["day"])
+
+
+def gold_section():
+    g = load_gold()
+    acc = account([dict(t) for t in g])
+    icon = {"in progress": "🟡", "passed": "✅", "blown": "❌"}[acc["status"]]
+    L = ["## 🥇 Gold: MAMBA GOLD on TradersPost paper (from Thu Dec 17, Select 50K rules)", "",
+         "Script: **MAMBA GOLD - Select 50K (TradersPost paper)** v2 → TradersPost strategy **MAMBA GOLD Select "
+         "PAPER** → its own **$50,000 TradersPost Paper 2** account (kept apart from Nasdaq). Micro gold (MGC), "
+         "6 micros 2 / 2 / 1 at 6 / 12 / 18 points + 1 runner (60 points), stop to breakeven after Target 1. "
+         "Entries 8:00-11:00 PM New York, Sunday-Thursday nights, at most 2 tries a night (none after a win). "
+         "Backtest on TradingView, last 30 days with Select rules: **+$3,205** (old gold rules: −$1,147).", "",
+         "| | |", "|---|---|",
+         f"| Status | {icon} **{acc['status']}** |",
+         f"| Balance | **{money(acc['bal'], False)}** ({money(acc['profit'])}) |",
+         f"| Drawdown floor | {money(acc['floor'], False)} · room {money(acc['room'], False)} |",
+         f"| Best night / 40% rule | {money(acc['best'])}"
+         + (f" = {acc['best'] / acc['profit']:.0%} of profit" if acc["profit"] > 0 else "") + " (max 40%) |",
+         f"| Nights traded | {acc['days']} |", ""]
+    if not g:
+        L += ["*No gold nights yet. The first can come Thu Dec 17 between 8 and 11 PM New York.*", ""]
+    else:
+        L += ["| Night | Result | Note |", "|---|---|---|"]
+        L += [f"| {t['day']} | {money(t['net'])} | {t['note']} |" for t in reversed(g)] + [""]
+    L += ["*Only real TradersPost paper fills go in [gold-paper.csv](paper-trading/gold-paper.csv); "
+          "nights with no trade are not listed.*", ""]
+    return L
+
+
 def fills_text(t):
     if not t["fills"]:
         return "–"
@@ -472,6 +512,7 @@ def build():
          "[select50k-paper.csv](paper-trading/select50k-paper.csv) (✔ = real paper fill); a day not copied yet uses "
          "MAMBA's log estimate on Yahoo prices. Paper fills are at the script's own prices and have no "
          "commissions or slippage, so a real account would do a little worse.*", ""]
+    L += gold_section()
     # ---- Phase 1: the live evaluation
     licon = {"in progress": "🟡", "passed": "✅", "blown": "❌"}[live_acc["status"]]
     L += ["## Phase 1: LIVE Tradeify Select 50K evaluation (…2363), Dec 15-16", "",

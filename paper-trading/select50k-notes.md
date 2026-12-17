@@ -76,3 +76,6 @@ anything about the Select 50K script, alert, TradersPost or dashboards.
 - ~Dec 22: TradersPost trial may end (Starter about $49/mo).
 - Before Feb 10, 2027: renew the TradingView alert.
 - ~Mar 11, 2027: roll the alert ticker from MNQH2027 to **MNQM2027**.
+
+## Gold (separate script, Dec 17)
+Gold is NOT in the Select Nasdaq script. It has its own script (MAMBA GOLD - Select 50K, v2), TradersPost strategy "MAMBA GOLD Select PAPER" and paper account "TradersPost Paper 2". Details: experiments/gold-asia-results-2026-12-17.md. Results: paper-trading/gold-paper.csv (real fills only).

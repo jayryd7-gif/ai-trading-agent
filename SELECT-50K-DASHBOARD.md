@@ -1,6 +1,6 @@
 # 🎯 Select 50K dashboard: TradersPost paper (live evaluation …2363 blown Dec 16)
 
-Last updated 2026-12-17 15:30 New York time. [← Back to the main dashboard](DASHBOARD.md)
+Last updated 2026-12-17 17:10 New York time. [← Back to the main dashboard](DASHBOARD.md)
 
 > **Where the trades go:** the **first trade (Wed Dec 16, 2026) was on the LIVE Tradeify Select 50K evaluation (…2363)**. That account was blown by a TradersPost order error (see Phase 1 below). **Every trade from Thu Dec 17, 2026 on is PAPER**: the same script sends the same signals through TradersPost to a **$50,000 TradersPost Paper account**, replayed here with the Select 50K evaluation rules. Once paper shows enough profit and steady consistency, we move back to a real Tradeify evaluation.
 
@@ -18,6 +18,22 @@ Script: **MAMBA NQ - Tradeify Select 50K** (v8, TradingView) → TradersPost (tr
 | Trading days | 1 of at least 3 |
 
 *Paper numbers are the TradersPost Paper account's fills, copied into [select50k-paper.csv](paper-trading/select50k-paper.csv) (✔ = real paper fill); a day not copied yet uses MAMBA's log estimate on Yahoo prices. Paper fills are at the script's own prices and have no commissions or slippage, so a real account would do a little worse.*
+
+## 🥇 Gold: MAMBA GOLD on TradersPost paper (from Thu Dec 17, Select 50K rules)
+
+Script: **MAMBA GOLD - Select 50K (TradersPost paper)** v2 → TradersPost strategy **MAMBA GOLD Select PAPER** → its own **$50,000 TradersPost Paper 2** account (kept apart from Nasdaq). Micro gold (MGC), 6 micros 2 / 2 / 1 at 6 / 12 / 18 points + 1 runner (60 points), stop to breakeven after Target 1. Entries 8:00-11:00 PM New York, Sunday-Thursday nights, at most 2 tries a night (none after a win). Backtest on TradingView, last 30 days with Select rules: **+$3,205** (old gold rules: −$1,147).
+
+| | |
+|---|---|
+| Status | 🟡 **in progress** |
+| Balance | **$50,000** ($0) |
+| Drawdown floor | $48,000 · room $2,000 |
+| Best night / 40% rule | $0 (max 40%) |
+| Nights traded | 0 |
+
+*No gold nights yet. The first can come Thu Dec 17 between 8 and 11 PM New York.*
+
+*Only real TradersPost paper fills go in [gold-paper.csv](paper-trading/gold-paper.csv); nights with no trade are not listed.*
 
 ## Phase 1: LIVE Tradeify Select 50K evaluation (…2363), Dec 15-16
 
