@@ -3,3 +3,8 @@ day,leg,contracts,signal_time,signal_price,fill_time,fill_price,status,note
 2026-12-16,stop (flat signal),6,10:02,,10:02,26260.96,filled,"the stop sent 4 exit alerts in the same second; the ""flat"" one closed all 6 (-$728.52)"
 2026-12-16,stop (2 partial-exit signals),4,10:02,,10:02,26260.75,wrong: opened a long 4,"two ""buy 2"" partial exits filled AFTER the account was already flat, so they bought 4 new contracts with no stop"
 2026-12-16,Tradeify liquidation,4,,,11:09:55,26103.19,liquidated by Tradeify,"the accidental long 4 hit the drawdown floor (-$1,260.48); account failed"
+2026-12-17,entry,6,09:40:05,27152.25,09:40:05,27152.25,filled,paper: buy 6 long
+2026-12-17,T1,2,09:43:48,27182.25,09:43:48,27182.25,filled,paper
+2026-12-17,T2,2,09:46:13,27212.25,09:46:13,27212.25,filled,paper
+2026-12-17,T3,1,09:47:32,27242.25,09:47:32,27242.25,filled,paper
+2026-12-17,Runner,1,11:15:39,27452.25,11:15:39,27452.25,filled,paper: single exit signal closed the last contract
