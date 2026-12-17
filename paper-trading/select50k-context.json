@@ -28,5 +28,19 @@
   "mfe": 21.0,
   "mae": -68.25,
   "ran_after": 136.75
+ },
+ "2026-12-17": {
+  "day": "2026-12-17",
+  "news": "",
+  "open": 27007.0,
+  "vix": 22.76,
+  "gap": 493.5,
+  "pre_high": 27057.25,
+  "pre_low": 26902.0,
+  "pre_range": 155.25,
+  "first15_range": 200.5,
+  "window_range": 411.25,
+  "traded": false,
+  "reason": "Broke up at 09:30 but the candle was not strong enough / other MAMBA filter (check the chart)"
  }
 }

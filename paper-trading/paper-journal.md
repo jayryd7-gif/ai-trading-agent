@@ -4,6 +4,31 @@ Written automatically by paper_trader.py as each paper trade closes. Nothing her
 
 ---
 
+### ✅ 2026-12-17 | Nasdaq (MNQ) | Long | $357
+- **Session start (New York):** 2026-12-17 09:30
+- **Why:** two 5-minute candles closed beyond the key high (27057.25)
+- **Entry:** Bought **3 contracts** at **27151.0** at **09:35** (sell plan 1/1/1)
+- **Stop:** 26985.0
+- **Small size:** less than $1,500 was left before the $4,000 max drawdown, so it traded 1 contract per target.
+
+| Time | What | Contracts | Price | Profit |
+|---|---|---|---|---|
+| 09:40 | Target 1 | 1 | 27181.0 | $60 |
+| 09:45 | Target 2 | 1 | 27211.0 | $120 |
+| 09:45 | Target 3 | 1 | 27241.0 | $180 |
+
+- **Exit:** last contract out at **09:45**, average 27211.0
+- **Result:** $360 before fees, **$357 after fees**
+- **What could have gone better:**
+  - Price kept going 364.50 points past Target 3 (by 13:05). Letting the last 1 contract(s) run with a trailing stop could have made up to $729 more.
+  - Biggest move against you while in the trade: 25.75 points ($154 on paper). Best move for you: 124.25 points.
+
+![Chart of this trade](charts/2026-12-17-nasdaq.svg)
+
+[Open Nasdaq (MNQ) on TradingView](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) (add tradingview/breakout_strategy.pine to see this trade marked)
+
+---
+
 ### ❌ 2026-12-16 | Nasdaq (MNQ) | Short | -$571
 - **Session start (New York):** 2026-12-16 09:30
 - **Why:** two 5-minute candles closed beyond the key low (26311.25)
@@ -1276,8 +1301,8 @@ Written automatically by paper_trader.py as each paper trade closes. Nothing her
 
 ## Total
 
-- **Total profit / loss after fees:** **-$2,698** over 52 trades
-- **Winners:** 25 (48%), **losers:** 27
-- **Before fees:** -$2,474, fees paid: $224
-- **Nasdaq (MNQ):** -$4,932 over 22 trades
+- **Total profit / loss after fees:** **-$2,340** over 53 trades
+- **Winners:** 26 (49%), **losers:** 27
+- **Before fees:** -$2,114, fees paid: $227
+- **Nasdaq (MNQ):** -$4,576 over 23 trades
 - **Gold (MGC):** $2,235 over 30 trades
