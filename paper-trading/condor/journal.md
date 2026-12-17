@@ -8,3 +8,5 @@
 - **2026-12-02 10:45 NY** OPENED QQQ iron condor 1x 610/625 puts + 701/714 calls exp 2026-12-31 at $4.03. 29 days. QQQ at $663.85. Profit zone $625-$701 (short deltas 0.20 / 0.20). Max gain $403, max loss $1,099.
 - **2026-12-16 20:00 NY** CLOSED SPY iron condor 1x 693/708 puts + 764/779 calls exp 2026-12-31 at $8.76, P/L $-528 USD (-756 CAD). Stop: it would cost 2x the credit to close.
 - **2026-12-16 20:00 NY** OPENED SPY iron condor 1x 635/650 puts + 720/735 calls exp 2027-01-15 at $4.84. 30 days. SPY at $688.57. Profit zone $650-$720 (short deltas 0.19 / 0.22). Max gain $484, max loss $1,019.
+- **2026-12-17 18:00 NY** CLOSED QQQ iron condor 1x 610/625 puts + 701/714 calls exp 2026-12-31 at $2.05, P/L $+193 USD (+276 CAD). 14 days left: closing before the last weeks' big swings.
+- **2026-12-17 18:00 NY** OPENED QQQ iron condor 1x 610/625 puts + 705/720 calls exp 2027-01-15 at $3.77. 29 days. QQQ at $667.39. Profit zone $625-$705 (short deltas 0.19 / 0.18). Max gain $377, max loss $1,126.
