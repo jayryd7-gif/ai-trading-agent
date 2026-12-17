@@ -64,11 +64,11 @@ jobs:
             exit 0
           fi
           python agents/scripts_chart.py   # MAMBA log line on the scripts charts
-          python agents/select50k_dashboard.py   # the live Select 50K account (from the MAMBA log)
+          python agents/select50k_dashboard.py   # the Automated Trading Journal: Nasdaq + gold (from the MAMBA log)
           python agents/dashboard.py
           git config user.name "paper-trader"
           git config user.email "paper-trader@users.noreply.github.com"
-          git add paper-trading DASHBOARD.md SELECT-50K-DASHBOARD.md reports/charts
+          git add paper-trading DASHBOARD.md AUTOMATED-TRADING-JOURNAL.md SELECT-50K-DASHBOARD.md reports/charts
           git commit -m "Record paper trades $(date -u +'%F %H:%M')"
           for attempt in 1 2 3; do
             git pull --rebase && git push && break

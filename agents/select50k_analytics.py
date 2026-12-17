@@ -47,6 +47,56 @@ CHART_FILES = {
     "rolling": "reports/charts/select50k-rolling.svg",
 }
 
+# Market settings: the journal runs every section once for Nasdaq and once for gold (configure()).
+NASDAQ = {
+    "key": "nasdaq", "title": "Nasdaq (MNQ)", "pt": 2.0, "size": 6, "stop_cap": 60,
+    "fills": "select50k-fills.csv", "context": "select50k-context.json", "chart_prefix": "select50k",
+    "weekdays": [(0, "Mon"), (1, "Tue"), (2, "Wed"), (3, "Thu")], "days_label": "Mon-Thu",
+    "cutoff": "11:00", "first_day": "first day Tue Dec 15",
+    "buckets": [("9:30", "09:30", "09:45"), ("9:45", "09:45", "10:00"), ("10:00", "10:00", "10:15"),
+                ("10:15", "10:15", "10:30"), ("10:30", "10:30", "10:45"), ("10:45", "10:45", "11:00")],
+    "bucket_sub": "each 15-minute window of the 9:30-11:00 entry window",
+    "weekday_sub": "Paper account only · backtest (Oct 19-Dec 11): Mon +$1,619, Tue +$4,112, Wed −$336, Thu +$3,102",
+    "weekday_note": "Fridays are not traded. Compare with the backtest line above to see if Tuesday stays the strongest.",
+    "targets": ("+30", "+60", "+90"), "cap_note": "the 60-point stop cap",
+    "after_label": "by 12:00", "prior_json": None, "prior_script": PRIOR_SCRIPT, "prior_sym": "MNQ",
+    "log_market": "nasdaq",
+    "ctx_head": "| Day | Result | Gap | 7:30-9:30 range | 9:30-9:45 range | VIX | News | Why no trade (likely) |",
+    "ctx_cols": [("gap", "{:+.0f} pts"), ("pre_range", "{:.0f} pts"), ("first15_range", "{:.0f} pts")],
+    "ctx_note": "From Yahoo NQ=F (can differ a little from MNQ) and ^VIX, saved daily by agents/select50k_context.py",
+}
+GOLD = dict(NASDAQ, **{
+    "key": "gold", "title": "Gold (MGC)", "pt": 10.0, "stop_cap": 10 ** 9,
+    "fills": "gold-fills.csv", "context": "gold-context.json", "chart_prefix": "gold",
+    "weekdays": [(6, "Sun"), (0, "Mon"), (1, "Tue"), (2, "Wed"), (3, "Thu")], "days_label": "Sun-Thu nights",
+    "cutoff": "23:00", "first_day": "first night Thu Dec 17",
+    "buckets": [("8:00", "20:00", "20:30"), ("8:30", "20:30", "21:00"), ("9:00", "21:00", "21:30"),
+                ("9:30", "21:30", "22:00"), ("10:00", "22:00", "22:30"), ("10:30", "22:30", "23:00")],
+    "bucket_sub": "each 30-minute window of the 8:00-11:00 PM entry window",
+    "weekday_sub": "Paper account only · by the night the trade started (Sunday-Thursday nights)",
+    "weekday_note": "Friday and Saturday nights are not traded. The 60-day test was strongest on Tuesday and Wednesday nights.",
+    "targets": ("+6", "+12", "+18"), "cap_note": "the breakeven stop after Target 1",
+    "after_label": "by 4:00 AM", "prior_json": "paper-trading/gold-backtest-days.json", "log_market": "gold",
+    "ctx_head": "| Night | Result | 5 PM-8 PM gap | 6-8 PM range | 8:00-8:15 range | VIX | News | Why no trade (likely) |",
+    "ctx_note": "From Yahoo GC=F (can differ a little from MGC) and ^VIX, saved daily by agents/select50k_context.py",
+    "prior_warn": ("⚠️ The gold backtest sample is the Python test on Yahoo gold prices, which made about 1.5-3x "
+                   "more than TradingView's backtest on real MGC prices (+$2,270 to +$5,133 over the same weeks). "
+                   "Read these chances as too optimistic until gold has its own paper nights."),
+})
+CFG = NASDAQ
+
+
+def configure(cfg):
+    """Switch every section and chart to one market (NASDAQ or GOLD)."""
+    global CFG, PT, SIZE, STOP_CAP, FILLS, CONTEXT, CHART_FILES
+    CFG, PT, SIZE, STOP_CAP = cfg, cfg["pt"], cfg["size"], cfg["stop_cap"]
+    FILLS = os.path.join(ROOT, "paper-trading", cfg["fills"])
+    CONTEXT = os.path.join(ROOT, "paper-trading", cfg["context"])
+    pre = "reports/charts/" + cfg["chart_prefix"]
+    CHART_FILES = {"r": pre + "-r-multiples.svg", "time": pre + "-entry-time.svg",
+                   "weekday": pre + "-weekday.svg", "mfe": pre + "-mfe.svg", "room": pre + "-room.svg",
+                   "equity": pre + "-log-vs-real.svg", "rolling": pre + "-rolling.svg"}
+
 
 def money(v, sign=True):
     v = round(v)
@@ -82,11 +132,12 @@ def load_news():
 
 
 def eval_days(start, today=None):
-    """Mon-Thu days from the start up to today (today counts once 11:00 has passed)."""
+    """Trading days (Mon-Thu for Nasdaq, Sun-Thu nights for gold) from the start up to today."""
     today = today or date.today()
     out, d = [], date.fromisoformat(start)
+    allowed = {i for i, _ in CFG["weekdays"]}
     while d <= today:
-        if d.weekday() <= 3:
+        if d.weekday() in allowed:
             out.append(d.isoformat())
         d += timedelta(days=1)
     return out
@@ -96,12 +147,20 @@ def prior_days(start_day):
     """The backtest sample: one result per Mon-Thu eval day ($0 = no trade).
     Uses TradingView's Strategy Tester trades of the MAMBA 50K script (same entry, targets and
     60-point stop cap as the Select script) saved in tradingview/script-trades/, else MAMBA's log."""
+    if CFG["prior_json"]:
+        try:
+            d = json.load(open(os.path.join(ROOT, CFG["prior_json"])))
+            lo, hi = d["period"]
+            days = [x for x in eval_days(lo, date.fromisoformat(min(hi, start_day))) if x < start_day]
+            return [float(d["days"].get(x, 0.0)) for x in days], d.get("name", "backtest")
+        except (OSError, ValueError, KeyError):
+            return [], "no backtest"
     folder = os.path.join(ROOT, "tradingview", "script-trades")
     files = sorted(f for f in os.listdir(folder) if f.endswith(".json")) if os.path.isdir(folder) else []
     for name in reversed(files):
         try:
             d = json.load(open(os.path.join(folder, name)))
-            trades = d["MNQ"][PRIOR_SCRIPT]["trades"]
+            trades = d[CFG["prior_sym"]][CFG["prior_script"]]["trades"]
             lo, hi = d["period"]
         except (OSError, ValueError, KeyError, TypeError):
             continue
@@ -116,7 +175,7 @@ def prior_days(start_day):
     if os.path.exists(LOG_CSV):
         with open(LOG_CSV, newline="") as f:
             for r in csv.DictReader(f):
-                if r["market"] == "nasdaq" and PRIOR_FROM <= r["day"] < start_day \
+                if r["market"] == CFG["log_market"] and PRIOR_FROM <= r["day"] < start_day \
                         and date.fromisoformat(r["day"]).weekday() <= 3:
                     trades[r["day"]] = trades.get(r["day"], 0.0) + float(r["net"])
                     last = max(last or r["day"], r["day"])
@@ -330,7 +389,7 @@ def _bars(w, h, labels, values, counts, title, sub, note, fmt=money, colors=None
 
 def r_chart(trades):
     w, h = 900, 340
-    title = "Select 50K: R-multiples (result ÷ risk at entry)"
+    title = CFG["title"] + ": R-multiples (result ÷ risk at entry)"
     sub = "How many 'risks' each trade made or lost · 1R = the stop distance × 6 micros"
     rs = [t["r"] for t in trades if t["r"] is not None]
     if not rs:
@@ -365,15 +424,14 @@ def r_chart(trades):
 
 
 def time_chart(trades):
-    buckets = [("9:30", "09:30", "09:45"), ("9:45", "09:45", "10:00"), ("10:00", "10:00", "10:15"),
-               ("10:15", "10:15", "10:30"), ("10:30", "10:30", "10:45"), ("10:45", "10:45", "11:00")]
+    buckets = CFG["buckets"]
     vals, cnts = [], []
     for _, a, b in buckets:
         s = [t for t in trades if t["entry_time"] and a <= t["entry_time"] < b]
         vals.append(sum(t["net"] for t in s))
         cnts.append(f"{sum(t['net'] > 0 for t in s)}/{len(s)} won" if s else "")
-    title = "Select 50K: profit by entry time (New York)"
-    sub = "Total result of trades that entered in each 15-minute window of the 9:30-11:00 entry window"
+    title = CFG["title"] + ": profit by entry time (New York)"
+    sub = "Total result of trades that entered in " + CFG["bucket_sub"]
     if not trades:
         return _svg(900, 340, _empty(900, 340, "Fills in after the first trade"), title, sub)
     best = max(range(len(vals)), key=lambda i: vals[i])
@@ -383,23 +441,23 @@ def time_chart(trades):
 
 
 def weekday_chart(trades):
-    names = ["Mon", "Tue", "Wed", "Thu"]
+    names = [n for _, n in CFG["weekdays"]]
     vals, cnts = [], []
-    for i in range(4):
+    for i, _ in CFG["weekdays"]:
         s = [t for t in trades if date.fromisoformat(t["day"]).weekday() == i]
         vals.append(sum(t["net"] for t in s))
         cnts.append(f"{sum(t['net'] > 0 for t in s)}/{len(s)} won" if s else "")
-    title = "Select 50K: profit by weekday"
-    sub = "Live account only · backtest (Oct 19-Dec 11): Mon +$1,619, Tue +$4,112, Wed −$336, Thu +$3,102"
+    title = CFG["title"] + ": profit by weekday"
+    sub = CFG["weekday_sub"]
     if not trades:
         return _svg(900, 340, _empty(900, 340, "Fills in after the first trade"), title, sub)
     return _bars(900, 340, names, vals, cnts, title, sub,
-                 "Fridays are not traded. Compare with the backtest line above to see if Tuesday stays the strongest.")
+                 CFG["weekday_note"])
 
 
 def mfe_chart(trades):
     w, h, left, right, top, bottom = 900, 380, 80, 40, 80, 320
-    title = "Select 50K: best point in the trade (MFE) vs final result"
+    title = CFG["title"] + ": best point in the trade (MFE) vs final result"
     sub = ("Each dot = a trade · right = how much it was up at its best (6 micros) · up = what it kept · "
            "far below the line = gave a lot back")
     pts = [(t["mfe_usd"], t["net"], t) for t in trades if t["mfe_usd"] is not None]
@@ -441,7 +499,7 @@ def mfe_chart(trades):
 
 def room_chart(acc):
     w, h, left, right, top, bottom = 900, 340, 70, 150, 80, 280
-    title = "Select 50K: room above the drawdown floor"
+    title = CFG["title"] + ": room above the drawdown floor"
     sub = "Distance from the balance to the trailing floor after each trading day · touching $0 fails the account"
     pts = [("Start", 2000.0)] + [(x["day"], x["bal"] - x["floor"]) for x in acc["history"]]
     if len(pts) == 1:
@@ -471,8 +529,8 @@ def room_chart(acc):
 
 def equity_chart(trades, prior):
     w, h, left, right, top, bottom = 900, 360, 70, 160, 80, 300
-    title = "Select 50K: MAMBA log (backtest) vs real account"
-    sub = ("Running profit · blue = MAMBA's log · pink = real Tradovate results (log value until added) · "
+    title = CFG["title"] + ": MAMBA log (backtest) vs real account"
+    sub = ("Running profit · blue = MAMBA's log · pink = real paper results (log value until added) · "
            "grey = backtest pace")
     if not trades:
         return _svg(w, h, _empty(w, h, "Fills in after the first trade"), title, sub)
@@ -511,13 +569,13 @@ def equity_chart(trades, prior):
                         f'text-anchor="middle">{d:%b} {d.day}</text>')
     gap = real[-1] - est[-1]
     body.append(f'<text x="24" y="{h - 12}" font-size="11" fill="{MUTED}">Real minus log so far: {money(gap)} '
-                f'(slippage, fills and the 60-point stop cap). {tr_days} trade(s).</text>')
+                f'(slippage, fills and {CFG["cap_note"]}). {tr_days} trade(s).</text>')
     return _svg(w, h, "".join(body), title, sub)
 
 
 def rolling_chart(trades, window=10):
     w, h = 900, 450
-    title = f"Select 50K: rolling stats (last {window} trades)"
+    title = CFG["title"] + f": rolling stats (last {window} trades)"
     sub = "Win rate, profit factor and expectancy over the latest trades · shows if the edge is holding"
     if len(trades) < 2:
         return _svg(w, h, _empty(w, h, "Needs at least 2 trades"), title, sub)
@@ -585,7 +643,7 @@ def sections(trades, acc, start_day, today=None):
     now = datetime.now(ZoneInfo("America/New_York"))
     today = today or now.date()
     days = [d for d in eval_days(start_day, today) if d not in HOLIDAYS and
-            (d < today.isoformat() or now.strftime("%H:%M") >= "11:00")]
+            (d < today.isoformat() or now.strftime("%H:%M") >= CFG["cutoff"])]
     traded = {t["day"] for t in trades}
     live_days = [sum(t["net"] for t in trades if t["day"] == d) for d in days]
     prior, prior_name = prior_days(start_day)
@@ -602,7 +660,7 @@ def sections(trades, acc, start_day, today=None):
                     "exp": sum(prior) / max(1, len(pw) + len(pl)), "freq": (len(pw) + len(pl)) / len(prior)}
 
     L = ["## Key ratios", "",
-         f"| Ratio | This account | Backtest ({prior_name}, Mon-Thu) |", "|---|---|---|",
+         f"| Ratio | This account | Backtest ({prior_name}, {CFG['days_label']}) |", "|---|---|---|",
          f"| Trades / eval days | {rt['trades']} / {rt['eval_days']} ({_pct(rt['trade_freq'])} of days) | "
          + (f"{_pct(prior_rt['freq'])} of days |" if prior_rt else "— |"),
          f"| Win rate | {_pct(rt['win_rate'])} | {_pct(prior_rt['win']) if prior_rt else '—'} |",
@@ -618,7 +676,7 @@ def sections(trades, acc, start_day, today=None):
          "## Eval outlook", ""]
     L.append(f"- **Consistency headroom:** a single day up to **{money(keep, False)}** keeps the pass line at "
              f"{money(need, False)} profit. A bigger day raises the profit needed to day ÷ 0.40 "
-             f"(e.g. a $1,500 day → $3,750 needed; the backtest's biggest day was $1,134). The script does not cap a day, so this is to know, not to act on.")
+             f"(e.g. a $1,500 day → $3,750 needed; the backtest's biggest day was {money(max(prior or [0]), False)}). The script does not cap a day, so this is to know, not to act on.")
     live_p, bt_p = proj["live"], proj["backtest"]
     L.append(f"- **Profit still needed:** {money(max(need_left, 0), False)}."
              + (f" At this account's pace ({money(live_p[0])} per eval day) that is about **{live_p[1]} more "
@@ -634,15 +692,17 @@ def sections(trades, acc, start_day, today=None):
                     f"{sim['p25']} and {sim['p75']})." if sim["median_days"] else "."))
     else:
         L.append("- **Chance to pass / blow:** shows once there is enough data.")
+    if CFG.get("prior_warn"):
+        L.append("- " + CFG["prior_warn"])
     L += ["", "*The simulation re-draws real days (no-trade days included) from this account and the backtest, "
           "so it improves as the account ages. It is an estimate, not a promise.*", ""]
 
     L += ["## Target hit rates", "",
-          "| | T1 (+30) | T2 (+60) | T3 (+90) | Runner | Runner total |", "|---|---|---|---|---|---|",
+          f"| | T1 ({CFG['targets'][0]}) | T2 ({CFG['targets'][1]}) | T3 ({CFG['targets'][2]}) | Runner | Runner total |", "|---|---|---|---|---|---|",
           f"| Trades that got there | {_pct(rt['hit']['T1'])} | {_pct(rt['hit']['T2'])} | "
           f"{_pct(rt['hit']['T3'])} | {_pct(rt['hit']['Runner'])} | {money(rt['runner_total'])} |", ""]
 
-    L += ["## Execution (live fills vs the script)", ""]
+    L += ["## Execution (paper fills vs the script)", ""]
     ex = [t for t in trades if t["exec"]]
     if ex:
         L += ["| Day | Slippage | Avg / max delay | Problems |", "|---|---|---|---|"]
@@ -656,30 +716,29 @@ def sections(trades, acc, start_day, today=None):
         L += ["", f"Total slippage so far: **{money(-tot)}** over {len(ex)} trade(s) "
               "(per leg: + points = filled worse than the signal, − = better)."]
     else:
-        L += ["*No live fills logged yet. After a trade, ask Claude to copy the signals from TradersPost and the "
-              "fills from Tradovate into [select50k-fills.csv](paper-trading/select50k-fills.csv) "
+        L += ["*No fills logged yet. After a trade, ask Claude to copy the signals and fills from TradersPost "
+              f"into [{CFG['fills']}](paper-trading/{CFG['fills']}) "
               "(one row per entry / exit: signal price and time, fill price and time, filled / rejected / "
               "missed). TradersPost's signal-to-fill time is shown there too.*"]
     L.append("")
 
     L += ["## Market conditions each day", "",
-          "| Day | Result | Gap | 7:30-9:30 range | 9:30-9:45 range | VIX | News | Why no trade (likely) |",
+          CFG["ctx_head"],
           "|---|---|---|---|---|---|---|---|"]
     shown = 0
     for d in reversed(days):
         c = context.get(d, {})
         res = next((money(t["net"]) for t in trades if t["day"] == d), "no trade")
         L.append(f"| {date.fromisoformat(d):%a %b} {date.fromisoformat(d).day} | {res} | "
-                 f"{_num(c.get('gap'), '{:+.0f} pts')} | {_num(c.get('pre_range'), '{:.0f} pts')} | "
-                 f"{_num(c.get('first15_range'), '{:.0f} pts')} | {_num(c.get('vix'), '{:.1f}')} | "
+                 + "".join(f"{_num(c.get(k), f)} | " for k, f in CFG["ctx_cols"])
+                 + f"{_num(c.get('vix'), '{:.1f}')} | "
                  f"{news.get(d, '') or '–'} | {'' if d in traded else c.get('reason', 'waiting for market data')} |")
         shown += 1
     if not shown:
-        L.append("| – | first day Tue Dec 15 | | | | | | |")
+        L.append(f"| – | {CFG['first_day']} | | | | | | |")
     upcoming = [f"{date.fromisoformat(d):%a %b} {date.fromisoformat(d).day}: {e}" for d, e in sorted(news.items())
                 if d >= today.isoformat()][:4]
-    L += ["", "*From Yahoo NQ=F (can differ a little from MNQ) and ^VIX, saved daily by "
-          "agents/select50k_context.py. News days come from "
+    L += ["", f"*{CFG['ctx_note']}. News days come from "
           "[news-days.csv](paper-trading/news-days.csv)"
           + (f". Next: {'; '.join(upcoming)}" if upcoming else "") + ".*", ""]
 
@@ -704,7 +763,7 @@ def trade_lines(t):
     if t.get("mfe") is not None:
         bits.append(f"best point +{t['mfe']:.0f} pts ({money(t['mfe_usd'], False)}), worst {t['mae']:.0f} pts")
     if t.get("ran_after") is not None:
-        bits.append(f"by 12:00 price had gone {t['ran_after']:+.0f} pts from the entry")
+        bits.append(f"{CFG['after_label']} price had gone {t['ran_after']:+.0f} pts from the entry")
     if t.get("minutes") is not None:
         bits.append(f"{t['minutes']} min in the trade")
     if bits:

@@ -1,5 +1,7 @@
 """
-select50k_context.py - Market conditions for every Select 50K trading day (Mon-Thu from the
+select50k_context.py - Market conditions for every Nasdaq trading day (and, in gold_main(), every
+gold night from Dec 17, saved to paper-trading/gold-context.json) for the Automated Trading Journal.
+Nasdaq: every Select 50K trading day (Mon-Thu from the
 account's start), saved to paper-trading/select50k-context.json for the Select 50K dashboard.
 
 For each day (traded or not) it keeps, from Yahoo's NQ=F 5-minute candles and ^VIX:
@@ -163,5 +165,96 @@ def main(now=None):
     print(f"select50k_context: {len(saved)} day(s) saved, {len(days)} checked this run")
 
 
+# ---------------------------------------------------------------- gold nights (MAMBA GOLD v2)
+
+GOLD_OUT = os.path.join(ROOT, "paper-trading", "gold-context.json")
+GOLD_START = "2026-12-17"
+
+
+def gold_night(day, candles, trade=None, vix=None, news=""):
+    """One gold night (keyed by its evening date): 5 PM close → 8 PM open gap, the 6-8 PM range,
+    the 8:00-8:15 range, the 8-11 PM entry window, and MFE / MAE until 4 AM for a trade."""
+    d = date.fromisoformat(day)
+    at = lambda h, m=0, plus=0: datetime(d.year, d.month, d.day, h, m) + timedelta(days=plus)
+    span = lambda a, b: [c for c in candles if a <= _t(c) < b]
+    window = span(at(20), at(23))
+    if not window:
+        return None
+    pre, first15 = span(at(18), at(20)), span(at(20), at(20, 15))
+    before = [c for c in candles if _t(c) < at(17)]
+    ctx = {"day": day, "news": news, "open": window[0].open if window[0].open is not None else window[0].close,
+           "vix": round(vix, 2) if vix else None}
+    if before and _t(before[-1]).date() == d:
+        ctx["gap"] = round(ctx["open"] - before[-1].close, 2)
+    if pre:
+        hi, lo = max(c.high for c in pre), min(c.low for c in pre)
+        ctx.update(pre_high=hi, pre_low=lo, pre_range=round(hi - lo, 2))
+    if first15:
+        ctx["first15_range"] = round(max(c.high for c in first15) - min(c.low for c in first15), 2)
+    ctx["window_range"] = round(max(c.high for c in window) - min(c.low for c in window), 2)
+    if trade:
+        side = 1 if trade["direction"] == "long" else -1
+        entry = float(trade["entry"])
+        et = datetime.strptime(f"{day} {trade['entry_time']}", "%Y-%m-%d %H:%M")
+        xt = datetime.strptime(trade["exit_time"], "%Y-%m-%d %H:%M")
+        inside = span(et + timedelta(minutes=5), xt + timedelta(minutes=5)) or span(et, et + timedelta(minutes=5))
+        best = max((c.high - entry) if side > 0 else (entry - c.low) for c in inside)
+        worst = min((c.low - entry) if side > 0 else (entry - c.high) for c in inside)
+        after = span(xt + timedelta(minutes=5), at(4, plus=1))
+        ran = max(((c.high - entry) if side > 0 else (entry - c.low) for c in after), default=None)
+        ctx.update(traded=True, mfe=round(max(best, 0), 2), mae=round(min(worst, 0), 2),
+                   ran_after=round(ran, 2) if ran is not None else None)
+    else:
+        ctx.update(traded=False, reason=f"No MAMBA setup 8-11 PM (the 8-11 PM range was "
+                                        f"{ctx['window_range']:.1f} pts; check the chart)")
+    return ctx
+
+
+def gold_main(now=None):
+    now = now or datetime.now(NY).replace(tzinfo=None)
+    try:
+        saved = json.load(open(GOLD_OUT))
+    except (OSError, ValueError):
+        saved = {}
+    trades = {}
+    if os.path.exists(LOG_CSV):
+        with open(LOG_CSV, newline="") as f:
+            for r in csv.DictReader(f):
+                if r["market"] == "gold" and r["day"] >= GOLD_START:
+                    trades.setdefault(r["day"], r)       # first trade of the night
+    news = news_days()
+    days, d = [], date.fromisoformat(GOLD_START)
+    while d <= now.date():
+        key = d.isoformat()
+        finished = now >= datetime(d.year, d.month, d.day, 4, 5) + timedelta(days=1)
+        if d.weekday() in (6, 0, 1, 2, 3) and finished:
+            old = saved.get(key)
+            if not old or (key in trades and not old.get("traded")):
+                days.append(key)
+        d += timedelta(days=1)
+    if days:
+        try:
+            from data import SYMBOLS, load_from_yahoo
+            candles = load_from_yahoo(SYMBOLS["gold"], "5m", "60d")
+            import yfinance as yf
+            vix = yf.Ticker("^VIX").history(period="3mo")
+            vix_open = {ts.date().isoformat(): float(r["Open"]) for ts, r in vix.iterrows()}
+        except Exception as error:
+            print(f"gold context: no market data ({error})")
+            candles, vix_open = [], {}
+        for key in days:
+            try:
+                ctx = gold_night(key, candles, trades.get(key), vix_open.get(key), news.get(key, ""))
+            except Exception as error:
+                print(f"gold context: {key} failed ({error})")
+                ctx = None
+            if ctx:
+                saved[key] = ctx
+    with open(GOLD_OUT, "w") as f:
+        json.dump(dict(sorted(saved.items())), f, indent=1)
+    print(f"gold context: {len(saved)} night(s) saved, {len(days)} checked this run")
+
+
 if __name__ == "__main__":
     main()
+    gold_main()

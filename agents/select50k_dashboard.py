@@ -39,7 +39,8 @@ LOG_CSV = os.path.join(ROOT, "paper-trading", "mamba.csv")
 DETAILS = os.path.join(ROOT, "paper-trading", "mamba-details.json")
 ACTUAL = os.path.join(ROOT, "paper-trading", "select50k-actual.csv")
 PAPER_ACTUAL = os.path.join(ROOT, "paper-trading", "select50k-paper.csv")   # TradersPost Paper results
-OUT = os.path.join(ROOT, "SELECT-50K-DASHBOARD.md")
+OUT = os.path.join(ROOT, "AUTOMATED-TRADING-JOURNAL.md")
+OLD_OUT = os.path.join(ROOT, "SELECT-50K-DASHBOARD.md")   # the page's old name: now a pointer
 CHARTS = os.path.join(ROOT, "reports", "charts")
 BALANCE_SVG = "reports/charts/select50k-balance.svg"
 OVERVIEW_SVG = "reports/charts/select50k-overview.svg"
@@ -55,6 +56,23 @@ CONSISTENCY, MIN_DAYS, DAY_STOP = 0.40, 3, 1_250.0
 STEP = 30                         # Nasdaq target spacing (points)
 TV = "https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5"
 
+# Per-market page settings (the analytics module has its own, select50k_analytics.NASDAQ / GOLD).
+MK_NASDAQ = {"key": "nasdaq", "label": "Nasdaq", "pt": 2.0, "split": "10:00", "split_label": "10:00",
+             "big_risk": 60, "trail": "10 points past the target candle instead of 5", "first": "Tue Dec 15",
+             "balance": BALANCE_SVG, "days": DAYS_SVG, "overview": OVERVIEW_SVG, "tv": TV,
+             "name": "MAMBA NQ Select 50K: running profit",
+             "sub": "Nasdaq only, 9:30-11:00 AM New York, Mon-Thu · % = share of the 50K account",
+             "foot": "Paper fills from TradersPost (select50k-paper.csv); estimates from MAMBA's log until a day is added."}
+MK_GOLD = {"key": "gold", "label": "Gold", "pt": 10.0, "split": "21:00", "split_label": "9 PM",
+           "big_risk": 15, "trail": "2 points past the target candle instead of 1", "first": "Thu Dec 17",
+           "balance": "reports/charts/gold-balance.svg", "days": "reports/charts/gold-days.svg",
+           "overview": "reports/charts/gold-overview.svg",
+           "tv": "https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5",
+           "name": "MAMBA GOLD Select 50K: running profit",
+           "sub": "Micro gold, entries 8-11 PM New York, Sun-Thu nights · % = share of the 50K account",
+           "foot": "Paper fills from TradersPost Paper 2 (gold-paper.csv); estimates from MAMBA's log until a night is added."}
+MK = MK_NASDAQ
+
 # chart colours: the dashboard's validated palette
 BLUE, ORANGE, AQUA, RED, GREEN = "#2a78d6", "#eb6834", "#1baf7a", "#d64545", "#1baf7a"
 PINK = "#d6336c"            # this account's colour on every dashboard chart
@@ -69,17 +87,28 @@ def money(v, sign=True):
 
 # ---------------------------------------------------------------- data
 
-def load_trades(start=START_DAY, end=None, actual_path=ACTUAL):
-    """Nasdaq MAMBA trades from start to end (inclusive), Monday-Thursday (the script skips Fridays).
-    Real results in actual_path replace the log's estimate."""
+def load_trades(start=START_DAY, end=None, actual_path=ACTUAL, market="nasdaq", weekdays=(0, 1, 2, 3)):
+    """MAMBA trades of one market from start to end (inclusive) on the script's days (Nasdaq Mon-Thu,
+    gold Sun-Thu nights). Real results in actual_path replace the log's estimate. A gold night with
+    two tries is one row (results added, the first trade's details)."""
     rows = []
     if os.path.exists(LOG_CSV):
         with open(LOG_CSV, newline="") as f:
             for r in csv.DictReader(f):
                 d = date.fromisoformat(r["day"])
-                if (r["market"] == "nasdaq" and r["day"] >= start and (end is None or r["day"] <= end)
-                        and d.weekday() <= 3):
+                if (r["market"] == market and r["day"] >= start and (end is None or r["day"] <= end)
+                        and d.weekday() in weekdays):
                     rows.append(r)
+    merged = {}
+    for r in rows:
+        if r["day"] in merged:
+            m = merged[r["day"]]
+            m["net"] = str(float(m["net"]) + float(r["net"]))
+            m["exit_time"] = r["exit_time"]
+            m["tries"] = m.get("tries", 1) + 1
+        else:
+            merged[r["day"]] = dict(r)
+    rows = list(merged.values())
     try:
         details = json.load(open(DETAILS))
     except (OSError, ValueError):
@@ -92,7 +121,7 @@ def load_trades(start=START_DAY, end=None, actual_path=ACTUAL):
                     actual[r["day"]] = (float(r["net"]), (r.get("note") or "").strip())
     trades = []
     for r in sorted(rows, key=lambda r: r["day"]):
-        det = details.get(f"{r['day']}|nasdaq", {})
+        det = details.get(f"{r['day']}|{market}", {})
         est = float(r["net"])
         real = actual.pop(r["day"], None)
         trades.append({"day": r["day"], "side": r["direction"], "entry_time": r["entry_time"],
@@ -100,7 +129,8 @@ def load_trades(start=START_DAY, end=None, actual_path=ACTUAL):
                        "est": est, "net": real[0] if real else est, "real": real is not None,
                        "note": real[1] if real else "", "fills": det.get("fills", []),
                        "targets": det.get("targets", []), "why": det.get("why", []),
-                       "lessons": det.get("lessons", []), "chart": det.get("chart", "")})
+                       "lessons": det.get("lessons", []), "chart": det.get("chart", ""),
+                       "tries": r.get("tries", 1)})
     for day, (net, note) in actual.items():       # a real day the log did not see
         if day >= start and (end is None or day <= end):
             trades.append({"day": day, "side": "–", "entry_time": "", "entry": 0, "stop": 0, "exit": "",
@@ -150,7 +180,7 @@ def trade_advice(t):
     risk = abs(t["entry"] - t["stop"]) if t["entry"] else 0
     text = " ".join(t["lessons"])
     if not t["fills"]:
-        return "Add the real fills (Tradovate) so this trade can be reviewed."
+        return "Add the paper fills (TradersPost) so this trade can be reviewed."
     if not hit and "too tight" in text:
         return ("Stopped out before Target 1, then price went the right way. If this keeps happening, "
                 "test a stop a few points past the breakout level instead of the candle's end.")
@@ -158,8 +188,8 @@ def trade_advice(t):
         return "A failed breakout: the stop kept the loss small. Nothing to change; this is part of the plan."
     if "looser stop" in text:
         return ("Price ran well past where the last contracts were stopped. Worth testing a runner that "
-                "trails further (e.g. 10 points past the target candle instead of 5).")
-    if "chasing" in text and risk > 60:
+                f"trails further (e.g. {MK['trail']}).")
+    if "chasing" in text and risk > MK["big_risk"]:
         return (f"The stop was {risk:.0f} points away because the breakout candle was big. On days like this, "
                 "half size (3 micros) keeps the risk in line.")
     if any(f["what"] == "Runner" for f in t["fills"]):
@@ -185,12 +215,13 @@ def patterns(trades, acc):
         s = [t for t in trades if t["side"] == side]
         if len(s) >= 2:
             out.append(f"{side.title()}s: {sum(t['net'] > 0 for t in s)}/{len(s)} won, {money(sum(t['net'] for t in s))}.")
-    early = [t for t in trades if t["entry_time"] and t["entry_time"] < "10:00"]
-    late = [t for t in trades if t["entry_time"] and t["entry_time"] >= "10:00"]
+    sp, sl = MK["split"], MK["split_label"]
+    early = [t for t in trades if t["entry_time"] and t["entry_time"] < sp]
+    late = [t for t in trades if t["entry_time"] and t["entry_time"] >= sp]
     if len(early) >= 2 and len(late) >= 2:
         e, l_ = sum(t["net"] for t in early), sum(t["net"] for t in late)
-        better = "before 10:00" if e > l_ else "after 10:00"
-        out.append(f"Entries before 10:00: {money(e)} over {len(early)}; after 10:00: {money(l_)} over "
+        better = f"before {sl}" if e > l_ else f"after {sl}"
+        out.append(f"Entries before {sl}: {money(e)} over {len(early)}; after {sl}: {money(l_)} over "
                    f"{len(late)}. So far the {better} entries do better.")
     counts = Counter()
     for t in trades:
@@ -241,11 +272,11 @@ def balance_chart(acc):
     """Chart 1: balance after each trading day vs the trailing drawdown floor and the pass line."""
     w, h, left, right, top, bottom = 900, 360, 70, 150, 80, 300
     hist = acc["history"]
-    title = "Select 50K: balance vs drawdown floor and pass line"
+    title = MK["label"] + " paper (Select 50K rules): balance vs drawdown floor and pass line"
     sub = (f"Balance after each trading day · floor trails the best end-of-day balance by $2,000 "
            f"(locks at $50,100) · pass at $53,000")
     if not hist:
-        return _svg(w, h, _empty(w, h, "Starts with the first trade (Tue Dec 15)"), title, sub)
+        return _svg(w, h, _empty(w, h, f"Starts with the first trade ({MK['first']})"), title, sub)
     pts = [(START_DAY, START, START - MAX_DD)] + [(x["day"], x["bal"], x["floor"]) for x in hist]
     vals = [v for _, b, f in pts for v in (b, f)] + [START + TARGET]
     lo, hi = min(vals) - 250, max(vals) + 250
@@ -291,11 +322,11 @@ def days_chart(acc):
     """Chart 2: result of each trading day vs the most a single day may make (40% rule)."""
     w, h, left, right, top, bottom = 900, 360, 70, 150, 80, 290
     hist = acc["history"]
-    title = "Select 50K: daily results and the 40% consistency limit"
+    title = MK["label"] + " paper (Select 50K rules): daily results and the 40% consistency limit"
     sub = ("Green/red bars = each day's result · orange line = 40% of the total profit so far "
            "(a day above it blocks the pass until profit catches up)")
     if not hist:
-        return _svg(w, h, _empty(w, h, "Starts with the first trade (Tue Dec 15)"), title, sub)
+        return _svg(w, h, _empty(w, h, f"Starts with the first trade ({MK['first']})"), title, sub)
     caps = [max(x["profit"], 0) * CONSISTENCY for x in hist]
     vals = [x["net"] for x in hist] + caps + [0]
     lo, hi = min(vals) - 100, max(vals) + 100
@@ -367,9 +398,9 @@ def overview_chart(trades):
         dd = max(dd, peak - run2)
     total = sum(t["net"] for t in trades)
     ms = [mins(t) for t in trades if mins(t) is not None]
-    acct = {"name": "MAMBA Select 50K (live, …2363)", "short": "Select 50K", "color": PINK, "two_line": True,
+    acct = {"name": MK["name"].split(":")[0], "short": MK["label"], "color": PINK, "two_line": True,
             "sub": (f"{len(trades)} trades · {trades[0]['day'][5:]} to {trades[-1]['day'][5:]}" if trades
-                    else "no trades yet · starts Tue Dec 15"),
+                    else f"no trades yet · starts {MK['first']}"),
             "series": series, "markers": markers,
             "headline": money(total) if trades else "—",
             "headline_sub": (f"{total / START * 100:+.1f}% of 50K · {len(wins)}/{len(trades)} won" if trades
@@ -405,53 +436,12 @@ def overview_chart(trades):
              "sections": [("Most money made (entry hour)", [hour_row(kv, "▲") for kv in ranked[:3] if kv[1][0] > 0]),
                           ("Most money lost (entry hour)",
                            [hour_row(kv, "▼") for kv in sorted(ranked, key=lambda kv: kv[1][0])[:3] if kv[1][0] < 0])]}
-    return C.draw("MAMBA Select 50K (live account …2363): running profit",
-                  f"From {START_DAY} · Nasdaq only, 9:30-11:00 AM New York, Mon-Thu · % = share of the 50K account",
-                  [acct, times], unit="$",
-                  footnote="Estimates from MAMBA's trade log until a day's real Tradovate result is added "
-                           "(paper-trading/select50k-actual.csv).",
-                  empty="Starts with the first trade (Tue Dec 15)")
+    return C.draw(MK["name"], (f"From {trades[0]['day']} · " if trades else "") + MK["sub"],
+                  [acct, times], unit="$", footnote=MK["foot"],
+                  empty=f"Starts with the first trade ({MK['first']})")
 
 
 # ---------------------------------------------------------------- page
-
-def load_gold():
-    """Gold paper nights: day,net,note copied from the TradersPost Paper 2 account (never estimated)."""
-    rows = []
-    if os.path.exists(GOLD_PAPER):
-        with open(GOLD_PAPER) as f:
-            for r in csv.DictReader(f):
-                if r.get("day") and r["day"] >= GOLD_START:
-                    rows.append({"day": r["day"], "net": float(r["net"]), "note": r.get("note", "")})
-    return sorted(rows, key=lambda r: r["day"])
-
-
-def gold_section():
-    g = load_gold()
-    acc = account([dict(t) for t in g])
-    icon = {"in progress": "🟡", "passed": "✅", "blown": "❌"}[acc["status"]]
-    L = ["## 🥇 Gold: MAMBA GOLD on TradersPost paper (from Thu Dec 17, Select 50K rules)", "",
-         "Script: **MAMBA GOLD - Select 50K (TradersPost paper)** v2 → TradersPost strategy **MAMBA GOLD Select "
-         "PAPER** → its own **$50,000 TradersPost Paper 2** account (kept apart from Nasdaq). Micro gold (MGC), "
-         "6 micros 2 / 2 / 1 at 6 / 12 / 18 points + 1 runner (60 points), stop to breakeven after Target 1. "
-         "Entries 8:00-11:00 PM New York, Sunday-Thursday nights, at most 2 tries a night (none after a win). "
-         "Backtest on TradingView, last 30 days with Select rules: **+$3,205** (old gold rules: −$1,147).", "",
-         "| | |", "|---|---|",
-         f"| Status | {icon} **{acc['status']}** |",
-         f"| Balance | **{money(acc['bal'], False)}** ({money(acc['profit'])}) |",
-         f"| Drawdown floor | {money(acc['floor'], False)} · room {money(acc['room'], False)} |",
-         f"| Best night / 40% rule | {money(acc['best'])}"
-         + (f" = {acc['best'] / acc['profit']:.0%} of profit" if acc["profit"] > 0 else "") + " (max 40%) |",
-         f"| Nights traded | {acc['days']} |", ""]
-    if not g:
-        L += ["*No gold nights yet. The first can come Thu Dec 17 between 8 and 11 PM New York.*", ""]
-    else:
-        L += ["| Night | Result | Note |", "|---|---|---|"]
-        L += [f"| {t['day']} | {money(t['net'])} | {t['note']} |" for t in reversed(g)] + [""]
-    L += ["*Only real TradersPost paper fills go in [gold-paper.csv](paper-trading/gold-paper.csv); "
-          "nights with no trade are not listed.*", ""]
-    return L
-
 
 def fills_text(t):
     if not t["fills"]:
@@ -460,87 +450,11 @@ def fills_text(t):
                        for f in t["fills"])
 
 
-def build():
-    import sys
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+def trade_list(trades):
+    """The 'Every trade' entries of one market (newest first)."""
     import select50k_analytics as X
-    live_trades = load_trades(START_DAY, LIVE_END, ACTUAL)
-    live_acc = account(live_trades)
-    for t in live_trades:
-        t["phase"] = "LIVE evaluation"
-    X.enrich(live_trades, X.load_context(), X.load_fills())
-    trades = load_trades(PAPER_START, None, PAPER_ACTUAL)
-    for t in trades:
-        t["phase"] = "TradersPost paper"
-    acc = account(trades)
-    extra = X.sections(trades, acc, PAPER_START)
-    os.makedirs(CHARTS, exist_ok=True)
-    with open(os.path.join(ROOT, BALANCE_SVG), "w") as f:
-        f.write(balance_chart(acc))
-    with open(os.path.join(ROOT, DAYS_SVG), "w") as f:
-        f.write(days_chart(acc))
-    with open(os.path.join(ROOT, OVERVIEW_SVG), "w") as f:
-        f.write(overview_chart(trades))
-
-    now = datetime.now(ZoneInfo("America/New_York"))
-    icon = {"in progress": "🟡", "passed": "✅", "blown": "❌"}[acc["status"]]
-    L = ["# 🎯 Select 50K dashboard: TradersPost paper (live evaluation …2363 blown Dec 16)", "",
-         f"Last updated {now:%Y-%m-%d %H:%M} New York time. "
-         "[← Back to the main dashboard](DASHBOARD.md)", "",
-         "> **Where the trades go:** the **first trade (Wed Dec 16, 2026) was on the LIVE Tradeify Select 50K "
-         "evaluation (…2363)**. That account was blown by a TradersPost order error (see Phase 1 below). "
-         "**Every trade from Thu Dec 17, 2026 on is PAPER**: the same script sends the same signals through "
-         "TradersPost to a **$50,000 TradersPost Paper account**, replayed here with the Select 50K evaluation "
-         "rules. Once paper shows enough profit and steady consistency, we move back to a real Tradeify evaluation.", "",
-         "Script: **MAMBA NQ - Tradeify Select 50K** (v8, TradingView) → TradersPost (trade locking on). "
-         "Nasdaq only (6 micros: 2 / 2 / 1 at 30 / 60 / 90 points + 1 runner), entries 9:30-11:00 AM New York, "
-         "Monday to Thursday (no Fridays).", "",
-         "## Account: TradersPost paper (from Dec 17, Select 50K rules)", "",
-         "| | |", "|---|---|",
-         f"| Status | {icon} **{acc['status']}**"
-         + (f" on {acc['passed_on']}" if acc["passed_on"] else "")
-         + (f" on {acc['blown_on']}" if acc["blown_on"] else "") + " |",
-         f"| Balance | **{money(acc['bal'], False)}** ({money(acc['profit'])}) |",
-         f"| Drawdown floor | {money(acc['floor'], False)} · room {money(acc['room'], False)} |",
-         f"| To pass | {money(max(acc['to_target'], 0), False)} more profit"
-         + (" (consistency needs more than the $3,000 target)" if acc["need_cons"] > TARGET else "") + " |",
-         f"| Best day / 40% rule | {money(acc['best'])}"
-         + (f" = {acc['best'] / acc['profit']:.0%} of profit" if acc["profit"] > 0 else "") + " (max 40%) |",
-         f"| Trading days | {acc['days']} of at least {MIN_DAYS} |", ""]
-    L += [
-         "*Paper numbers are the TradersPost Paper account's fills, copied into "
-         "[select50k-paper.csv](paper-trading/select50k-paper.csv) (✔ = real paper fill); a day not copied yet uses "
-         "MAMBA's log estimate on Yahoo prices. Paper fills are at the script's own prices and have no "
-         "commissions or slippage, so a real account would do a little worse.*", ""]
-    L += gold_section()
-    # ---- Phase 1: the live evaluation
-    licon = {"in progress": "🟡", "passed": "✅", "blown": "❌"}[live_acc["status"]]
-    L += ["## Phase 1: LIVE Tradeify Select 50K evaluation (…2363), Dec 15-16", "",
-          "| | |", "|---|---|",
-          f"| Status | {licon} **{live_acc['status']}**"
-          + (f" on {live_acc['blown_on']}" if live_acc["blown_on"] else "") + " |",
-          f"| Final balance | **{money(live_acc['bal'], False)}** ({money(live_acc['profit'])}) |",
-          f"| Drawdown floor | {money(live_acc['floor'], False)} |",
-          f"| Trades | {len(live_trades)} (Dec 15 no setup, Dec 16 one trade) |", ""]
-    why = next((t["note"] for t in live_trades if t["day"] == live_acc["blown_on"] and t["note"]), "")
-    if why:
-        L += [f"> ⚠️ **Why it was blown ({live_acc['blown_on']}):** {why}", ""]
-    L += [
-         "## Charts", "",
-         f"![Select 50K running profit, best and worst trades]({OVERVIEW_SVG})", "",
-         f"![Balance vs floor and pass line]({BALANCE_SVG})", "",
-         f"![Daily results vs the 40% limit]({DAYS_SVG})", ""]
-    L += extra
-    L += ["## What the trades are teaching us", ""]
-    L += [f"- {p}" for p in patterns(trades, acc)]
-    L += ["", "## Every trade", "", "Newest first. Times are New York time. "
-          "Each heading says whether it was on the LIVE evaluation or TradersPost paper.", ""]
-    all_trades = live_trades + trades
-    if not all_trades:
-        L += ["*No trades yet. The first live trade can come Tuesday Dec 15 between 9:30 and 11:00 AM. "
-              "Each trade shows up here after the session: why it was taken, every target, what could "
-              "have gone better and advice.*"]
-    for t in reversed(all_trades):
+    L = []
+    for t in reversed(trades):
         d = date.fromisoformat(t["day"])
         res = ("✅" if t["net"] > 0 else "❌" if t["net"] < 0 else "➖") + f" **{money(t['net'])}**"
         real = " ✔ real" if t["real"] else " (estimate)"
@@ -548,9 +462,11 @@ def build():
         if t["entry"]:
             L += [f"- **Entry:** {t['entry']} at {t['entry_time']} · **stop** {t['stop']} "
                   f"({abs(t['entry'] - t['stop']):.2f} points, about "
-                  f"{money(abs(t['entry'] - t['stop']) * 2 * 6, False)} for 6 micros) · out {t['exit']}",
+                  f"{money(abs(t['entry'] - t['stop']) * MK['pt'] * 6, False)} for 6 micros) · out {t['exit']}",
                   f"- **Targets:** {' / '.join(str(x) for x in t['targets']) or '–'}",
                   f"- **Fills:** {fills_text(t)}"]
+        if t.get("tries", 1) > 1:
+            L.append(f"- **Tries:** {t['tries']} trades this night (result is both added; details are the first)")
         L += X.trade_lines(t)
         if t["real"] and t["est"] is not None:
             L.append(f"- **Real vs log:** real {money(t['net'])}, the log estimated {money(t['est'])}"
@@ -562,15 +478,141 @@ def build():
         if t["lessons"]:
             L += ["", "**What could have gone better**", ""] + [f"- {x}" for x in t["lessons"]]
         L += ["", f"**Advice:** {trade_advice(t)}", ""]
-        links = [f"[TV]({TV})"]
+        links = [f"[TV]({MK['tv']})"]
         if t["chart"]:
             links.insert(0, f"[📈 chart]({t['chart']})")
             L += [f"![{t['day']} trade]({t['chart']})", ""]
         L += [" · ".join(links), ""]
+    return L
+
+
+def account_table(acc, title, nights=False):
+    icon = {"in progress": "🟡", "passed": "✅", "blown": "❌"}[acc["status"]]
+    word = "night" if nights else "day"
+    return [title, "", "| | |", "|---|---|",
+            f"| Status | {icon} **{acc['status']}**"
+            + (f" on {acc['passed_on']}" if acc["passed_on"] else "")
+            + (f" on {acc['blown_on']}" if acc["blown_on"] else "") + " |",
+            f"| Balance | **{money(acc['bal'], False)}** ({money(acc['profit'])}) |",
+            f"| Drawdown floor | {money(acc['floor'], False)} · room {money(acc['room'], False)} |",
+            f"| To pass | {money(max(acc['to_target'], 0), False)} more profit"
+            + (" (consistency needs more than the $3,000 target)" if acc["need_cons"] > TARGET else "") + " |",
+            f"| Best {word} / 40% rule | {money(acc['best'])}"
+            + (f" = {acc['best'] / acc['profit']:.0%} of profit" if acc["profit"] > 0 else "") + " (max 40%) |",
+            f"| Trading {word}s | {acc['days']} of at least {MIN_DAYS} |", ""]
+
+
+def market_part(mk, xcfg, trades, intro, notes_file, nights=False):
+    """Every section for one market: account, charts, ratios, outlook, targets, execution,
+    conditions, more charts, patterns and every trade."""
+    global MK
+    import select50k_analytics as X
+    MK = mk
+    X.configure(xcfg)
+    acc = account(trades)
+    extra = X.sections(trades, acc, trades[0]["day"] if trades else (PAPER_START if mk is MK_NASDAQ else GOLD_START))
+    for path, svg in ((mk["balance"], balance_chart(acc)), (mk["days"], days_chart(acc)),
+                      (mk["overview"], overview_chart(trades))):
+        with open(os.path.join(ROOT, path), "w") as f:
+            f.write(svg)
+    L = intro + account_table(acc, f"## {mk['label']}: account (TradersPost paper, Select 50K rules)", nights)
+    L += [f"*Paper numbers are the TradersPost paper account's fills, copied into [{notes_file}]"
+          f"(paper-trading/{notes_file}) (✔ = real paper fill); a {'night' if nights else 'day'} not copied "
+          "yet uses MAMBA's log estimate on Yahoo prices. Paper fills are at the script's own prices with no "
+          "commissions or slippage, so a real account would do a little worse.*", ""]
+    L += [f"## {mk['label']}: charts", "",
+          f"![{mk['label']} running profit, best and worst trades]({mk['overview']})", "",
+          f"![Balance vs floor and pass line]({mk['balance']})", "",
+          f"![Daily results vs the 40% limit]({mk['days']})", ""]
+    L += [(f"## {mk['label']}: " + x[3:]) if x.startswith("## ") else x for x in extra]
+    L += [f"## {mk['label']}: what the trades are teaching us", ""]
+    L += [f"- {p}" for p in patterns(trades, acc)]
+    return L, acc
+
+
+def build():
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import select50k_analytics as X
+    global MK
+    os.makedirs(CHARTS, exist_ok=True)
+    now = datetime.now(ZoneInfo("America/New_York"))
+
+    # ---- Nasdaq: the live evaluation (Dec 15-16) and TradersPost paper from Dec 17
+    MK = MK_NASDAQ
+    X.configure(X.NASDAQ)
+    live_trades = load_trades(START_DAY, LIVE_END, ACTUAL)
+    live_acc = account(live_trades)
+    for t in live_trades:
+        t["phase"] = "LIVE evaluation"
+    X.enrich(live_trades, X.load_context(), X.load_fills())
+    nq = load_trades(PAPER_START, None, PAPER_ACTUAL)
+    for t in nq:
+        t["phase"] = "TradersPost paper"
+    nq_intro = [
+        "# 📈 Nasdaq (MNQ)", "",
+        "Script: **MAMBA NQ - Tradeify Select 50K** (v8, TradingView) → TradersPost strategy **MAMBA NQ Select v7 "
+        "PAPER TEST** (trade locking on) → **TradersPost Paper** ($50,000). Nasdaq only (6 micros: 2 / 2 / 1 at "
+        "30 / 60 / 90 points + 1 runner), entries 9:30-11:00 AM New York, Monday to Thursday (no Fridays).", "",
+        "> The **first trade (Wed Dec 16, 2026) was on the LIVE Tradeify Select 50K evaluation (…2363)**, blown by "
+        "a TradersPost order error (see the live evaluation below). **Every trade from Thu Dec 17, 2026 on is "
+        "PAPER**, replayed here with the Select 50K evaluation rules. Once paper shows enough profit and steady "
+        "consistency, we move back to a real Tradeify evaluation.", ""]
+    nq_lines, nq_acc = market_part(MK_NASDAQ, X.NASDAQ, nq, nq_intro, "select50k-paper.csv")
+    MK = MK_NASDAQ
+    licon = {"in progress": "🟡", "passed": "✅", "blown": "❌"}[live_acc["status"]]
+    nq_lines += ["", "## Nasdaq: the LIVE Tradeify Select 50K evaluation (…2363), Dec 15-16", "",
+                 "| | |", "|---|---|",
+                 f"| Status | {licon} **{live_acc['status']}**"
+                 + (f" on {live_acc['blown_on']}" if live_acc["blown_on"] else "") + " |",
+                 f"| Final balance | **{money(live_acc['bal'], False)}** ({money(live_acc['profit'])}) |",
+                 f"| Drawdown floor | {money(live_acc['floor'], False)} |",
+                 f"| Trades | {len(live_trades)} (Dec 15 no setup, Dec 16 one trade) |", ""]
+    why = next((t["note"] for t in live_trades if t["day"] == live_acc["blown_on"] and t["note"]), "")
+    if why:
+        nq_lines += [f"> ⚠️ **Why it was blown ({live_acc['blown_on']}):** {why}", ""]
+    nq_lines += ["## Nasdaq: every trade", "", "Newest first. Times are New York time. "
+                 "Each heading says whether it was on the LIVE evaluation or TradersPost paper.", ""]
+    nq_lines += trade_list(live_trades + nq) or ["*No trades yet.*", ""]
+
+    # ---- Gold: MAMBA GOLD v2 on TradersPost Paper 2 from Thu night Dec 17
+    gold = load_trades(GOLD_START, None, GOLD_PAPER, market="gold", weekdays=(6, 0, 1, 2, 3))
+    for t in gold:
+        t["phase"] = "TradersPost paper"
+    g_intro = [
+        "# 🥇 Gold (MGC)", "",
+        "Script: **MAMBA GOLD - Select 50K (TradersPost paper)** v2 → TradersPost strategy **MAMBA GOLD Select "
+        "PAPER** (trade locking on) → its own **TradersPost Paper 2** ($50,000, kept apart from Nasdaq). Micro gold, "
+        "6 micros 2 / 2 / 1 at 6 / 12 / 18 points + 1 runner (60 points), stop to breakeven after Target 1. "
+        "Entries 8:00-11:00 PM New York, Sunday-Thursday nights, at most 2 tries a night (none after a win). "
+        "A night is listed under the date it started.", "",
+        "> TradingView backtest, last 30 days with Select 50K rules: **+$3,205** (old gold rules: −$1,147). "
+        "Every gold trade from Thu Dec 17, 2026 is PAPER, replayed with the Select 50K rules.", ""]
+    g_lines, g_acc = market_part(MK_GOLD, X.GOLD, gold, g_intro, "gold-paper.csv", nights=True)
+    MK = MK_GOLD
+    g_lines += ["", "## Gold: every trade", "", "Newest first. Times are New York time.", ""]
+    g_lines += trade_list(gold) or ["*No gold nights yet. The first can come Thu Dec 17 between 8 and 11 PM "
+                                    "New York.*", ""]
+    MK = MK_NASDAQ
+
+    def line(label, acc, anchor):
+        return (f"| [{label}](#{anchor}) | {money(acc['bal'], False)} | {money(acc['profit'])} | "
+                f"{acc['days']} | {acc['status']} |")
+    L = ["# 📓 Automated Trading Journal", "",
+         f"Last updated {now:%Y-%m-%d %H:%M} New York time. [← Back to the main dashboard](DASHBOARD.md)", "",
+         "Every automated script, its account and every trade: why it was taken, every target, what could have "
+         "gone better and advice. Both run on TradersPost paper with the Tradeify Select 50K rules until they "
+         "prove themselves; then each gets its own real account (one MNQ only, one MGC only).", "",
+         "| Script | Balance | Profit | Days traded | Status |", "|---|---|---|---|---|",
+         line("📈 Nasdaq (MNQ)", nq_acc, "-nasdaq-mnq"), line("🥇 Gold (MGC)", g_acc, "-gold-mgc"), ""]
+    L += nq_lines + ["", "---", ""] + g_lines
     with open(OUT, "w") as f:
         f.write("\n".join(L) + "\n")
-    print(f"Select 50K dashboard: live {len(live_trades)} trade(s) {live_acc['status']}; "
-          f"paper {len(trades)} trade(s), status {acc['status']}, balance {acc['bal']:,.0f}")
+    with open(OLD_OUT, "w") as f:
+        f.write("# Moved\n\nThe Select 50K dashboard is now the **[📓 Automated Trading Journal]"
+                "(AUTOMATED-TRADING-JOURNAL.md)** (Nasdaq and gold).\n")
+    print(f"Automated Trading Journal: Nasdaq live {len(live_trades)} ({live_acc['status']}), paper {len(nq)} "
+          f"trade(s) {nq_acc['bal']:,.0f}; gold {len(gold)} night(s) {g_acc['bal']:,.0f}")
 
 
 if __name__ == "__main__":

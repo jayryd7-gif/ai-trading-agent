@@ -58,7 +58,7 @@ anything about the Select 50K script, alert, TradersPost or dashboards.
 - Weekdays: Mon +$1,619, Tue +$4,112 (6/6 won), Wed −$336, Thu +$3,102 (Fri +$396, not traded).
 
 ## Dashboards and tracking
-- `SELECT-50K-DASHBOARD.md` (built by `agents/select50k_dashboard.py` + `agents/select50k_analytics.py`):
+- `AUTOMATED-TRADING-JOURNAL.md` (was SELECT-50K-DASHBOARD.md; Nasdaq + gold; built by `agents/select50k_dashboard.py` + `agents/select50k_analytics.py`):
   account box, 3 original charts, key ratios vs backtest, eval outlook (consistency headroom,
   days to pass, simulated chance to pass / blow), target hit rates, execution (slippage, delays,
   rejected orders), market conditions per day (gap, ranges, VIX, news, likely no-trade reason),
