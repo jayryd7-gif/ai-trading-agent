@@ -132,13 +132,48 @@ def chart(market, t, path):
         return None
 
 
+def why(market, t):
+    """Plain reasons the rules took this trade (since 2026-12-13, for the Select 50K dashboard)."""
+    d = 1 if t["direction"] == "long" else -1
+    cs = t["candles"]
+    line = t["top"] if d == 1 else t["bottom"]
+    side = "high" if d == 1 else "low"
+    idx = next((i for i, (tt, _) in enumerate(cs) if tt == t["entry_time"]), None)
+    reasons = [f"{'Long' if d == 1 else 'Short'}: price broke the last 30 minutes' {side} "
+               f"({line:.2f}) after the {t['start']:%H:%M} open."]
+    if idx is not None and idx >= 7:
+        prev = [c for _, c in cs[idx - 7:idx - 1]]
+        bt, bc = cs[idx - 1]           # the breakout candle (the entry candle confirmed it)
+        avg = sum(abs(c.close - (c.open or c.close)) for c in prev) / len(prev)
+        body = abs(bc.close - (bc.open or bc.close))
+        if avg > 0:
+            reasons.append(f"The {bt:%H:%M} breakout candle closed at {bc.close:.2f} with a body "
+                           f"{body / avg:.1f}x the average of the 6 candles before it (strong push).")
+        reasons.append(f"The next candle ({t['entry_time']:%H:%M}) also closed past the line, "
+                       "confirming it was not a fakeout, so it entered there.")
+    pre = [c for tt, c in cs if t["start"] - timedelta(hours=2) <= tt < t["start"]]
+    if pre and market == "nasdaq":
+        key = max(c.high for c in pre) if d == 1 else min(c.low for c in pre)
+        reasons.append(f"It closed {d * (t['entry'] - key):+.2f} points past the 7:30-9:30 "
+                       f"{side} ({key:.2f}); closes under 10 points past it are skipped.")
+    reasons.append(f"Stop at the breakout candle's far end ({t['stop']:.2f}, "
+                   f"{abs(t['entry'] - t['stop']):.2f} points of risk).")
+    return reasons
+
+
 def detail(market, t):
     key = f"{t['day'].isoformat()}|{market}"
     path = os.path.join(CHART_DIR, f"{t['day'].isoformat()}-{market}.svg")
     drawn = chart(market, t, path)
+    try:
+        reasons = why(market, t)
+    except Exception as error:          # never worth failing the log
+        print(f"No 'why' for {market} {t['day']}: {error}")
+        reasons = []
     return key, {"fills": [{"time": f"{f['time']:%H:%M}", "what": f["what"], "contracts": f["contracts"],
                             "price": f["price"], "profit": f["profit"]} for f in t["fills"]],
                  "targets": [round(x, 2) for x in t["targets"][:3]],
+                 "why": reasons,
                  "lessons": lessons(market, t),
                  "chart": os.path.relpath(path, ROOT) if drawn is not False and os.path.exists(path) else ""}
 

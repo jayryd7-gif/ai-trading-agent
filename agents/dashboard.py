@@ -129,9 +129,13 @@ def scoreboard_section(since="2026-11-15"):
                 f"(read {os.path.basename(files[-1])[:10]})", "",
                 "| Market | Script | Trades | Won | Profit factor | Total |", "|---|---|---|---|---|---|"]
         for key, market in (("MNQ", "Nasdaq"), ("MGC", "Gold")):
-            for name, short in (("MAMBA NQ - Breakout Scalp (50K tracking)", "MAMBA"),
-                                ("OPENING RANGE - Session Breakout (tracking)", "Opening Range"),
-                                ("Session Breakout - Tradeify 50K", "Session Breakout 50K")):
+            for names, short in ((("MAMBA NQ - Tradeify 50K Growth (automated)",
+                                   "MAMBA NQ - Breakout Scalp (50K tracking)"), "MAMBA 50K (Growth)"),
+                                 (("OPENING RANGE - Session Breakout (tracking)",), "Opening Range"),
+                                 (("MAMBA MICROS - Alpha Funded 100K Flex (fresh from Dec 8)",), "MAMBA Alpha 100K Flex"),
+                                 (("MAMBA NQ - Tradeify Select 50K (fresh Dec 14)",), "MAMBA Select 50K (live)"),
+                                 (("Session Breakout - Tradeify 50K",), "Session Breakout 50K")):
+                name = next((n for n in names if n in data.get(key, {})), names[0])
                 nets = [t[4] for t in data.get(key, {}).get(name, {}).get("trades", []) if t[0] >= since]
                 if not nets:
                     continue
@@ -548,6 +552,7 @@ def build_dashboard(now):
            f"Last updated {now:%Y-%m-%d %H:%M} New York time. "
            "Everything here is written by software and AI agents. "
            "It can be wrong, so check anything you plan to act on.", "",
+           "**[🎯 Open the Select 50K Dashboard (live account) →](SELECT-50K-DASHBOARD.md)** · "
            "**[🪙 Open the Crypto Dashboard →](CRYPTO-DASHBOARD.md)** · "
            "**[𝕏 Open the X Brief Dashboard →](X-DASHBOARD.md)**", ""]
 
@@ -636,9 +641,11 @@ def build_dashboard(now):
         out += [glance, ""]
         for chart, label in (("nasdaq-scripts-live.svg", "Nasdaq since Nov 15"), ("gold-scripts-live.svg", "Gold since Nov 15")):
             if os.path.exists(os.path.join("reports", "charts", chart)):
-                out += [f"![{label}: MAMBA, Opening Range, Session Breakout](reports/charts/{chart})", ""]
-        out += ["*Your three TradingView scripts on Nasdaq and gold from Nov 15 on, read from TradingView's "
-                "Strategy Tester (saved in `tradingview/script-trades/`; ask Claude to refresh them). The purple "
+                out += [f"![{label}: every account](reports/charts/{chart})", ""]
+        out += ["*Every account on Nasdaq and gold from Nov 15 on, each in its own colour: blue MAMBA 50K (Growth), "
+                "orange Opening Range, green MAMBA Alpha 100K Flex, pink MAMBA Select 50K (live account …2363, "
+                "from Dec 14). Read from TradingView's Strategy Tester (saved in `tradingview/script-trades/`; "
+                "ask Claude to refresh them). The purple "
                 "**MAMBA log** line is MAMBA's permanent trade log (`paper-trading/mamba.csv`): it updates every "
                 "day on its own.*", ""]
         backtests = [c for c in ("nasdaq-scripts.svg", "gold-scripts.svg")
