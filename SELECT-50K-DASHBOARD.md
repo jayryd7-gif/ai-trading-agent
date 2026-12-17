@@ -1,6 +1,6 @@
 # 🎯 Tradeify Select 50K dashboard (account …2363)
 
-Last updated 2026-12-16 20:14 New York time. [← Back to the main dashboard](DASHBOARD.md)
+Last updated 2026-12-16 20:17 New York time. [← Back to the main dashboard](DASHBOARD.md)
 
 Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 15)** ([script](tradingview/mamba_nq_select50k_strategy.pine)) through TradersPost: Nasdaq only (6 micros: 2 / 2 / 1 at 30 / 60 / 90 points + 1 runner), entries 9:30-11:00 AM New York, Monday to Thursday. Mon Dec 14 was a paper day (TradersPost subscription off); the live account starts Tue Dec 15, 2026.
 
@@ -14,6 +14,8 @@ Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 15)** ([scrip
 | To pass | $5,008 more profit |
 | Best day / 40% rule | $0 (max 40%) |
 | Trading days | 1 of at least 3 |
+
+> ⚠️ **Why it was blown (2026-12-16):** BLOWN BY TRADERSPOST, NOT BY THE STRATEGY. The script trade was the planned -$717 stop (short 6, real fill -$728.52). TradersPost then ran 4 same-second exit alerts at once and OPENED an accidental long 4 the script never sent; Tradeify liquidated it (-$1,260.48). Without that error the account would still be open at about $49,260 ($1,260 above the $48,000 floor). Net liq $47,992.20, $7.80 under the floor; fees about $18.80. IN TALKS WITH TRADEIFY SUPPORT (since Dec 16) to reinstate the account at the -$717 result. Fixed in script v7/v8 (one exit per stop-out, trade locking on). Evidence: tradeify-dispute-2026-12-16/
 
 *Numbers come from MAMBA's trade log on Yahoo prices until a day's real result is added to [select50k-actual.csv](paper-trading/select50k-actual.csv) (✔ = real). Check the Tradeify dashboard for the official balance. The live script also caps the stop at 60 points (the log does not), so on big-candle days the real loss can be smaller.*
 
@@ -101,7 +103,7 @@ Newest first. Times are New York time.
 - **Fills:** Stop: 6 @ 26257.5, 10:00 (−$705)
 - **Quality:** **-2.85R** (risk $705) · best point +21 pts ($252), worst -68 pts · by 12:00 price had gone +137 pts from the entry · 10 min in the trade
 - **Execution:** slippage cost $0 (no fills) · ⚠️ stop (2 partial-exit signals) wrong: opened a long 4 (two "buy 2" partial exits filled AFTER the account was already flat, so they bought 4 new contracts with no stop), Tradeify liquidation liquidated by tradeify (the accidental long 4 hit the drawdown floor (-$1,260.48); account failed)
-- **Real vs log:** real −$2,008, the log estimated −$708 · ACCOUNT FAILED: net liq $47,992.20, $7.80 under the $48,000 floor. The script trade itself was the planned -$717 stop (short 6, real fill -$728.52). A TradersPost same-second race then OPENED an accidental long 4 the script never sent (Tradeify liquidated it, -$1,260.48). Fees about $18.80. Fixed in script v7/v8 (one exit signal per stop-out, trade locking on). Dispute email drafted: tradeify-dispute-2026-12-16/
+- **Real vs log:** real −$2,008, the log estimated −$708 · BLOWN BY TRADERSPOST, NOT BY THE STRATEGY. The script trade was the planned -$717 stop (short 6, real fill -$728.52). TradersPost then ran 4 same-second exit alerts at once and OPENED an accidental long 4 the script never sent; Tradeify liquidated it (-$1,260.48). Without that error the account would still be open at about $49,260 ($1,260 above the $48,000 floor). Net liq $47,992.20, $7.80 under the floor; fees about $18.80. IN TALKS WITH TRADEIFY SUPPORT (since Dec 16) to reinstate the account at the -$717 result. Fixed in script v7/v8 (one exit per stop-out, trade locking on). Evidence: tradeify-dispute-2026-12-16/
 
 **Why it took the trade**
 

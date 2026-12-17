@@ -1,6 +1,6 @@
 # Agent dashboard
 
-Last updated 2026-12-16 20:14 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
+Last updated 2026-12-16 20:17 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
 
 **[🎯 Open the Select 50K Dashboard (live account) →](SELECT-50K-DASHBOARD.md)** · **[🪙 Open the Crypto Dashboard →](CRYPTO-DASHBOARD.md)** · **[𝕏 Open the X Brief Dashboard →](X-DASHBOARD.md)**
 
@@ -826,6 +826,7 @@ By confidence:
 - **Profit / Loss:** $-2,007.80 (short −$728.52, accidental long −$1,260.48, fees about $18.80). **Account FAILED:** net liquidation $47,992.20, $7.80 under the $48,000 floor.
 - **Why I took the trade:** MAMBA's 5-minute breakout short in the 9:30-11:00 window, sent automatically by the script.
 - **How it went:** The trade itself lost the planned amount (the script's own result was −$717). When the stop hit, the script sent 4 exit alerts in the same second. TradersPost processed them at the same time: the "flat" alert closed all 6 contracts, and two "buy 2" partial exits were then filled after the account was already flat, which OPENED a long of 4 contracts the script never asked for. That long had no stop, and Tradeify liquidated it at the floor about an hour later.
+- **Account status:** Blown **because of TradersPost, not the strategy.** The strategy's trade was the planned −$717 stop. Without TradersPost opening the extra 4 contracts, the account would still be open today at about $49,260 ($1,260 above the floor). **In talks with Tradeify's support team** (since Dec 16) to reinstate it at the −$717 result.
 - **What could have gone better:** The full order path (TradersPost subscription to a real account) was never tested before going live, only the connection. Fixed the same day: script v7/v8 sends ONE exit signal per stop-out ("exit" can never open a position), TradersPost trade locking is on, and the setup now runs on a $50K TradersPost paper account from Dec 17 until it follows the script with no errors. Then a new account. Dispute email to Tradeify drafted (tradeify-dispute-2026-12-16/).
 
 </details>

@@ -450,7 +450,12 @@ def build():
          + (" (consistency needs more than the $3,000 target)" if acc["need_cons"] > TARGET else "") + " |",
          f"| Best day / 40% rule | {money(acc['best'])}"
          + (f" = {acc['best'] / acc['profit']:.0%} of profit" if acc["profit"] > 0 else "") + " (max 40%) |",
-         f"| Trading days | {acc['days']} of at least {MIN_DAYS} |", "",
+         f"| Trading days | {acc['days']} of at least {MIN_DAYS} |", ""]
+    if acc["blown_on"]:
+        why = next((t["note"] for t in trades if t["day"] == acc["blown_on"] and t["note"]), "")
+        if why:
+            L += [f"> ⚠️ **Why it was blown ({acc['blown_on']}):** {why}", ""]
+    L += [
          "*Numbers come from MAMBA's trade log on Yahoo prices until a day's real result is added to "
          "[select50k-actual.csv](paper-trading/select50k-actual.csv) (✔ = real). Check the Tradeify dashboard "
          "for the official balance. The live script also caps the stop at 60 points (the log does not), "

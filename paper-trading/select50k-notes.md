@@ -49,7 +49,9 @@ anything about the Select 50K script, alert, TradersPost or dashboards.
   - Test: TradersPost **paper account reset to $50,000**, strategy "MAMBA NQ Select v7 PAPER TEST", alert
     "MAMBA Select 50K PAPER (v8, from Dec 17)", starting Thu Dec 17. Buy a new account only after paper follows the
     script with no errors (a partial-target trade and a full stop-out, always back to 0 contracts).
-  - Dispute email + screenshots (not sent yet): `tradeify-dispute-2026-12-16/` (kept out of git).
+  - **Blown because of TradersPost, not the strategy.** Without the accidental long 4, the account would still be
+    open at about $49,260 ($1,260 above the floor). **In talks with Tradeify's support team** (since Dec 16) to
+    reinstate it at the −$717 result. Evidence + email: `tradeify-dispute-2026-12-16/` (kept out of git).
 
 ## Backtest (TradingView, Oct 19-Dec 11, no Fridays)
 - +$8,497.50, 2 evals passed (Oct 19→Nov 5, Nov 9→Nov 19), 0 blown. Biggest day +$1,134, worst −$726.
