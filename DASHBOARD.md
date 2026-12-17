@@ -1,6 +1,6 @@
 # Agent dashboard
 
-Last updated 2026-12-17 17:26 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
+Last updated 2026-12-17 18:00 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
 
 **[📓 Open the Automated Trading Journal (Nasdaq + gold, TradersPost paper) →](AUTOMATED-TRADING-JOURNAL.md)** · **[🪙 Open the Crypto Dashboard →](CRYPTO-DASHBOARD.md)** · **[𝕏 Open the X Brief Dashboard →](X-DASHBOARD.md)**
 
@@ -316,7 +316,7 @@ Two paper accounts run side by side: **ours** ($10K CAD, cheaper stocks) and a *
 | Account | Up / down % | Wins / losses | Open | Since |
 |---|---|---|---|---|
 | Ours ($10K CAD) | **-0.9%** | 2 / 1 | 4 | 2026-11-16 |
-| Ryan-style ($200K USD) | **-0.2%** | 1 / 0 | 3 | 2026-11-16 |
+| Ryan-style ($200K USD) | **+1.4%** | 2 / 0 | 2 | 2026-11-16 |
 
 ### Ours ($10K CAD)
 
@@ -344,14 +344,14 @@ Updated 2026-12-11 04:51 New York. Started 2026-11-16.
 
 ### Ryan-style ($200K USD, his stocks)
 
-Updated 2026-12-16 20:00 New York. Started 2026-11-16.
+Updated 2026-12-17 18:00 New York. Started 2026-11-16.
 
 | | |
 |---|---|
-| Account value | **$199,658 USD** |
-| Up / down | **-342 USD** (-0.2%) |
-| Closed trades | 1 wins, 0 losses |
-| Cash | $203,437 USD, of which $44,200 USD is set aside to cover the puts |
+| Account value | **$202,776 USD** |
+| Up / down | **+2,776 USD** (+1.4%) |
+| Closed trades | 2 wins, 0 losses |
+| Cash | $203,416 USD, of which $24,700 USD is set aside to cover the puts |
 
 ![Account profit / loss](paper-trading/wheel-ryan/value.svg)
 
@@ -359,9 +359,8 @@ Updated 2026-12-16 20:00 New York. Started 2026-11-16.
 
 | Stock | Holding | Sold put on | Bought shares on | Got / paid | Option worth now | Stock now | Expiry | Up / down USD | Up / down % |
 |---|---|---|---|---|---|---|---|---|---|
-| CRDO | 1 put $105 | 2026-11-16 | - | got $8.90 | $13.15 | $84.31 | 2026-12-18 | 🔴 -426 | -4.1% |
-| HOOD | 3 puts $65 | 2026-11-16 | - | got $3.02 | $1.90 | $63.93 | 2026-12-18 | 🟢 +337 | +1.7% |
-| NVDA | 1 put $142 | 2026-11-16 | - | got $5.49 | $18.95 | $119.22 | 2026-12-18 | 🔴 -1,347 | -9.5% |
+| CRDO | 1 put $105 | 2026-11-16 | - | got $8.90 | $1.67 | $107.14 | 2026-12-18 | 🟢 +722 | +6.9% |
+| NVDA | 1 put $142 | 2026-11-16 | - | got $5.49 | $4.72 | $137.77 | 2026-12-18 | 🟢 +76 | +0.5% |
 
 [Account](paper-trading/wheel-ryan/summary.md) · [Every move](paper-trading/wheel-ryan/journal.md)
 
@@ -369,15 +368,15 @@ Updated 2026-12-16 20:00 New York. Started 2026-11-16.
 
 A separate cash-flow test: SPY/QQQ iron condors, about 30 days out. Backtest: about $100-250 CAD a month, with drops of 16-30% along the way.
 
-Updated 2026-12-16 20:00 New York. Started 2026-11-16. Goal: steady monthly cash flow from SPY/QQQ iron condors.
+Updated 2026-12-17 18:00 New York. Started 2026-11-16. Goal: steady monthly cash flow from SPY/QQQ iron condors.
 
 | | |
 |---|---|
-| Account value | **$9,923 CAD** ($6,934 USD) |
-| Up / down | **-77 CAD** (-0.8%) |
-| Closed this month (2026-12) | **-85 CAD** |
-| Closed trades | 2 wins, 1 losses |
-| Money at risk now | $3,032 CAD (limit 36% of the account) |
+| Account value | **$9,787 CAD** ($6,838 USD) |
+| Up / down | **-213 CAD** (-2.1%) |
+| Closed this month (2026-12) | **+191 CAD** |
+| Closed trades | 3 wins, 1 losses |
+| Money at risk now | $3,070 CAD (limit 36% of the account) |
 
 
 ![Condor account profit / loss](paper-trading/condor/value.svg)
@@ -386,12 +385,12 @@ Updated 2026-12-16 20:00 New York. Started 2026-11-16. Goal: steady monthly cash
 
 | Underlying | Condor | Opened | Price then / now | Credit | Worth now | Up / down CAD | Max loss CAD |
 |---|---|---|---|---|---|---|---|
-| QQQ | 1x 610/625 puts + 701/714 calls exp 2026-12-31 | 2026-12-02 | $663.85 / $626.53 | $4.03 | $3.92 | 🟢 +12 | 1,573 |
-| SPY | 1x 635/650 puts + 720/735 calls exp 2027-01-15 | 2026-12-16 | $688.57 / $688.57 | $4.84 | $4.84 | 🔴 -4 | 1,459 |
+| QQQ | 1x 610/625 puts + 705/720 calls exp 2027-01-15 | 2026-12-17 | $667.39 / $667.39 | $3.77 | $3.77 | 🔴 -4 | 1,611 |
+| SPY | 1x 635/650 puts + 720/735 calls exp 2027-01-15 | 2026-12-16 | $688.57 / $719.14 | $4.84 | $7.61 | 🔴 -400 | 1,459 |
 
 | Month | Profit / loss |
 |---|---|
-| 2026-12 | 🔴 -85 |
+| 2026-12 | 🟢 +191 |
 
 [Account](paper-trading/condor/summary.md) · [Every move](paper-trading/condor/journal.md)
 
