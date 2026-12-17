@@ -1,10 +1,10 @@
 # Paper trading summary
 
-*Updated 2026-12-16 16:40 New York time. Paper results from real 5-minute candles with perfect fills at target and stop prices, after $1.00 per contract in fees. Real fills can be worse.*
+*Updated 2026-12-16 21:12 New York time. Paper results from real 5-minute candles with perfect fills at target and stop prices, after $1.00 per contract in fees. Real fills can be worse.*
 
 ## At a glance
 
-- Total after fees: **-$2,698** over 52 trades (82 sessions watched)
+- Total after fees: **-$2,698** over 52 trades (83 sessions watched)
 - Trading days with a trade: **38**, profitable: **15**, losing: 23
 - Win rate: 48%
 - Profit factor: 0.81
@@ -33,7 +33,7 @@ Rules from Tradeify's help center (Oct 2026): evaluation passes at $53,000; trai
 | 3 | Evaluation | 2026-11-02 | 2026-11-25 | 16 | $49,450 | Failed | – | reset on 2026-11-26: only $324 above the floor, too close for any trade |
 | 4 | Evaluation | 2026-11-26 | 2026-12-02 | 3 | $48,264 | Failed | – | reset on 2026-12-03: only $264 above the floor, too close for any trade |
 | 5 | Evaluation | 2026-12-03 | 2026-12-09 | 4 | $48,546 | Failed | – | reset on 2026-12-10: only $189 above the floor, too close for any trade |
-| 6 | Evaluation | 2026-12-10 | 2026-12-16 | 5 | $52,403 | In progress | – |  |
+| 6 | Evaluation | 2026-12-10 | 2026-12-17 | 5 | $52,403 | In progress | – |  |
 
 ## Opening range (tracked, not traded)
 
@@ -61,6 +61,7 @@ Opening range (9:30-10:00, tracked, not traded): $338 over 23 trades in 32 sessi
 
 | Trading day | Sessions | Result after fees |
 |---|---|---|
+| 2026-12-17 | gold no trade | $0 |
 | 2026-12-16 | gold short, nasdaq short | -$156 |
 | 2026-12-15 | gold no trade, nasdaq short | $655 |
 | 2026-12-14 | gold short, nasdaq skipped, risk too big for today's limits | $655 |
@@ -90,6 +91,5 @@ Opening range (9:30-10:00, tracked, not traded): $338 over 23 trades in 32 sessi
 | 2026-11-09 | gold long, nasdaq skipped, risk too big for today's limits | -$77 |
 | 2026-11-06 | gold short, nasdaq skipped, daily profit cap reached | $655 |
 | 2026-11-05 | gold long, nasdaq skipped, daily profit cap reached | $655 |
-| 2026-11-04 | gold long, nasdaq skipped, risk too big for today's limits | $357 |
 
 [Every paper trade](paper-journal.md) · [Raw data](trades.csv)
