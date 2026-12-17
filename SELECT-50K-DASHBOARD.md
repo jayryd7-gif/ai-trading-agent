@@ -1,6 +1,6 @@
 # 🎯 Select 50K dashboard: TradersPost paper (live evaluation …2363 blown Dec 16)
 
-Last updated 2026-12-17 17:10 New York time. [← Back to the main dashboard](DASHBOARD.md)
+Last updated 2026-12-17 17:20 New York time. [← Back to the main dashboard](DASHBOARD.md)
 
 > **Where the trades go:** the **first trade (Wed Dec 16, 2026) was on the LIVE Tradeify Select 50K evaluation (…2363)**. That account was blown by a TradersPost order error (see Phase 1 below). **Every trade from Thu Dec 17, 2026 on is PAPER**: the same script sends the same signals through TradersPost to a **$50,000 TradersPost Paper account**, replayed here with the Select 50K evaluation rules. Once paper shows enough profit and steady consistency, we move back to a real Tradeify evaluation.
 
@@ -63,10 +63,10 @@ Script: **MAMBA GOLD - Select 50K (TradersPost paper)** v2 → TradersPost strat
 | Profit factor | ∞ | 4.40 |
 | Expectancy per trade | +$1,140 | +$354 |
 | Average win ÷ average loss | — (+$1,140 / —) | |
-| Average R per trade | — | |
+| Average R per trade | +1.58R | |
 | Largest day / total profit (40% rule) | 100% (max 40%) | |
 | Recovery factor (profit ÷ worst drop) | — (worst drop $0) | |
-| Average time in trade | 0 min | |
+| Average time in trade | 100 min | |
 
 ## Eval outlook
 
@@ -80,13 +80,13 @@ Script: **MAMBA GOLD - Select 50K (TradersPost paper)** v2 → TradersPost strat
 
 | | T1 (+30) | T2 (+60) | T3 (+90) | Runner | Runner total |
 |---|---|---|---|---|---|
-| Trades that got there | 0% | 0% | 0% | 0% | $0 |
+| Trades that got there | 100% | 100% | 100% | 100% | +$600 |
 
 ## Execution (live fills vs the script)
 
 | Day | Slippage | Avg / max delay | Problems |
 |---|---|---|---|
-| 2026-12-17 | $0 (entry -0.00, T1 -0.00, T2 -0.00, T3 -0.00, Runner -0.00 pts) | 0.0s / 0.0s | none |
+| 2026-12-17 | $0 (entry +0.00, T1 +0.00, T2 +0.00, T3 +0.00, Runner +0.00 pts) | 0.0s / 0.0s | none |
 
 Total slippage so far: **$0** over 1 trade(s) (per leg: + points = filled worse than the signal, − = better).
 
@@ -123,14 +123,33 @@ Total slippage so far: **$0** over 1 trade(s) (per leg: + points = filled worse 
 
 Newest first. Times are New York time. Each heading says whether it was on the LIVE evaluation or TradersPost paper.
 
-### Thu Dec 17, 2026 · TradersPost paper · – · ✅ **+$1,140** ✔ real
+### Thu Dec 17, 2026 · TradersPost paper · long · ✅ **+$1,140** ✔ real
 
-- **Execution:** slippage cost $0 (entry -0.00 pts, T1 -0.00 pts, T2 -0.00 pts, T3 -0.00 pts, Runner -0.00 pts) · avg delay 0.0s
-- **Note:** TradersPost Paper fills: long 6 @ 27,152.25 (9:40); T1 2 @ 27,182.25 (9:43, +$120), T2 2 @ 27,212.25 (9:46, +$240), T3 1 @ 27,242.25 (9:47, +$180), runner 1 exit @ 27,452.25 (11:15, +300 points, +$600). Every signal Completed in 75-119 ms, back to 0 contracts. Paper balance $51,140.00. No commissions on paper.
+- **Entry:** 27151.0 at 09:35 · **stop** 27075.0 (76.00 points, about $912 for 6 micros) · out 11:15
+- **Targets:** 27181.0 / 27211.0 / 27241.0
+- **Fills:** T1: 2 @ 27181.0, 09:40 (+$120)<br>T2: 2 @ 27211.0, 09:45 (+$240)<br>T3: 1 @ 27241.0, 09:45 (+$180)<br>Runner: 1 @ 27451.0, 11:15 (+$600)
+- **Quality:** **+1.58R** (risk $720) · best point +302 pts ($3,630), worst -26 pts · by 12:00 price had gone +403 pts from the entry · 100 min in the trade
+- **Execution:** slippage cost $0 (entry +0.00 pts, T1 +0.00 pts, T2 +0.00 pts, T3 +0.00 pts, Runner +0.00 pts) · avg delay 0.0s
+- **Real vs log:** real +$1,140, the log estimated +$1,137 · TradersPost Paper fills: long 6 @ 27,152.25 (9:40); T1 2 @ 27,182.25 (9:43, +$120), T2 2 @ 27,212.25 (9:46, +$240), T3 1 @ 27,242.25 (9:47, +$180), runner 1 exit @ 27,452.25 (11:15, +300 points, +$600). Every signal Completed in 75-119 ms, back to 0 contracts. Paper balance $51,140.00. No commissions on paper.
 
-**Advice:** Add the real fills (Tradovate) so this trade can be reviewed.
+**Why it took the trade**
 
-[TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5)
+- Long: price broke the last 30 minutes' high (27014.00) after the 09:30 open.
+- The 09:30 breakout candle closed at 27100.25 with a body 6.4x the average of the 6 candles before it (strong push).
+- The next candle (09:35) also closed past the line, confirming it was not a fakeout, so it entered there.
+- It closed +137.00 points past the 7:30-9:30 high (27014.00); closes under 10 points past it are skipped.
+- Stop at the breakout candle's far end (27075.00, 76.00 points of risk).
+
+**What could have gone better**
+
+- Every target and the runner target paid: the best possible result for this plan.
+- The entry was 137.00 points past the breakout level (27014.00), chasing a stretched move. A smaller breakout candle would have meant a tighter stop.
+
+**Advice:** The stop was 76 points away because the breakout candle was big. On days like this, half size (3 micros) keeps the risk in line.
+
+![2026-12-17 trade](paper-trading/charts/mamba/2026-12-17-nasdaq.svg)
+
+[📈 chart](paper-trading/charts/mamba/2026-12-17-nasdaq.svg) · [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5)
 
 ### Wed Dec 16, 2026 · LIVE evaluation · short · ❌ **−$2,008** ✔ real
 

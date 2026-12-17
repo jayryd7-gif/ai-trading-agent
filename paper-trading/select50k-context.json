@@ -40,7 +40,9 @@
   "pre_range": 155.25,
   "first15_range": 200.5,
   "window_range": 411.25,
-  "traded": false,
-  "reason": "Broke up at 09:30 but the candle was not strong enough / other MAMBA filter (check the chart)"
+  "traded": true,
+  "mfe": 302.5,
+  "mae": -25.75,
+  "ran_after": 402.75
  }
 }
