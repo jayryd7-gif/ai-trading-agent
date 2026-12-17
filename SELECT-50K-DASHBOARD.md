@@ -1,6 +1,6 @@
 # 🎯 Tradeify Select 50K dashboard (account …2363)
 
-Last updated 2026-12-16 20:00 New York time. [← Back to the main dashboard](DASHBOARD.md)
+Last updated 2026-12-16 20:14 New York time. [← Back to the main dashboard](DASHBOARD.md)
 
 Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 15)** ([script](tradingview/mamba_nq_select50k_strategy.pine)) through TradersPost: Nasdaq only (6 micros: 2 / 2 / 1 at 30 / 60 / 90 points + 1 runner), entries 9:30-11:00 AM New York, Monday to Thursday. Mon Dec 14 was a paper day (TradersPost subscription off); the live account starts Tue Dec 15, 2026.
 
@@ -8,10 +8,10 @@ Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 15)** ([scrip
 
 | | |
 |---|---|
-| Status | 🟡 **in progress** |
-| Balance | **$49,292** (−$708) |
-| Drawdown floor | $48,000 · room $1,292 |
-| To pass | $3,708 more profit |
+| Status | ❌ **blown** on 2026-12-16 |
+| Balance | **$47,992** (−$2,008) |
+| Drawdown floor | $48,000 · room −$8 |
+| To pass | $5,008 more profit |
 | Best day / 40% rule | $0 (max 40%) |
 | Trading days | 1 of at least 3 |
 
@@ -32,18 +32,18 @@ Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 15)** ([scrip
 | Trades / eval days | 1 / 2 (50% of days) | 77% of days |
 | Win rate | 0% | 71% |
 | Profit factor | 0.00 | 4.40 |
-| Expectancy per trade | −$708 | +$354 |
-| Average win ÷ average loss | — (— / −$708) | |
-| Average R per trade | -1.00R | |
+| Expectancy per trade | −$2,008 | +$354 |
+| Average win ÷ average loss | — (— / −$2,008) | |
+| Average R per trade | -2.85R | |
 | Largest day / total profit (40% rule) | — (max 40%) | |
-| Recovery factor (profit ÷ worst drop) | -1.00 (worst drop −$708) | |
+| Recovery factor (profit ÷ worst drop) | -1.00 (worst drop −$2,008) | |
 | Average time in trade | 10 min | |
 
 ## Eval outlook
 
 - **Consistency headroom:** a single day up to **$1,200** keeps the pass line at $3,000 profit. A bigger day raises the profit needed to day ÷ 0.40 (e.g. a $1,500 day → $3,750 needed; the backtest's biggest day was $1,134). The script does not cap a day, so this is to know, not to act on.
-- **Profit still needed:** $3,708. No live pace yet. At the backtest pace (+$274 per eval day): about **14 eval days**. (At least 2 more trading day(s) are needed either way.)
-- **Chance from here** (33 sample days, 5,000 runs of the eval rules): **pass 93%**, **blow 7%**. Typical pass in **14 eval days** (half of the runs between 10 and 20).
+- **Profit still needed:** $5,008. No live pace yet. At the backtest pace (+$274 per eval day): about **19 eval days**. (At least 2 more trading day(s) are needed either way.)
+- **Chance to pass / blow:** shows once there is enough data.
 
 *The simulation re-draws real days (no-trade days included) from this account and the backtest, so it improves as the account ages. It is an estimate, not a promise.*
 
@@ -55,13 +55,17 @@ Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 15)** ([scrip
 
 ## Execution (live fills vs the script)
 
-*No live fills logged yet. After a trade, ask Claude to copy the signals from TradersPost and the fills from Tradovate into [select50k-fills.csv](paper-trading/select50k-fills.csv) (one row per entry / exit: signal price and time, fill price and time, filled / rejected / missed). TradersPost's signal-to-fill time is shown there too.*
+| Day | Slippage | Avg / max delay | Problems |
+|---|---|---|---|
+| 2026-12-16 | $0 (– pts) | — / — | stop (2 partial-exit signals) wrong: opened a long 4 (two "buy 2" partial exits filled AFTER the account was already flat, so they bought 4 new contracts with no stop), Tradeify liquidation liquidated by tradeify (the accidental long 4 hit the drawdown floor (-$1,260.48); account failed) |
+
+Total slippage so far: **$0** over 1 trade(s) (per leg: + points = filled worse than the signal, − = better).
 
 ## Market conditions each day
 
 | Day | Result | Gap | 7:30-9:30 range | 9:30-9:45 range | VIX | News | Why no trade (likely) |
 |---|---|---|---|---|---|---|---|
-| Wed Dec 16 | −$708 | +372 pts | 113 pts | 125 pts | 24.4 | – |  |
+| Wed Dec 16 | −$2,008 | +372 pts | 113 pts | 125 pts | 24.4 | – |  |
 | Tue Dec 15 | no trade | +225 pts | 160 pts | 146 pts | — | – | Broke down at 09:45 but the candle was not strong enough / other MAMBA filter (check the chart) |
 
 *From Yahoo NQ=F (can differ a little from MNQ) and ^VIX, saved daily by agents/select50k_context.py. News days come from [news-days.csv](paper-trading/news-days.csv). Next: Thu Dec 24: Christmas Eve (early close 1:15 PM); Thu Dec 31: New Year's Eve (thin trading); Wed Jan 13: CPI 8:30 AM; Wed Jan 27: FOMC decision 2:00 PM.*
@@ -84,18 +88,20 @@ Live account traded by **MAMBA NQ - Tradeify Select 50K (fresh Dec 15)** ([scrip
 
 ## What the trades are teaching us
 
-- 0 of 1 trades won (0%); average win —, average loss −$708, profit factor 0.00.
+- 0 of 1 trades won (0%); average win —, average loss −$2,008, profit factor 0.00.
 
 ## Every trade
 
 Newest first. Times are New York time.
 
-### Wed Dec 16, 2026 · short · ❌ **−$708** (estimate)
+### Wed Dec 16, 2026 · short · ❌ **−$2,008** ✔ real
 
 - **Entry:** 26198.75 at 09:50 · **stop** 26257.5 (58.75 points, about $705 for 6 micros) · out 10:00
 - **Targets:** 26168.75 / 26138.75 / 26108.75
 - **Fills:** Stop: 6 @ 26257.5, 10:00 (−$705)
-- **Quality:** **-1.00R** (risk $705) · best point +21 pts ($252), worst -68 pts · by 12:00 price had gone +137 pts from the entry · 10 min in the trade
+- **Quality:** **-2.85R** (risk $705) · best point +21 pts ($252), worst -68 pts · by 12:00 price had gone +137 pts from the entry · 10 min in the trade
+- **Execution:** slippage cost $0 (no fills) · ⚠️ stop (2 partial-exit signals) wrong: opened a long 4 (two "buy 2" partial exits filled AFTER the account was already flat, so they bought 4 new contracts with no stop), Tradeify liquidation liquidated by tradeify (the accidental long 4 hit the drawdown floor (-$1,260.48); account failed)
+- **Real vs log:** real −$2,008, the log estimated −$708 · ACCOUNT FAILED: net liq $47,992.20, $7.80 under the $48,000 floor. The script trade itself was the planned -$717 stop (short 6, real fill -$728.52). A TradersPost same-second race then OPENED an accidental long 4 the script never sent (Tradeify liquidated it, -$1,260.48). Fees about $18.80. Fixed in script v7/v8 (one exit signal per stop-out, trade locking on). Dispute email drafted: tradeify-dispute-2026-12-16/
 
 **Why it took the trade**
 

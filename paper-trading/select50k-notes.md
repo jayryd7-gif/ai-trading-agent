@@ -39,6 +39,17 @@ anything about the Select 50K script, alert, TradersPost or dashboards.
   signals reached TradersPost cleanly (nothing placed: subscription off).
 - Tue Dec 15 (first live day): **no trade**. No MAMBA setup 9:30-11:00. Growth / Alpha MAMBA also
   stayed out; only Opening Range traded (about −$1,000). Account still $50,000, 0 / 3 days.
+- **Wed Dec 16: ACCOUNT FAILED on the first live trade.** Short 6 @ 26,200.25 at 9:55, stopped at 10:02
+  (script result −$717, real −$728.52). The stop sent 4 exit alerts in the same second; TradersPost ran them in
+  parallel and two "buy 2" partial exits filled after the account was flat, opening an accidental **long 4**
+  @ 26,260.75 with no stop. Tradeify liquidated it at 11:09:55 @ 26,103.19 (−$1,260.48). Fees about $18.80.
+  Total **−$2,007.80**, net liq **$47,992.20** ($7.80 under the $48,000 floor). Tradovate now answers 401.
+  - Fix: script **v8** (TradingView) sends ONE `exit` per stop-out (exit can never open a position) and a price
+    with every signal; TradersPost **trade locking ON**. Old live alert deleted.
+  - Test: TradersPost **paper account reset to $50,000**, strategy "MAMBA NQ Select v7 PAPER TEST", alert
+    "MAMBA Select 50K PAPER (v8, from Dec 17)", starting Thu Dec 17. Buy a new account only after paper follows the
+    script with no errors (a partial-target trade and a full stop-out, always back to 0 contracts).
+  - Dispute email + screenshots (not sent yet): `tradeify-dispute-2026-12-16/` (kept out of git).
 
 ## Backtest (TradingView, Oct 19-Dec 11, no Fridays)
 - +$8,497.50, 2 evals passed (Oct 19→Nov 5, Nov 9→Nov 19), 0 blown. Biggest day +$1,134, worst −$726.

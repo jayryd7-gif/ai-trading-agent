@@ -1,1 +1,2 @@
 day,net,note
+2026-12-16,-2007.80,"ACCOUNT FAILED: net liq $47,992.20, $7.80 under the $48,000 floor. The script trade itself was the planned -$717 stop (short 6, real fill -$728.52). A TradersPost same-second race then OPENED an accidental long 4 the script never sent (Tradeify liquidated it, -$1,260.48). Fees about $18.80. Fixed in script v7/v8 (one exit signal per stop-out, trade locking on). Dispute email drafted: tradeify-dispute-2026-12-16/"

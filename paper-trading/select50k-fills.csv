@@ -1,1 +1,5 @@
 day,leg,contracts,signal_time,signal_price,fill_time,fill_price,status,note
+2026-12-16,entry,6,09:55,,09:55,26200.25,filled,sell 6 MNQH2027 (short)
+2026-12-16,stop (flat signal),6,10:02,,10:02,26260.96,filled,"the stop sent 4 exit alerts in the same second; the ""flat"" one closed all 6 (-$728.52)"
+2026-12-16,stop (2 partial-exit signals),4,10:02,,10:02,26260.75,wrong: opened a long 4,"two ""buy 2"" partial exits filled AFTER the account was already flat, so they bought 4 new contracts with no stop"
+2026-12-16,Tradeify liquidation,4,,,11:09:55,26103.19,liquidated by Tradeify,"the accidental long 4 hit the drawdown floor (-$1,260.48); account failed"
