@@ -1,6 +1,6 @@
 # Agent dashboard
 
-Last updated 2026-12-18 00:05 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
+Last updated 2026-12-18 00:50 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
 
 **[📓 Open the Automated Trading Journal (Nasdaq + gold, TradersPost paper) →](AUTOMATED-TRADING-JOURNAL.md)** · **[🪙 Open the Crypto Dashboard →](CRYPTO-DASHBOARD.md)** · **[𝕏 Open the X Brief Dashboard →](X-DASHBOARD.md)**
 
@@ -19,10 +19,10 @@ Last updated 2026-12-18 00:05 New York time. Everything here is written by softw
 | 🔴 | Market brief: nasdaq | Writes the brief before the New York session | 29 days ago | weekdays about 7-8 AM New York time |
 | 🔴 | Market brief: gold | Writes the brief before the Asia session | 31 days ago | Sun-Thu evenings about 6-7 PM New York time |
 | 🔴 | World news brief | Overnight news and today's events: politics, economy, war, trade | 30 days ago | daily about 5-6 AM New York time |
-| 🔴 | Crypto research brief | Pumping coins, whales, government and adoption news | 29 days ago | daily about 5:30-6:30 AM New York time |
-| 🔴 | Stock research brief | Movers, AI, nuclear, minerals, earnings dates and estimates | 29 days ago | Mon, Wed, Fri about 6-7 AM New York time |
+| 🔴 | Crypto research brief | Pumping coins, whales, government and adoption news | 30 days ago | daily about 5:30-6:30 AM New York time |
+| 🔴 | Stock research brief | Movers, AI, nuclear, minerals, earnings dates and estimates | 30 days ago | Mon, Wed, Fri about 6-7 AM New York time |
 | 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | under an hour ago | after each session ends |
-| 🟢 | Scorer | Checks each lean against what price did | 4 hours ago | after each session ends |
+| 🟢 | Scorer | Checks each lean against what price did | 5 hours ago | after each session ends |
 
 🟢 ran recently  🟡 a bit late  🔴 check it  ⚪ never ran
 
@@ -115,7 +115,7 @@ Newest first. Times are New York time. Each sale shows contracts @ price, time. 
 - ❌ Tradeify practice evaluation failed: reset on 2026-11-26: only $324 above the floor, too close for any trade.
 - ❌ Tradeify practice evaluation failed: reset on 2026-12-03: only $264 above the floor, too close for any trade.
 - ❌ Tradeify practice evaluation failed: reset on 2026-12-10: only $189 above the floor, too close for any trade.
-- ✅ Tradeify practice evaluation: $2,201 above the $2,000 trailing drawdown floor.
+- ✅ Tradeify practice evaluation: $1,719 above the $2,000 trailing drawdown floor.
 
 ##### Your trade journal
 
@@ -142,11 +142,11 @@ Newest first. Times are New York time. Each sale shows contracts @ price, time. 
 
 ##### Ready to run on its own?
 
-- ✅ 43 of 15 trading days on the paper record
+- ✅ 44 of 15 trading days on the paper record
 - ⏳ 5 rule problem(s) in the paper trader above
 - ⏳ the Tradeify practice account never failed
 - ⏳ the Tradeify practice evaluation has not passed yet
-- ⏳ profit factor 0.84 (needs 1.3 or more), total $-2,340 over 53 trades
+- ⏳ profit factor 0.82 (needs 1.3 or more), total $-2,622 over 54 trades
 - ✅ worst trading day $-1,148 (needs $-1,250 or better)
 - ⏳ You: Tradeify confirms in writing that TradersPost automation is allowed on the Select 50K
 - ⏳ You: 2+ weeks of the live 50K alerts traded by hand with no rule broken
