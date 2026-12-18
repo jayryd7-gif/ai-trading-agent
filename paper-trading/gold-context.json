@@ -1,1 +1,18 @@
-{}
+{
+ "2026-12-17": {
+  "day": "2026-12-17",
+  "news": "",
+  "open": 3719.5,
+  "vix": 22.76,
+  "gap": 5.3,
+  "pre_high": 3720.39990234375,
+  "pre_low": 3704.39990234375,
+  "pre_range": 16.0,
+  "first15_range": 11.2,
+  "window_range": 38.1,
+  "traded": true,
+  "mfe": 48.8,
+  "mae": -0.7,
+  "ran_after": null
+ }
+}

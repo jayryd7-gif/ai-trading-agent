@@ -3497,6 +3497,53 @@
    "Stop at the breakout candle's far end (26257.50, 58.75 points of risk)."
   ]
  },
+ "2026-12-17|gold": {
+  "chart": "paper-trading/charts/mamba/2026-12-17-gold.svg",
+  "fills": [
+   {
+    "contracts": 2,
+    "price": 3714.8,
+    "profit": 120.0,
+    "time": "21:15",
+    "what": "T1"
+   },
+   {
+    "contracts": 2,
+    "price": 3708.8,
+    "profit": 240.0,
+    "time": "21:30",
+    "what": "T2"
+   },
+   {
+    "contracts": 1,
+    "price": 3702.8,
+    "profit": 180.0,
+    "time": "21:30",
+    "what": "T3"
+   },
+   {
+    "contracts": 1,
+    "price": 3673.1,
+    "profit": 477.0,
+    "time": "04:00",
+    "what": "Close"
+   }
+  ],
+  "lessons": [
+   "Nothing to improve: the trade followed the plan."
+  ],
+  "targets": [
+   3714.8,
+   3708.8,
+   3702.8
+  ],
+  "why": [
+   "Short: price broke the last 30 minutes' low (3721.00) after the 20:00 open.",
+   "The 21:00 breakout candle closed at 3725.30 with a body 0.5x the average of the 6 candles before it (strong push).",
+   "The next candle (21:05) also closed past the line, confirming it was not a fakeout, so it entered there.",
+   "Stop at the breakout candle's far end (3726.20, 5.40 points of risk)."
+  ]
+ },
  "2026-12-17|nasdaq": {
   "chart": "paper-trading/charts/mamba/2026-12-17-nasdaq.svg",
   "fills": [
