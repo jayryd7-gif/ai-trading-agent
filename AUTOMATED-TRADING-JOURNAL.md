@@ -1,6 +1,6 @@
 # 📓 Automated Trading Journal
 
-Last updated 2026-12-17 20:55 New York time. [← Back to the main dashboard](DASHBOARD.md)
+Last updated 2026-12-18 00:05 New York time. [← Back to the main dashboard](DASHBOARD.md)
 
 Every automated script, its account and every trade: why it was taken, every target, what could have gone better and advice. Both run on TradersPost paper with the Tradeify Select 50K rules until they prove themselves; then each gets its own real account (one MNQ only, one MGC only).
 
@@ -207,7 +207,7 @@ Script: **MAMBA GOLD - Select 50K (TradersPost paper)** v2 → TradersPost strat
 
 | Ratio | This account | Backtest (Python backtest on Yahoo gold, new rules (ran higher than TradingView), Sun-Thu nights) |
 |---|---|---|
-| Trades / eval days | 0 / 0 (— of days) | 98% of days |
+| Trades / eval days | 0 / 1 (0% of days) | 98% of days |
 | Win rate | — | 76% |
 | Profit factor | — | 3.03 |
 | Expectancy per trade | — | +$182 |
@@ -221,7 +221,7 @@ Script: **MAMBA GOLD - Select 50K (TradersPost paper)** v2 → TradersPost strat
 
 - **Consistency headroom:** a single day up to **$1,200** keeps the pass line at $3,000 profit. A bigger day raises the profit needed to day ÷ 0.40 (e.g. a $1,500 day → $3,750 needed; the backtest's biggest day was $962). The script does not cap a day, so this is to know, not to act on.
 - **Profit still needed:** $3,000. No live pace yet. At the backtest pace (+$178 per eval day): about **17 eval days**. (At least 3 more trading day(s) are needed either way.)
-- **Chance from here** (43 sample days, 5,000 runs of the eval rules): **pass 97%**, **blow 3%**. Typical pass in **15 eval days** (half of the runs between 11 and 21).
+- **Chance from here** (44 sample days, 5,000 runs of the eval rules): **pass 97%**, **blow 3%**. Typical pass in **16 eval days** (half of the runs between 12 and 22).
 - ⚠️ The gold backtest sample is the Python test on Yahoo gold prices, which made about 1.5-3x more than TradingView's backtest on real MGC prices (+$2,270 to +$5,133 over the same weeks). Read these chances as too optimistic until gold has its own paper nights.
 
 *The simulation re-draws real days (no-trade days included) from this account and the backtest, so it improves as the account ages. It is an estimate, not a promise.*
@@ -240,7 +240,7 @@ Script: **MAMBA GOLD - Select 50K (TradersPost paper)** v2 → TradersPost strat
 
 | Night | Result | 5 PM-8 PM gap | 6-8 PM range | 8:00-8:15 range | VIX | News | Why no trade (likely) |
 |---|---|---|---|---|---|---|---|
-| – | first night Thu Dec 17 | | | | | | |
+| Thu Dec 17 | no trade | — | — | — | — | – | waiting for market data |
 
 *From Yahoo GC=F (can differ a little from MGC) and ^VIX, saved daily by agents/select50k_context.py. News days come from [news-days.csv](paper-trading/news-days.csv). Next: Thu Dec 24: Christmas Eve (early close 1:15 PM); Thu Dec 31: New Year's Eve (thin trading); Wed Jan 13: CPI 8:30 AM; Wed Jan 27: FOMC decision 2:00 PM.*
 

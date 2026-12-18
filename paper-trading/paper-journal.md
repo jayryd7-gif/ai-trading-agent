@@ -4,6 +4,30 @@ Written automatically by paper_trader.py as each paper trade closes. Nothing her
 
 ---
 
+### ❌ 2026-12-18 | Gold (MGC) | Long | -$281
+- **Session start (New York):** 2026-12-17 20:00
+- **Why:** two 5-minute candles closed beyond the key high (3720.4)
+- **Entry:** Bought **5 contracts** at **3724.1** at **20:20** (sell plan 1/2/2)
+- **Stop:** 3715.7
+
+| Time | What | Contracts | Price | Profit |
+|---|---|---|---|---|
+| 20:45 | Target 1 | 1 | 3730.1 | $60 |
+| 21:15 | Stop | 4 | 3715.7 | -$336 |
+
+- **Exit:** last contract out at **21:15**, average 3718.58
+- **Result:** -$276 before fees, **-$281 after fees**
+- **What could have gone better:**
+  - Target 1 paid $60, but the stop stayed at the start. Moving it to breakeven after Target 1 would have ended this trade at about $60 instead of -$276.
+  - The entry was 3.70 points past the key level, chasing a stretched move. Waiting for a pullback toward the level would have meant a better price and a smaller risk.
+  - Biggest move against you while in the trade: 11.40 points ($570 on paper). Best move for you: 7.70 points.
+
+![Chart of this trade](charts/2026-12-17-gold.svg)
+
+[Open Gold (MGC) on TradingView](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) (add tradingview/breakout_strategy.pine to see this trade marked)
+
+---
+
 ### ✅ 2026-12-17 | Nasdaq (MNQ) | Long | $357
 - **Session start (New York):** 2026-12-17 09:30
 - **Why:** two 5-minute candles closed beyond the key high (27057.25)
@@ -1301,8 +1325,8 @@ Written automatically by paper_trader.py as each paper trade closes. Nothing her
 
 ## Total
 
-- **Total profit / loss after fees:** **-$2,340** over 53 trades
-- **Winners:** 26 (49%), **losers:** 27
-- **Before fees:** -$2,114, fees paid: $227
+- **Total profit / loss after fees:** **-$2,622** over 54 trades
+- **Winners:** 26 (48%), **losers:** 28
+- **Before fees:** -$2,390, fees paid: $232
 - **Nasdaq (MNQ):** -$4,576 over 23 trades
-- **Gold (MGC):** $2,235 over 30 trades
+- **Gold (MGC):** $1,954 over 31 trades
