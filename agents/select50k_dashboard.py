@@ -462,7 +462,8 @@ def trade_list(trades):
         if t["entry"]:
             L += [f"- **Entry:** {t['entry']} at {t['entry_time']} · **stop** {t['stop']} "
                   f"({abs(t['entry'] - t['stop']):.2f} points, about "
-                  f"{money(abs(t['entry'] - t['stop']) * MK['pt'] * 6, False)} for 6 micros) · out {t['exit']}",
+                  f"{money(abs(t['entry'] - t['stop']) * MK['pt'] * 6, False)} for 6 micros"
+                  + ("; stop from MAMBA's log" if t.get("from_fills") else "") + f") · out {t['exit']}",
                   f"- **Targets:** {' / '.join(str(x) for x in t['targets']) or '–'}",
                   f"- **Fills:** {fills_text(t)}"]
         if t.get("tries", 1) > 1:

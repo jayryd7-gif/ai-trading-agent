@@ -294,7 +294,7 @@ def num(s):
 
 def parse_note(note):
     """Pull entry and exit legs out of a TradersPost paper note."""
-    entry = re.search(r"(long|short) (\d+) @ ([\d,]+\.?\d*) \((\d+:\d+)\)", note)
+    entry = re.search(r"(long|short) (\d+)(?: [A-Z0-9]+)? @ ([\d,]+\.?\d*) \((\d+:\d+)", note)
     legs = []
     for m in re.finditer(r"(T1|T2|T3|runner) (\d+)(?: exit)? @ ([\d,]+\.?\d*) \((\d+:\d+)[^)]*?([+\-−]\$[\d,]+)\)", note):
         legs.append({"leg": m.group(1).capitalize() if m.group(1) == "runner" else m.group(1),
@@ -328,8 +328,29 @@ def inline_svg(path, title=None):
     return svg
 
 
-def trades():
-    """Every Select 50K Nasdaq trade: the live eval day(s), then TradersPost paper."""
+TRADE_MARKETS = {
+    "nasdaq": {"key": "nasdaq", "name": "Nasdaq", "label": "Nasdaq (MNQ)", "point": None,
+               "kicker": "NASDAQ SCRIPT · SELECT 50K", "title": "MAMBA NQ runnings",
+               "files": (("paper-trading/select50k-actual.csv", "Live eval"),
+                         ("paper-trading/select50k-paper.csv", "Paper")),
+               "net_sub": "live + paper", "since": "Dec 17",
+               "charts": ("reports/charts/select50k-days.svg", "reports/charts/select50k-r-multiples.svg",
+                          "reports/charts/select50k-mfe.svg")},
+    "gold": {"key": "gold", "name": "Gold", "label": "Gold (MGC)", "point": 10.0,
+             "kicker": "GOLD SCRIPT · PAPER 2 · 8-11 PM", "title": "MAMBA GOLD runnings",
+             "files": (("paper-trading/gold-paper.csv", "Paper"),),
+             "net_sub": "paper", "since": "Dec 17",
+             "charts": ("reports/charts/gold-days.svg", "reports/charts/gold-r-multiples.svg",
+                        "reports/charts/gold-mfe.svg")},
+}
+
+
+def trades(m=None):
+    """Every Select 50K trade of one market: for Nasdaq the live eval day(s), then TradersPost paper;
+    for gold, TradersPost Paper 2 nights."""
+    m = m or TRADE_MARKETS["nasdaq"]
+    key = m["key"]
+    point = m["point"] or MNQ_POINT
     details = {}
     p = REPO / "paper-trading" / "mamba-details.json"
     if p.exists():
@@ -337,18 +358,18 @@ def trades():
     mamba = {(r["day"], r["market"]): r for r in read_csv("paper-trading/mamba.csv")}
 
     rows = []
-    for src, kind in (("paper-trading/select50k-actual.csv", "Live eval"), ("paper-trading/select50k-paper.csv", "Paper")):
+    for src, kind in m["files"]:
         for r in read_csv(src):
             day, net, note = r["day"], float(r["net"]), r["note"]
             t = {"day": day, "net": net, "note": note, "kind": kind, "lessons": [], "legs": [],
                  "side": None, "entry": None, "stop": None, "contracts": 6, "time": None}
-            d = details.get(f"{day}|nasdaq", {})
-            m = mamba.get((day, "nasdaq"))
-            if m:
-                t.update(side=m["direction"], entry=float(m["entry"]), stop=float(m["stop"]), time=m["entry_time"])
+            d = details.get(f"{day}|{key}", {})
+            lg = mamba.get((day, key))
+            if lg:
+                t.update(side=lg["direction"], entry=float(lg["entry"]), stop=float(lg["stop"]), time=lg["entry_time"])
             t["lessons"] = d.get("lessons", [])
-            t["chart"] = d.get("chart") or (f"paper-trading/charts/{day}-nasdaq.svg"
-                                            if (REPO / f"paper-trading/charts/{day}-nasdaq.svg").exists() else None)
+            t["chart"] = d.get("chart") or (f"paper-trading/charts/{day}-{key}.svg"
+                                            if (REPO / f"paper-trading/charts/{day}-{key}.svg").exists() else None)
             parsed = parse_note(note)
             if parsed:
                 t.update(side=parsed["side"], entry=parsed["price"], contracts=parsed["contracts"],
@@ -357,7 +378,7 @@ def trades():
                 t["stop"] = chart_levels((REPO / t["chart"]).read_text()).get("stop")
             if t["entry"] and t["stop"]:
                 t["risk_pts"] = abs(t["entry"] - t["stop"])
-                t["risk"] = t["risk_pts"] * MNQ_POINT * t["contracts"]
+                t["risk"] = t["risk_pts"] * point * t["contracts"]
             else:
                 t["risk_pts"] = t["risk"] = None
             rows.append(t)
@@ -436,7 +457,7 @@ def risk_bars_svg(ts, w=900, h=260):
 <line x1="{L}" x2="{w - R}" y1="{y0:.1f}" y2="{y0:.1f}" stroke="#d6d3cd"/>{out}</svg>"""
 
 
-def lessons_for(ts, paper):
+def lessons_for(ts, paper, m=None):
     """Plain-English 'what we could do better' points from the numbers."""
     out = []
     room = DRAWDOWN
@@ -477,7 +498,7 @@ def lessons_for(ts, paper):
     for t in ts:
         for l in t["lessons"][:2]:
             out.append(("past", f"{t['day'][5:]}: {l}"))
-    if any("TRADERSPOST" in t["note"].upper() for t in ts):
+    if any(t["kind"] == "Live eval" and "TRADERSPOST" in t["note"].upper() for t in ts):
         out.append(("past", "12-16: the live eval was lost to a TradersPost order bug (4 same-second exits opened a "
                             "long), not the strategy. Fixed in v8: one exit per stop, trade locking on."))
     return out
@@ -504,7 +525,32 @@ def sync_repo(min_minutes=15):
 def build_trading():
     sync_repo()
     now = datetime.now(NY)
-    ts = trades()
+    parts = "".join(market_html(m, now) for m in TRADE_MARKETS.values())
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{TRADING_CSS}</style></head><body>
+<nav class="seg">{"".join(f'<button data-m="{k}">{esc(m["name"])}</button>' for k, m in TRADE_MARKETS.items())}</nav>
+{parts}
+<footer>From ai-trading-agent: the paper and live CSVs, mamba logs and charts (synced from GitHub, never edited).</footer>
+<script>
+function pick(k) {{
+  document.querySelectorAll('.mkt').forEach(e => e.hidden = e.id !== 'm-' + k);
+  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.m === k));
+  try {{ localStorage.setItem('myos-market', k); }} catch (e) {{}}
+}}
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => pick(b.dataset.m));
+let k0 = 'nasdaq'; try {{ k0 = localStorage.getItem('myos-market') || k0; }} catch (e) {{}}
+pick(document.getElementById('m-' + k0) ? k0 : 'nasdaq');
+</script>
+</body></html>"""
+    (OUT / "trading.html").write_text(page)
+
+
+def market_html(m, now):
+    """One market's block of the trading page."""
+    ts = trades(m)
+    if not ts:
+        return (f'<div class="mkt" id="m-{m["key"]}"><header><div><div class="kicker">{esc(m["kicker"])}</div>'
+                f'<h1>{esc(m["title"])}</h1></div></header><section class="card"><p class="note">No trades yet.'
+                f'</p></section></div>')
     paper = [t for t in ts if t["kind"] == "Paper"]
     profit = sum(t["net"] for t in paper)
     bal = START_BALANCE + profit
@@ -527,7 +573,7 @@ def build_trading():
     is_today = today and today["day"] == now.strftime("%Y-%m-%d")
 
     kpis = [
-        ("Paper balance", money(bal, False), f"{money(profit)} since Dec 17", "good" if profit >= 0 else "bad"),
+        ("Paper balance", money(bal, False), f"{money(profit)} since {m['since']}", "good" if profit >= 0 else "bad"),
         ("Today" if is_today else f"Last trade · {today['day'][5:]}" if today else "Last trade",
          money(today["net"]) if today else "—", today["kind"] if today else "", "good" if today and today["net"] >= 0 else "bad"),
         ("Room to floor", money(bal - floor, False), f"floor {money(floor, False)}", ""),
@@ -535,14 +581,14 @@ def build_trading():
         ("Win rate", f"{len(wins) / len(ts) * 100:.0f}%" if ts else "—", f"{len(wins)}W · {len(losses)}L", ""),
         ("Profit factor", pf, f"avg R {sum(rs) / len(rs):+.2f}" if rs else "", ""),
         ("Total risked", money(risked, False), "sum of stop sizes", ""),
-        ("Net result", money(total), "live + paper", "good" if total >= 0 else "bad"),
+        ("Net result", money(total), m["net_sub"], "good" if total >= 0 else "bad"),
     ]
     kpi_html = "".join(f'<div class="kpi"><div class="klabel">{esc(a)}</div><div class="kval {c}">{esc(b)}</div>'
                        f'<div class="ksub">{esc(s)}</div></div>' for a, b, s, c in kpis)
 
     today_html = ""
     if today:
-        title = (f"Nasdaq (MNQ) {today['side'] or ''} {today['day']} · {today['kind'].lower()} "
+        title = (f"{m['label']} {today['side'] or ''} {today['day']} · {today['kind'].lower()} "
                  f"{money(today['net'])} ({today['contracts']} micros)")
         chart = inline_svg(today["chart"], title) if today["chart"] else ""
         legs = "".join(f'<tr><td>{esc(l["leg"])}</td><td>{l["contracts"]}</td><td>{l["price"]:,.2f}</td>'
@@ -570,14 +616,12 @@ from the real paper fills in the table.</p></section>"""
         f'<td>{f"{t["net"] / t["risk"]:+.2f}R" if t["risk"] else "—"}</td></tr>' for t in reversed(ts))
 
     icons = {"warn": "⚠️", "good": "✅", "info": "💡", "past": "📌"}
-    lessons = "".join(f'<li class="{k}"><span>{icons[k]}</span><div>{esc(s)}</div></li>' for k, s in lessons_for(ts, paper))
+    lessons = "".join(f'<li class="{k}"><span>{icons[k]}</span><div>{esc(s)}</div></li>' for k, s in lessons_for(ts, paper, m))
 
-    more = "".join(f'<div class="chart">{inline_svg(p)}</div>' for p in
-                   ("reports/charts/select50k-days.svg", "reports/charts/select50k-r-multiples.svg",
-                    "reports/charts/select50k-mfe.svg") if (REPO / p).exists())
+    more = "".join(f'<div class="chart">{inline_svg(p)}</div>' for p in m["charts"] if (REPO / p).exists())
 
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{TRADING_CSS}</style></head><body>
-<header><div><div class="kicker">NASDAQ SCRIPT · SELECT 50K</div><h1>MAMBA NQ runnings</h1></div>
+    return f"""<div class="mkt" id="m-{m['key']}">
+<header><div><div class="kicker">{esc(m['kicker'])}</div><h1>{esc(m['title'])}</h1></div>
 <div class="updated">Updated {now:%-I:%M %p} NY</div></header>
 <div class="kpis">{kpi_html}</div>
 {today_html}
@@ -587,9 +631,7 @@ from the real paper fills in the table.</p></section>"""
 <section class="card"><h2>Every trade</h2><table><tr><th>Day</th><th>Account</th><th>Side</th><th>Risked</th>
 <th>Result</th><th>R</th></tr>{log_rows}</table></section>
 <section class="card"><h2>More charts</h2>{more}</section>
-<footer>From ai-trading-agent: select50k-paper.csv, select50k-actual.csv, mamba logs and charts (synced from GitHub, never edited).</footer>
-</body></html>"""
-    (OUT / "trading.html").write_text(page)
+</div>"""
 
 
 TRADING_CSS = """
@@ -624,6 +666,11 @@ tr.entry td { font-weight: 600; }
 .fine, footer { font-size: 10.5px; color: #8a8782; margin: 8px 0 0; }
 footer { color: rgba(255,255,255,.4); margin: 4px 4px 0; }
 .note { font-size: 12px; color: #55534f; }
+.seg { display: flex; gap: 4px; width: max-content; margin: 0 4px 12px; padding: 3px; border-radius: 999px;
+       background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); }
+.seg button { border: 0; background: none; color: rgba(255,255,255,.8); font: 600 12.5px -apple-system, sans-serif;
+              padding: 6px 16px; border-radius: 999px; cursor: pointer; }
+.seg button.on { background: #f9b862; color: #1b1a18; }
 """
 
 

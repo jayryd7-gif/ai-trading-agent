@@ -193,6 +193,7 @@ def enrich(trades, context, fills):
     for f in fills:
         by_day.setdefault(f["day"], []).append(f)
     for t in trades:
+        use_real_fills(t, by_day.get(t["day"], []))
         # the live script caps the stop at 60 points, so 1R is at most 60 points
         risk_pts = min(abs(t["entry"] - t["stop"]), STOP_CAP) if t["entry"] else 0
         t["risk_pts"] = risk_pts
@@ -213,6 +214,33 @@ def enrich(trades, context, fills):
         t["mfe_usd"] = t["mfe"] * PT * SIZE if t["mfe"] is not None else None
         t["exec"] = execution(by_day.get(t["day"], []), t["side"])
     return trades
+
+
+LEGS = ("entry", "T1", "T2", "T3", "Runner", "Stop", "Breakeven")
+
+
+def use_real_fills(t, rows):
+    """When a day has clean paper fills (every leg filled, normal legs only), the trade's entry, targets,
+    fills and exit come from them instead of MAMBA's Yahoo-price estimate. The stop stays the log's level."""
+    if not (t.get("real") and t["entry"] and rows):
+        return
+    if any((r.get("status") or "filled").strip().lower() != "filled" or r["leg"] not in LEGS for r in rows):
+        return
+    entry = next((r for r in rows if r["leg"] == "entry"), None)
+    if not entry:
+        return
+    sgn = 1 if t["side"] == "long" else -1
+    e = float(entry["fill_price"])
+    fills = []
+    for r in rows:
+        if r["leg"] == "entry":
+            continue
+        n, p = int(r["contracts"]), float(r["fill_price"])
+        fills.append({"what": r["leg"], "contracts": n, "price": p, "time": r["fill_time"][:5],
+                      "profit": round((p - e) * sgn * PT * n, 2)})
+    t.update(entry=e, entry_time=entry["fill_time"][:5], fills=fills, from_fills=True,
+             exit=fills[-1]["time"] if fills else t["exit"],
+             targets=[f["price"] for f in fills if f["what"] in ("T1", "T2", "T3")] or t["targets"])
 
 
 def _secs(a, b):
