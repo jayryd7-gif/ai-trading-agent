@@ -6,3 +6,4 @@
 - **2026-11-20 19:56 NY** SOLD BE $125.0 put exp 2026-12-18 at $11.29. 1 cash-secured put, delta 0.29, IV 128%, 28 days. Stock $142.39. Ties up $12,500.
 - **2026-12-02 10:45 NY** BOUGHT BACK BE $125.0 put exp 2026-12-18 at $0.34, P/L $+1094 USD. Hit 80% profit.
 - **2026-12-17 18:00 NY** BOUGHT BACK HOOD 3x $65.0 put exp 2026-12-18 at $0.06, P/L $+885 USD. Hit 80% profit.
+- **2026-12-18 18:00 NY** BOUGHT BACK NVDA $142.0 put exp 2026-12-18 at $0.73, P/L $+474 USD. Hit 80% profit.
