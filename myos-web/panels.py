@@ -108,11 +108,13 @@ def quote(symbol):
     qd = res["indicators"]["quote"][0]
     pairs = [(t, c) for t, c in zip(res.get("timestamp") or [], qd["close"]) if c is not None]
     vols = [v for v in (qd.get("volume") or []) if v]
+    hl = [(h, l) for h, l in zip(qd.get("high") or [], qd.get("low") or []) if h and l]
     closes = [c for _, c in pairs]
     price = meta.get("regularMarketPrice") or closes[-1]
     prev = closes[-2] if len(closes) > 1 else meta.get("chartPreviousClose") or price
     q = {"price": price, "change": (price - prev) / prev * 100 if prev else 0, "closes": closes,
-         "volume": vols[-1] if vols else meta.get("regularMarketVolume")}
+         "volume": vols[-1] if vols else meta.get("regularMarketVolume"),
+         "highs": [h for h, _ in hl], "lows": [l for _, l in hl]}
     _QUOTES[symbol] = q
     return q
 
@@ -560,9 +562,9 @@ def build_brief():
     ) or '<div class="dim">No big US events today or tomorrow.</div>'
 
     chips = "".join(f'<a href="#{a}" target="_self">{t}</a>' for a, t in
-                    (("since", "Since last look"), ("watch", "Watchlist"), ("markets", "Markets"), ("stocks", "Stocks"), ("world", "World"), ("bonds", "Bonds"), ("sectors", "Sectors"), ("news", "News"),
+                    (("since", "Since last look"), ("watch", "Watchlist"), ("markets", "Markets"), ("vol", "Volatility"), ("stocks", "Stocks"), ("world", "World"), ("bonds", "Bonds"), ("sectors", "Sectors"), ("news", "News"),
                      ("clock", "Market hours"), ("calendar", "Calendar")))
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{BRIEF_MORE_CSS}</style></head><body>
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{BRIEF_MORE_CSS}{VOL_CSS}</style></head><body>
 <header><div><div class="kicker">DAILY BRIEF</div><h1>{now:%A, %B %-d}</h1></div>
 <div class="updated">Updated {now:%-I:%M %p} NY<br><button class="sw" id="readbtn">Aa Reading view</button></div></header>
 <nav class="chips">{chips}</nav>
@@ -577,6 +579,11 @@ def build_brief():
 {card("Market mood", donut_svg(up, down),
       f"Of the {up + down} markets, sectors and coins on this page, how many are up today. Over 65% up is a broad "
       "rally; under 35% is a broad sell-off; in between, money is moving between areas rather than in or out.")}
+{card("Volatility", vol_gauge(),
+      "How wild the market is. VIX is the options market's fear gauge. The range is how far Nasdaq futures moved "
+      "from high to low in the last session, compared with the last 20 sessions. Wild days (VIX 25+ or a range 1.4× "
+      "normal or more) are when stops get hit fast and scripts misbehave; calm days often mean small, choppy moves.",
+      cid="vol")}
 {card("Nasdaq: last 20 days", nas_bars + f'<div class="fine">20 days: <b class="{"up" if nas_20 >= 0 else "down"}">'
       f'{nas_20:+.2f}%</b> · each bar is one day</div>',
       "Each bar is one trading day's % move of the Nasdaq Composite, oldest on the left. Tall bars = big days. "
@@ -1505,9 +1512,12 @@ def build_world():
             less += (f'<details class="hot"{" open" if not less else ""}><summary><i class="dot" style="background:#c4b5fd">'
                      f'</i>{esc(label)}<span class="n">{len(picks)} stories</span></summary>{news_rows(picks, now, 4)}</details>')
 
+    odds = odds_card(now)
+    dis_html, dis_n = disasters(now)
+    cong = congress(now)
     chips = "".join(f'<a href="#{a}" target="_self">{t}</a>' for a, t in
-                    (("w-follow", "Following"), ("w-war", "War"), ("w-pol", "Politics"), ("w-us", "US states"), ("w-less", "Less covered")))
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{FOLLOW_CSS}</style></head><body>
+                    (("w-follow", "Following"), ("w-odds", "Odds"), ("w-dis", "Disasters"), ("w-cong", "Congress"), ("w-war", "War"), ("w-pol", "Politics"), ("w-us", "US states"), ("w-less", "Less covered")))
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{FOLLOW_CSS}{WORLD_MORE_CSS}</style></head><body>
 <header><div><div class="kicker">WORLD</div><h1>What's happening</h1></div>
 <div class="updated">Updated {now:%-I:%M %p} NY</div></header>
 <nav class="chips">{chips}</nav>
@@ -1521,6 +1531,14 @@ def build_world():
       "threats, troop moves or ceasefire talks. The US is left out (it is named in most stories). This is a picture "
       "of the news, not official battlefield data. Tap a country for its headlines. Drag the slider to see the "
       "last 7 days (past days count that calendar day's headlines, so they compare roughly, not exactly).", "wide", "w-war")}
+{card("What the betting markets expect", odds,
+      "Odds from Polymarket, a prediction market where people bet on real events. 70% means bettors think it has "
+      "about a 70% chance. 'wk' is how much the odds moved in a week. Odds often move before the news does, but "
+      "they can be wrong. Sports and celebrity markets are left out. Tap one to see it on Polymarket.", "wide", "w-odds")}
+{card("Natural disasters · last 7-14 days", dis_html,
+      f"{dis_n} events: earthquakes of magnitude 4.5 or more in the last 7 days (US Geological Survey) and open "
+      "wildfires, storms and volcanoes from NASA's EONET tracker. Tap a dot for details; bigger quake = bigger dot.",
+      "wide", "w-dis")}
 {card("Politics around the world · last 24h", f'<div class="mapwrap">{pol_map}<div>{hotspot_list(pol_hits, now, lambda _: "#8ab4f8", 60, "pol")}</div></div>',
       f"Built from {len(pol)} headlines about elections, governments, leaders, sanctions and protests. Bigger dot = "
       "that country is in more of today's political news. Tap a country for its headlines.", "wide", "w-pol")}
@@ -1528,6 +1546,9 @@ def build_world():
       f"Built from {len(st_items)} headlines about bills signed into law, bills passing, governors' orders and vetoes, "
       "state lawsuits and state court rulings. Each state named gets a dot (Alaska and Hawaii bottom-left); bigger = "
       "more stories. Tags show which kind each story is. Tap a state for its stories.", "wide", "w-us")}
+{card("Congress", cong,
+      "Bills that passed both the House and Senate and went to the President to sign (Congress.gov), and bills "
+      "and votes coming up or moving this week (GovTrack). Tap one for the bill's page.", "wide", "w-cong")}
 {card("Less covered in the US", less or '<div class="dim">Nothing found right now.</div>',
       "Top stories on Google News in the UK, India, Australia, Canada, South Africa, Nigeria, Singapore and Ireland "
       "that do not match anything on the US front page right now. Each one shows its outlet, so you can judge it. "
@@ -1996,6 +2017,370 @@ def war_history(now, today_hits, color_of):
     return hist
 
 
+# ====================================================================== WEEK REVIEW, OPTIONS, VOLATILITY, ODDS, DISASTERS, CONGRESS
+
+def week_bounds(now):
+    """Monday..Sunday of the current New York week."""
+    mon = (now - timedelta(days=now.weekday())).date()
+    return mon, mon + timedelta(days=6)
+
+
+def backtest_per_session():
+    """Average result per trading session in each script's backtest."""
+    out = {}
+    d0, d1 = datetime(2026, 10, 19).date(), datetime(2026, 12, 11).date()
+    n, d = 0, d0
+    while d <= d1:
+        if d.weekday() < 4 and d != datetime(2026, 11, 26).date():   # Mon-Thu, no Thanksgiving
+            n += 1
+        d += timedelta(days=1)
+    out["nasdaq"] = (8497.50 / n, "TradingView backtest Oct 19-Dec 11")
+    p = REPO / "paper-trading" / "gold-backtest-days.json"
+    if p.exists():
+        g = json.loads(p.read_text())
+        vals = list(g.get("days", {}).values())
+        if vals:
+            out["gold"] = (sum(vals) / len(vals), "Python backtest Oct 18-Dec 15")
+    return out
+
+
+def pair_curve_svg(series, w=900, h=260):
+    """Both paper balances on one chart: series = [(name, colour, [(day, balance)])]."""
+    days = sorted({d for _, _, pts in series for d, _ in pts})
+    if not days:
+        return '<p class="note">No paper trades yet.</p>'
+    days = ["start"] + days
+    vals = [START_BALANCE] + [b for _, _, pts in series for _, b in pts]
+    lo, hi = min(vals) - 200, max(vals) + 200
+    x = lambda i: 100 + i * (w - 130) / max(len(days) - 1, 1)
+    y = lambda v: 40 + (h - 80) * (1 - (v - lo) / (hi - lo))
+    grid = "".join(f'<line x1="100" x2="{w - 30}" y1="{y(v):.1f}" y2="{y(v):.1f}" stroke="#eeebe5"/>'
+                   f'<text x="92" y="{y(v) + 7:.1f}" font-size="20" fill="#8a8782" text-anchor="end">${v / 1000:,.1f}K</text>'
+                   for v in [lo + (hi - lo) * k / 4 for k in range(5)])
+    labels = "".join(f'<text x="{x(i):.1f}" y="{h - 14}" font-size="22" fill="#8a8782" text-anchor="middle">'
+                     f'{d if d == "start" else d[5:]}</text>' for i, d in enumerate(days))
+    lines = ""
+    for name, col, pts in series:
+        bal = {d: b for d, b in pts}
+        run, coords = START_BALANCE, []
+        for i, d in enumerate(days):
+            run = bal.get(d, run)
+            coords.append(f"{x(i):.1f},{y(run):.1f}")
+        lines += (f'<polyline points="{" ".join(coords)}" fill="none" stroke="{col}" stroke-width="3"/>'
+                  + "".join(f'<circle cx="{c.split(",")[0]}" cy="{c.split(",")[1]}" r="4" fill="{col}"/>' for c in coords))
+    legend = "".join(f'<rect x="{70 + k * 260}" y="0" width="20" height="20" rx="4" fill="{col}"/>'
+                     f'<text x="{98 + k * 260}" y="17" font-size="22" fill="#1b1a18">{esc(n)}</text>'
+                     for k, (n, col, _) in enumerate(series))
+    return f'<svg viewBox="0 0 {w} {h}">{grid}{labels}{lines}{legend}</svg>'
+
+
+def week_html(now):
+    """Third trading view: both scripts side by side + this week's review."""
+    mon, sun = week_bounds(now)
+    cols, series, stats = [], [], {}
+    for key, m in TRADE_MARKETS.items():
+        ts = trades(m)
+        paper = [t for t in ts if t["kind"] == "Paper"]
+        run, pts = START_BALANCE, []
+        for t in paper:
+            run += t["net"]
+            pts.append((t["day"], run))
+        series.append((m["name"] + " paper", "#2563eb" if key == "nasdaq" else "#d97706", pts))
+        wins, losses = [t["net"] for t in paper if t["net"] > 0], [t["net"] for t in paper if t["net"] < 0]
+        stats[key] = [len(paper), money(sum(t["net"] for t in paper)),
+                      f"{len(wins) / len(paper) * 100:.0f}%" if paper else "—",
+                      money(sum(wins) / len(wins)) if wins else "—", money(sum(losses) / len(losses)) if losses else "—",
+                      money(max(t["net"] for t in paper)) if paper else "—", money(min(t["net"] for t in paper)) if paper else "—",
+                      money(STATE.get("trading", {}).get(key, {}).get("room", 0), False)]
+        cols.append(m["name"])
+    names = ["Paper trades", "Net result", "Win rate", "Average win", "Average loss", "Best day", "Worst day",
+             "Room to floor"]
+    table = ('<table><tr><th></th>' + "".join(f"<th>{esc(c)}</th>" for c in cols) + "</tr>"
+             + "".join(f"<tr><td>{n}</td>" + "".join(f"<td>{esc(stats[k][i])}</td>" for k in TRADE_MARKETS) + "</tr>"
+                       for i, n in enumerate(names)) + "</table>")
+
+    # ---- this week's review
+    rows = ""
+    for key, m in TRADE_MARKETS.items():
+        for t in trades(m):
+            if t["kind"] == "Paper" and mon.isoformat() <= t["day"] <= sun.isoformat():
+                rows += (f'<tr><td>{t["day"][5:]}</td><td>{esc(m["name"])}</td><td>{esc(t["side"] or "")}</td>'
+                         f'<td class="{"good" if t["net"] >= 0 else "bad"}">{money(t["net"])}</td></tr>')
+    trades_tbl = (f'<table><tr><th>Day</th><th>Script</th><th>Side</th><th>Paper result</th></tr>{rows}</table>'
+                  if rows else '<p class="note">No paper trades yet this week.</p>')
+    bt = backtest_per_session()
+    log = read_csv("paper-trading/mamba.csv")
+    vs = ""
+    for key, m in TRADE_MARKETS.items():
+        days = [r for r in log if r["market"] == key and mon.isoformat() <= r["day"] <= sun.isoformat()
+                and datetime.strptime(r["day"], "%Y-%m-%d").weekday() in WINDOWS[key]["days"]]
+        if key in bt:
+            n = sum(1 for i in range(7) if (mon + timedelta(days=i)).weekday() in WINDOWS[key]["days"]
+                    and mon + timedelta(days=i) <= now.date())
+            got = sum(float(r["net"]) for r in days)
+            exp = bt[key][0] * n
+            vs += (f'<tr><td>{esc(m["name"])}</td><td>{len(days)} of {n}</td><td class="{"good" if got >= 0 else "bad"}">'
+                   f'{money(got)}</td><td>{money(exp)}</td><td class="{"good" if got >= exp else "bad"}">{money(got - exp)}</td></tr>')
+    vs_tbl = (f'<table><tr><th>Script</th><th>Trades / sessions</th><th>Replay result</th><th>Backtest pace</th>'
+              f'<th>Difference</th></tr>{vs}</table>')
+    prefetch([s for s, _ in MARKETS + CRYPTO])
+    moves = []
+    for s, n in MARKETS + CRYPTO:
+        q = q_or_none(s)
+        if q and len(q["closes"]) > 6 and s not in ("^VIX", "^TNX"):
+            moves.append((n, (q["closes"][-1] / q["closes"][-6] - 1) * 100))
+    moves.sort(key=lambda kv: -abs(kv[1]))
+    mv = "".join(f'<span class="mvp {"good" if c >= 0 else "bad"}">{esc(n)} {c:+.1f}%</span>' for n, c in moves[:8])
+    hist = load_state("war-history", {}) or {}
+    tot = {}
+    for d, v in hist.items():
+        if mon.isoformat() <= d <= sun.isoformat():
+            for n, (c, _) in v.items():
+                tot[n] = tot.get(n, 0) + c
+    war = ", ".join(f"{n} ({c})" for n, c in sorted(tot.items(), key=lambda kv: -kv[1])[:6]) or "no data yet"
+    fng = (load_state("snap-crypto", {}) or {}).get("fng")
+    review = f"""<section class="card"><h2>Week of {mon:%b %-d} - {sun:%b %-d}</h2>
+<h3 class="wh">Paper trades</h3>{trades_tbl}
+<h3 class="wh">Scripts vs their backtest</h3>{vs_tbl}
+<p class="fine">Replay = the MAMBA rules re-run on Yahoo prices (mamba.csv), on each script's own days. Backtest pace =
+the backtest's average per session ({esc(bt.get("nasdaq", (0, ""))[1])}; gold: {esc(bt.get("gold", (0, ""))[1])}) times the
+sessions so far this week. Behind pace for a week is normal; behind for several weeks means the edge may be fading.</p>
+<h3 class="wh">Biggest moves (last 5 sessions)</h3><div class="mvs">{mv}</div>
+<h3 class="wh">World this week</h3><p class="note">Most war coverage: {esc(war)}.
+{f"Crypto mood now: {fng} of 100." if fng is not None else ""}</p></section>"""
+    return f"""<div class="mkt" id="m-week">
+<header><div><div class="kicker">BOTH SCRIPTS · WEEKLY REVIEW</div><h1>Nasdaq vs Gold</h1></div>
+<div class="updated">Updated {now:%-I:%M %p} NY</div></header>
+<section class="card"><h2>Paper balances</h2><div class="chart">{pair_curve_svg(series)}</div>{table}
+<p class="fine">Both TradersPost paper accounts started at $50,000 on Dec 17. Each has its own drawdown floor.</p></section>
+{review}
+</div>"""
+
+
+OPTION_ACCOUNTS = [("wheel", "Wheel"), ("wheel-ryan", "Ryan-style wheel"), ("condor", "Iron condor")]
+
+
+def options_html(now):
+    parts = ""
+    for folder, short in OPTION_ACCOUNTS:
+        p = REPO / "paper-trading" / folder / "summary.md"
+        if not p.exists():
+            continue
+        txt = p.read_text()
+        title = (re.search(r"^# (.+)$", txt, re.M) or [None, short])[1]
+        upd = (re.search(r"Updated ([0-9-]+ [0-9:]+)", txt) or [None, ""])[1]
+        def row(label):
+            mm = re.search(rf"^\| {re.escape(label)}[^|]*\| (.+?) \|$", txt, re.M)
+            return re.sub(r"\*\*", "", mm.group(1)) if mm else ""
+        val, up, closed = row("Account value"), row("Up / down"), row("Closed")
+        good = "bad" if up.strip().startswith("-") else "good"
+        chart = inline_svg(f"paper-trading/{folder}/value.svg")
+        parts += (f'<section class="card"><h2>{esc(title)}</h2><div class="kpis">'
+                  f'<div class="kpi"><div class="klabel">Account value</div><div class="kval">{esc(val)}</div></div>'
+                  f'<div class="kpi"><div class="klabel">Up / down</div><div class="kval {good}">{esc(up)}</div></div>'
+                  f'<div class="kpi"><div class="klabel">Closed trades</div><div class="kval" style="font-size:15px">'
+                  f'{esc(closed)}</div></div></div>'
+                  f'{f"<div class=chart>{chart}</div>" if chart else ""}'
+                  f'<p class="fine">Updated {esc(upd)} NY · <a href="{REPO_URL}/blob/main/paper-trading/{folder}/journal.md">'
+                  f'journal ↗</a></p></section>')
+    return f"""<div class="mkt" id="m-options">
+<header><div><div class="kicker">OPTIONS · PAPER ACCOUNTS</div><h1>Wheel and condors</h1></div>
+<div class="updated">Updated {now:%-I:%M %p} NY</div></header>
+{parts or '<section class="card"><p class="note">No options accounts found.</p></section>'}
+</div>"""
+
+
+WEEK_CSS = """
+.wh { margin: 14px 0 6px; font-size: 13px; }
+.mvs { display: flex; flex-wrap: wrap; gap: 6px; }
+.mvp { background: #f4f2ee; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
+.seg { flex-wrap: wrap; width: auto; max-width: max-content; }
+.seg button { padding: 6px 12px; }
+"""
+
+
+# ---- Brief: volatility gauge
+
+def vol_gauge():
+    vix, nq = q_or_none("^VIX"), q_or_none("NQ=F")
+    rng = []
+    if nq and nq.get("highs"):
+        rng = [h - l for h, l in zip(nq["highs"], nq["lows"]) if h and l]
+    if not vix or len(rng) < 10:
+        return '<div class="dim">Unavailable right now.</div>'
+    today, avg = rng[-1], sum(rng[-21:-1]) / len(rng[-21:-1])
+    ratio = today / avg if avg else 1
+    v = vix["price"]
+    word, col = (("Wild", "#f87171") if v >= 25 or ratio >= 1.4 else ("Calm", "#4ade80") if v < 16 and ratio < 0.8
+                 else ("Normal", "#f9b862"))
+    bar = min(ratio / 2, 1) * 100
+    return (f'<div class="vg"><div class="vgw" style="color:{col}">{word}</div>'
+            f'<div class="kgrid"><div class="k"><div class="kl">VIX (fear gauge)</div><div class="kv">{v:.1f}</div>'
+            f'<span class="ks">{"under 15 calm · 15-20 normal · 20-30 nervous · 30+ fearful"}</span></div>'
+            f'<div class="k"><div class="kl">Nasdaq futures range, last session</div><div class="kv">{today:,.0f} pts</div>'
+            f'<span class="ks">{ratio:.1f}× the 20-day average ({avg:,.0f} pts)</span></div></div>'
+            f'<div class="vbar"><b style="width:{bar:.0f}%;background:{col}"></b><i style="left:50%"></i></div>'
+            f'<div class="legend"><span>quiet</span><span style="margin-left:auto">average</span>'
+            f'<span style="margin-left:auto">2× wild</span></div></div>')
+
+
+VOL_CSS = """
+.vgw { font: 700 26px Georgia, serif; margin-bottom: 8px; }
+.vbar { position: relative; height: 10px; border-radius: 999px; background: rgba(255,255,255,.1); margin-top: 10px; overflow: hidden; }
+.vbar b { display: block; height: 100%; border-radius: 999px; }
+.vbar i { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,.6); }
+"""
+
+
+# ---- World: prediction-market odds, disasters, Congress
+
+ODDS_KEEP = {"politics", "geopolitics", "world", "economy", "fed", "fed-rates", "fomc", "elections", "military",
+             "middle-east", "ukraine", "russia", "china", "iran", "israel", "tariffs", "trade-war", "inflation",
+             "recession", "us-presidential-election", "world-elections", "military-strikes", "trump", "interest-rates"}
+ODDS_SKIP = {"sports", "games", "esports", "pop-culture", "movies", "hide-from-new", "tweets-markets",
+             "music", "awards", "box-office", "aliens", "nfl", "nba", "soccer", "crypto-prices"}
+
+
+def odds_card(now):
+    evs = []
+    for off in (0, 50, 100):   # the API serves at most 50 events per request
+        try:
+            evs += json.loads(get("https://gamma-api.polymarket.com/events?closed=false&order=volume24hr"
+                                  f"&ascending=false&limit=50&offset={off}", timeout=20))
+        except Exception:
+            break
+    if not evs:
+        return '<div class="dim">Unavailable right now.</div>'
+    groups = {"Economy and the Fed": [], "War and world": [], "Politics and elections": []}
+    for e in evs:
+        tags = {t.get("slug", "").lower() for t in e.get("tags") or []}
+        if tags & ODDS_SKIP or not tags & ODDS_KEEP:
+            continue
+        g = ("Economy and the Fed" if tags & {"economy", "fed", "fed-rates", "fomc", "inflation", "recession", "interest-rates",
+                                               "tariffs", "trade-war"}
+             else "War and world" if tags & {"geopolitics", "military", "middle-east", "ukraine", "russia", "iran",
+                                             "israel", "china", "military-strikes", "world"}
+             else "Politics and elections")
+        ms = []
+        for mk in e.get("markets") or []:
+            try:
+                p = float(json.loads(mk.get("outcomePrices") or "[]")[0])
+            except Exception:
+                continue
+            if mk.get("closed") or not mk.get("active", True):
+                continue
+            ms.append((p, mk.get("groupItemTitle") or ("Yes" if len(e.get("markets")) == 1 else mk.get("question", "")),
+                       mk.get("oneWeekPriceChange")))
+        if not ms:
+            continue
+        ms.sort(key=lambda t: -t[0])
+        if len(ms) == 1 and not 0.02 <= ms[0][0] <= 0.98:   # a near-certain yes/no says little
+            continue
+        if len(groups[g]) < 5:
+            groups[g].append((e.get("title", ""), e.get("slug", ""), ms[:3], len(ms) > 1))
+    out = ""
+    for g, items in groups.items():
+        rows = ""
+        for title, slug, ms, multi in items:
+            opts = "".join(
+                f'<div class="oo"><span>{esc(lbl)}</span><span class="ob"><b style="width:{p * 100:.0f}%"></b></span>'
+                f'<span class="op">{p * 100:.0f}%</span><span class="ow {"up" if (w or 0) >= 0 else "down"}">'
+                f'{"" if w is None or abs(w) < 0.01 else f"{w * 100:+.0f} wk"}</span></div>' for p, lbl, w in ms)
+            rows += (f'<a class="odd" href="https://polymarket.com/event/{esc(slug)}"><div class="ot">{esc(title)}</div>'
+                     f'{opts}</a>')
+        if rows:
+            out += f'<h3 class="oh">{g}</h3>{rows}'
+    return out or '<div class="dim">Nothing found right now.</div>'
+
+
+def disasters(now):
+    marks, rows = [], []
+    try:
+        q = json.loads(get("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson", timeout=20))
+        for f in q["features"]:
+            pr, (lon, lat, _) = f["properties"], f["geometry"]["coordinates"]
+            mag = pr.get("mag") or 4.5
+            when = datetime.fromtimestamp(pr["time"] / 1000, NY)
+            rows.append((100 + mag if mag >= 6 else mag * 10, "Earthquake", f"M{mag:.1f} · {pr.get('place') or ''}", when, pr.get("url") or "#",
+                         lat, lon, "#f9b862", min(max((mag - 4.5) / 2.5, .1), 1)))
+    except Exception:
+        pass
+    kinds = {"Wildfires": ("Wildfire", "#fb923c"), "Severe Storms": ("Storm", "#8ab4f8"), "Volcanoes": ("Volcano", "#f87171")}
+    try:
+        eo = json.loads(get("https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=14", timeout=20))
+        for e in eo["events"]:
+            cat = e["categories"][0]["title"]
+            if cat not in kinds or not e.get("geometry"):
+                continue
+            gm = e["geometry"][-1]
+            if gm.get("type") != "Point":
+                continue
+            lon, lat = gm["coordinates"]
+            when = datetime.fromisoformat(gm["date"].replace("Z", "+00:00")).astimezone(NY)
+            kind, col = kinds[cat]
+            if "prescribed" in e["title"].lower() or " rx" in e["title"].lower():
+                continue   # planned burns, not disasters
+            rows.append(({"Storm": 90, "Volcano": 85}.get(kind, 70), kind, e["title"], when, (e.get("sources") or [{}])[0].get("url") or e.get("link"),
+                         lat, lon, col, .45))
+    except Exception:
+        pass
+    for score, kind, title, when, link, lat, lon, col, size in rows:
+        pop = (f'<div class="ph"><i class="dot" style="background:{col}"></i>{esc(kind)}</div>'
+               f'<div class="pm">{esc(title)} · {when:%a %b %-d, %-I:%M %p}</div>'
+               f'<a class="pall" href="{esc(link)}">Details ›</a>')
+        marks.append({"lat": lat, "lon": lon, "size": size, "color": col, "title": title, "pop": pop})
+    mp = dot_map(LAND, -180, 180, -58, 80, 3, marks, W=360, dot_r=1.05)
+    top = sorted(rows, key=lambda r: (-r[0], r[3]))[:10]
+    lst = "".join(f'<a class="news" href="{esc(r[4])}"><div class="ntitle"><span class="tag">{esc(r[1])}</span>'
+                  f'{esc(r[2])}</div><div class="nmeta">{ago(r[3], now)}</div></a>' for r in top)
+    legend = "".join(f'<span><i class="dot" style="background:{c}"></i>{k}</span>' for k, c in
+                     (("earthquake (M4.5+)", "#f9b862"), ("wildfire", "#fb923c"), ("storm", "#8ab4f8"), ("volcano", "#f87171")))
+    return f'<div class="mapwrap">{mp}<div>{lst or "<div class=dim>Nothing right now.</div>"}</div></div><div class="legend">{legend}</div>', len(rows)
+
+
+def congress(now):
+    sent, week = "", ""
+    try:
+        root = ET.fromstring(get("https://www.congress.gov/rss/presented-to-president.xml", timeout=20))
+        for it in list(root.iter("item"))[:8]:
+            sent += (f'<a class="news" href="{esc(it.findtext("link") or "#")}"><div class="ntitle"><span class="tag">'
+                     f'{esc(it.findtext("title") or "")}</span>{esc(_clean(it.findtext("description")))}</div></a>')
+    except Exception:
+        pass
+    try:
+        root = ET.fromstring(get("https://www.govtrack.us/events/events.rss?feeds=misc%3Aactivebills", timeout=20))
+        for it in list(root.iter("item"))[:12]:
+            desc = _clean(it.findtext("description"))
+            status = desc.split(":")[0][:40] if ":" in desc[:60] else "Update"
+            try:
+                when = parsedate_to_datetime(it.findtext("pubDate")).astimezone(NY)
+            except Exception:
+                when = None
+            week += (f'<a class="news" href="{esc(it.findtext("link") or "#")}"><div class="ntitle"><span class="tag">'
+                     f'{esc(status)}</span>{esc(_clean(it.findtext("title")))}</div>'
+                     f'<div class="nmeta">GovTrack · {ago(when, now)}</div></a>')
+    except Exception:
+        pass
+    return (f'<h3 class="oh">Sent to the President (passed both House and Senate)</h3>'
+            f'{sent or "<div class=dim>Nothing right now.</div>"}'
+            f'<h3 class="oh">Moving this week</h3>{week or "<div class=dim>Nothing right now.</div>"}')
+
+
+WORLD_MORE_CSS = """
+.oh { margin: 12px 0 4px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.55); }
+.oh:first-child { margin-top: 0; }
+.odd { display: block; text-decoration: none; color: #fff; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.07); }
+.ot { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.oo { display: grid; grid-template-columns: minmax(0, 1fr) 70px 36px 50px; gap: 6px; align-items: center; font-size: 12px;
+      color: rgba(255,255,255,.8); padding: 1px 0; }
+.oo span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ob { height: 6px; border-radius: 999px; background: rgba(255,255,255,.1); overflow: hidden; }
+.ob b { display: block; height: 100%; background: #8ab4f8; border-radius: 999px; }
+.op { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.ow { font-size: 11px; text-align: right; }
+"""
+
+
 # ====================================================================== LINKS
 
 # The Links tab: shortcuts to everything used day to day. No account ids, keys or webhook URLs (public site).
@@ -2336,8 +2721,10 @@ def build_trading():
     sync_repo()
     now = datetime.now(NY)
     parts = "".join(market_html(m, now) for m in TRADE_MARKETS.values())
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{TRADING_CSS}{SAFETY_CSS}</style></head><body>
-<nav class="seg">{"".join(f'<button data-m="{k}">{esc(m["name"])}</button>' for k, m in TRADE_MARKETS.items())}</nav>
+    parts += week_html(now) + options_html(now)
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{TRADING_CSS}{SAFETY_CSS}{WEEK_CSS}</style></head><body>
+<nav class="seg">{"".join(f'<button data-m="{k}">{esc(n)}</button>' for k, n in
+                           [(k, m["name"]) for k, m in TRADE_MARKETS.items()] + [("week", "Both + week"), ("options", "Options")])}</nav>
 {parts}
 <footer>From ai-trading-agent: the paper and live CSVs, mamba logs and charts (synced from GitHub, never edited).</footer>
 <script>
