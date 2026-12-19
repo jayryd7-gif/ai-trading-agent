@@ -30,6 +30,9 @@ jobs:
           python-version: "3.12"
 
       - name: Build My OS for the phone
+        env:
+          MYOS_SITE_URL: https://jayryd7-gif.github.io/ai-trading-agent
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}   # your private phone-alert topic (same as paper trading)
         run: python myos-web/build_web.py _site
 
       - uses: actions/upload-pages-artifact@v3

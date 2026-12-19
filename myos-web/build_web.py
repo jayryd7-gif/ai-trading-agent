@@ -135,12 +135,53 @@ def phone(page):
     p.write_text(s)
 
 
+def phone_alerts():
+    """Free phone pushes (ntfy, NTFY_TOPIC secret) for new paper trades, a close drawdown floor, signals with no
+    paper record, big news near a trade window, and new war hotspots. Each alert is sent once; what was sent is
+    kept in state/alerts.json on the live site so the next run knows."""
+    sys.path.insert(0, str(HERE.parent / "agents"))
+    from notify import send
+    now = datetime.now(ZoneInfo("America/New_York"))
+    today = now.strftime("%Y-%m-%d")
+    prev = P.load_state("alerts", None)
+    sent = set((prev or {}).get("sent", []))
+    old_top = {n for n, _ in (prev or {}).get("war_top", [])}
+    site = os.environ.get("MYOS_SITE_URL", "")
+    out = []   # (key, title, message, priority, tags)
+    for key, d in P.STATE.get("trading", {}).items():
+        name = "Nasdaq" if key == "nasdaq" else "Gold"
+        for day, net in d.get("paper", []):
+            out.append((f"trade:{key}:{day}", f"{name} paper trade {P.money(net)}", f"{day}: {P.money(net)} on the paper account.", "default", "chart_with_upwards_trend" if net >= 0 else "chart_with_downwards_trend"))
+        if d.get("room", 9e9) < 750:
+            out.append((f"floor:{key}:{today}", f"{name}: only {P.money(d['room'], False)} above the floor", "One more losing trade could end a Select 50K. Check the Trading page.", "high", "warning"))
+        for day in d.get("amber", []):
+            out.append((f"nopaper:{key}:{day}", f"{name} script traded {day[5:]}, no paper record", "Check TradersPost, then ask Claude to copy the fills.", "default", "mag"))
+        for day in d.get("red", []):
+            out.append((f"bad:{key}:{day}", f"{name} alert problem on {day[5:]}", "Script and paper trade don't match. Check TradersPost for an open position.", "urgent", "rotating_light"))
+        for wday, start, t, title, impact in d.get("window_news", []):
+            if wday == today and impact == "High":
+                out.append((f"news:{key}:{wday}:{title}", f"{title} at {t} today", f"High-impact US news near your {name} window ({start} NY).", "high", "calendar"))
+    for n, c in P.STATE.get("war_top", []):
+        if c >= 5 and old_top and n not in old_top:
+            out.append((f"war:{n}:{today}", f"New war hotspot: {n}", f"{c} conflict stories in the last 24 hours. Open My OS > World.", "default", "red_circle"))
+    first = prev is None
+    for key, title, msg, pri, tags in out:
+        if key in sent:
+            continue
+        if not first and os.environ.get("GITHUB_ACTIONS"):
+            send(title, msg, priority=pri, tags=tags, link=site or None)
+            print("alert:", title)
+        sent.add(key)
+    P.save_state("alerts", {"sent": sorted(sent)[-400:], "war_top": P.STATE.get("war_top", []), "t": now.isoformat()})
+
+
 def main():
     P.OUT.mkdir(parents=True, exist_ok=True)
-    P.build_brief()
     P.build_trading()
     P.build_crypto()
     P.build_world()
+    P.build_brief()          # last, so "since you last looked" sees the other pages' numbers
+    phone_alerts()
     phone("brief.html")
     phone("trading.html")
     phone("crypto.html")
