@@ -114,65 +114,6 @@ checkNew();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNew(); });
 </script></body></html>"""
 
-# The Links tab: shortcuts to everything used day to day. No account ids, keys or webhook URLs (public site).
-REPO_URL = "https://github.com/jayryd7-gif/ai-trading-agent"
-LINKS = [
-    ("Trading", [
-        ("📓", "Trading Journal", "Nasdaq + gold", f"{REPO_URL}/blob/main/AUTOMATED-TRADING-JOURNAL.md"),
-        ("📈", "TradingView chart", "MAMBA scripts", "https://www.tradingview.com/chart/RNccOxP2/"),
-        ("🔔", "TradingView alerts", "check they're on", "https://www.tradingview.com/chart/RNccOxP2/#alerts"),
-        ("🔁", "TradersPost", "paper accounts + fills", "https://app.traderspost.io/app/dashboard"),
-        ("🏦", "Tradeify", "prop account", "https://tradeify.co/"),
-        ("📅", "Economic calendar", "Forex Factory", "https://www.forexfactory.com/calendar"),
-        ("🥇", "Gold chart", "MGC 5-minute", "https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5"),
-        ("📊", "Main dashboard", "all agents", f"{REPO_URL}/blob/main/DASHBOARD.md"),
-    ]),
-    ("Claude + code", [
-        ("✳️", "Claude", "chat", "https://claude.ai/new"),
-        ("💻", "Claude Code", "on the web", "https://claude.ai/code"),
-        ("⚙️", "GitHub Actions", "is everything running?", f"{REPO_URL}/actions"),
-        ("🗂️", "My GitHub", "all repos", "https://github.com/jayryd7-gif?tab=repositories"),
-        ("🟣", "Obsidian", "notes vault", "obsidian://open?vault=Obsidian%20Vault"),
-    ]),
-    ("Business", [
-        ("▶️", "YouTube Studio", "channels + views", "https://studio.youtube.com/"),
-        ("📚", "Amazon KDP", "books", "https://kdp.amazon.com/en_US/bookshelf"),
-        ("🧾", "Seller Central", "cancel the subscription!", "https://sellercentral.amazon.com/"),
-        ("🛍️", "Etsy shop", "shop manager", "https://www.etsy.com/your/shops/me/dashboard"),
-    ]),
-]
-
-LINKS_CSS = """
-* { box-sizing: border-box; }
-body { margin: 0; padding: 14px 12px calc(96px + env(safe-area-inset-bottom)); color: #f3efe7;
-       font: 13px/1.35 -apple-system, BlinkMacSystemFont, sans-serif; background: transparent; }
-h1 { margin: 2px 4px 2px; font: 400 22px/1.1 Georgia, serif; color: #fff; }
-.kicker { margin: 0 4px; font-size: 10px; font-weight: 800; letter-spacing: .16em; color: #f9b862; }
-h2 { margin: 18px 4px 8px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
-     color: rgba(255,255,255,.6); }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-a { display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 14px; text-decoration: none;
-    color: #fff; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.14); }
-a:active { background: rgba(249,184,98,.3); }
-.i { font-size: 22px; width: 28px; text-align: center; }
-.t { font-weight: 650; font-size: 13.5px; }
-.s { font-size: 11px; color: rgba(255,255,255,.6); }
-@media (max-width: 360px) { .grid { grid-template-columns: 1fr; } }
-"""
-
-
-def build_links():
-    secs = "".join(
-        f'<h2>{P.esc(name)}</h2><div class="grid">' + "".join(
-            f'<a href="{P.esc(url)}"><span class="i">{icon}</span><span><div class="t">{P.esc(title)}</div>'
-            f'<div class="s">{P.esc(sub)}</div></span></a>' for icon, title, sub, url in items) + "</div>"
-        for name, items in LINKS)
-    (OUT / "links.html").write_text(
-        '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, '
-        f'initial-scale=1"><base target="_blank"><style>{LINKS_CSS}</style></head><body>'
-        f'<div class="kicker">SHORTCUTS</div><h1>Everything in one tap</h1>{secs}</body></html>')
-
-
 MANIFEST = """{"name": "My OS", "short_name": "My OS", "start_url": "./", "scope": "./", "display": "standalone",
  "background_color": "#120e0a", "theme_color": "#120e0a",
  "icons": [{"src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png"},
@@ -196,7 +137,8 @@ def main():
     P.build_trading()
     phone("brief.html")
     phone("trading.html")
-    build_links()
+    P.build_links()
+    phone("links.html")
     shutil.copytree(HERE / "assets", OUT / "assets", dirs_exist_ok=True)
     v = datetime.now(ZoneInfo("America/New_York")).strftime("%Y%m%d%H%M")
     (OUT / "index.html").write_text(APP.replace("__V__", v))
