@@ -71,7 +71,7 @@ iframe.on { display: block; }
 nav { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 14px);
   display: flex; gap: 4px; padding: 5px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18);
   background: rgba(20,16,12,.55); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
-nav button { all: unset; cursor: pointer; padding: 9px 16px; border-radius: 999px; font: 600 13px -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+nav button { all: unset; cursor: pointer; padding: 9px 11px; border-radius: 999px; font: 600 12.5px -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
   color: rgba(255,255,255,.7); white-space: nowrap; }
 nav button.on { background: rgba(249,184,98,.95); color: #1b130b; }
 nav a { padding: 9px 14px; border-radius: 999px; font: 600 13px -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif; color: rgba(255,255,255,.7); text-decoration: none; white-space: nowrap; }
@@ -80,11 +80,15 @@ nav a { padding: 9px 14px; border-radius: 999px; font: 600 13px -apple-system, B
 <div class="top"><span class="brand">MY OS</span><span class="clock" id="clock"></span></div>
 <div class="glass">
   <iframe id="brief" src="brief.html?v=__V__" class="on" title="Daily brief"></iframe>
+  <iframe id="crypto" src="crypto.html?v=__V__" title="Crypto"></iframe>
+  <iframe id="world" src="world.html?v=__V__" title="World"></iframe>
   <iframe id="trading" src="trading.html?v=__V__" title="Trading"></iframe>
   <iframe id="links" src="links.html?v=__V__" title="Links"></iframe>
 </div>
 <nav>
   <button data-p="brief" class="on">Brief</button>
+  <button data-p="crypto">Crypto</button>
+  <button data-p="world">World</button>
   <button data-p="trading">Trading</button>
   <button data-p="links">Links</button>
 </nav>
@@ -135,8 +139,12 @@ def main():
     P.OUT.mkdir(parents=True, exist_ok=True)
     P.build_brief()
     P.build_trading()
+    P.build_crypto()
+    P.build_world()
     phone("brief.html")
     phone("trading.html")
+    phone("crypto.html")
+    phone("world.html")
     P.build_links()
     phone("links.html")
     shutil.copytree(HERE / "assets", OUT / "assets", dirs_exist_ok=True)

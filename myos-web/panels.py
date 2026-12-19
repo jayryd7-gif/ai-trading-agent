@@ -105,11 +105,14 @@ def quote(symbol):
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?range=2mo&interval=1d"
     res = json.loads(get(url))["chart"]["result"][0]
     meta = res["meta"]
-    pairs = [(t, c) for t, c in zip(res.get("timestamp") or [], res["indicators"]["quote"][0]["close"]) if c is not None]
+    qd = res["indicators"]["quote"][0]
+    pairs = [(t, c) for t, c in zip(res.get("timestamp") or [], qd["close"]) if c is not None]
+    vols = [v for v in (qd.get("volume") or []) if v]
     closes = [c for _, c in pairs]
     price = meta.get("regularMarketPrice") or closes[-1]
     prev = closes[-2] if len(closes) > 1 else meta.get("chartPreviousClose") or price
-    q = {"price": price, "change": (price - prev) / prev * 100 if prev else 0, "closes": closes}
+    q = {"price": price, "change": (price - prev) / prev * 100 if prev else 0, "closes": closes,
+         "volume": vols[-1] if vols else meta.get("regularMarketVolume")}
     _QUOTES[symbol] = q
     return q
 
@@ -500,6 +503,8 @@ def build_brief():
         v = vix["price"]
         vix_word = ("calm" if v < 15 else "normal" if v < 20 else "nervous" if v < 30 else "fearful")
 
+    stocks = stock_bubbles()
+    curve, curve_note = yield_curve()
     news, ncards = news_cards(now)
     overview = ""
     if news and news.get("overview"):
@@ -518,9 +523,9 @@ def build_brief():
     ) or '<div class="dim">No big US events today or tomorrow.</div>'
 
     chips = "".join(f'<a href="#{a}" target="_self">{t}</a>' for a, t in
-                    (("markets", "Markets"), ("world", "World"), ("sectors", "Sectors"), ("news", "News"),
+                    (("markets", "Markets"), ("stocks", "Stocks"), ("world", "World"), ("bonds", "Bonds"), ("sectors", "Sectors"), ("news", "News"),
                      ("calendar", "Calendar")))
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}</style></head><body>
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}</style></head><body>
 <header><div><div class="kicker">DAILY BRIEF</div><h1>{now:%A, %B %-d}</h1></div>
 <div class="updated">Updated {now:%-I:%M %p} NY</div></header>
 <nav class="chips">{chips}</nav>
@@ -541,6 +546,15 @@ def build_brief():
       "Each glowing dot is a country's main stock index, at its city. Green = up today, red = down, a bigger dot = a "
       "bigger move. Asia closes first, then Europe, then the US, so overnight moves in Asia and Europe often set the "
       "mood for the US open.", "wide", "world")}
+{card("Biggest US stocks today", stocks,
+      "36 of the biggest US companies. Bubble size = how many dollars of the stock traded today (where the action "
+      "is); green = up, red = down, stronger colour = bigger move. Hover or long-press a bubble for the numbers.",
+      "wide", "stocks")}
+{card("Bond yields (US Treasury)", curve + curve_note,
+      "The interest the US government pays to borrow for 3 months up to 30 years (gold = latest, grey = a month ago). "
+      "Normally longer loans pay more, so the line slopes up. When short rates are above long rates (10y − 2y below "
+      "zero, 'inverted') markets expect cuts or a slowdown. Rising long yields tend to weigh on tech stocks and gold.",
+      cid="bonds")}
 {card("Sectors (S&P 500)", sector_svg(sectors),
       "The 11 parts of the S&P 500, best to worst today (SPDR sector funds). When tech leads, the Nasdaq usually "
       "does well. When 'needs', utilities and health lead while tech lags, investors are playing safe.",
@@ -660,6 +674,730 @@ footer { font-size: 10.5px; color: rgba(255,255,255,.35); margin: 4px 4px 0; }
 """
 
 
+# ====================================================================== SHARED: dot maps, bubbles
+
+def dot_map(land, lon0, lon1, lat0, lat1, step, markers, W=360, dot_r=1.0, insets=""):
+    """A dotted map of the given land shapes, with glowing markers.
+    markers: dicts with lat, lon, size (0-1), color, title, label (optional)."""
+    H = W * (lat1 - lat0) / (lon1 - lon0) * 1.25
+    px = lambda lon: (lon - lon0) / (lon1 - lon0) * W
+    py = lambda lat: (lat1 - lat) / (lat1 - lat0) * H
+    dots = []
+    lat = lat1 - step / 2
+    while lat > lat0:
+        lon = lon0 + step / 2
+        while lon < lon1:
+            if any(_inside(lon, lat, p) for p in land):
+                dots.append(f'<circle cx="{px(lon):.1f}" cy="{py(lat):.1f}" r="{dot_r}"/>')
+            lon += step
+        lat -= step
+    marks = ""
+    for m in sorted(markers, key=lambda m: m["size"]):
+        x, y = px(m["lon"]), py(m["lat"])
+        r = 2.2 + m["size"] * 6
+        marks += (f'<g><title>{esc(m["title"])}</title>'
+                  f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r * 2.4:.1f}" fill="{m["color"]}" opacity=".2" filter="url(#mblur)"/>'
+                  f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{m["color"]}" opacity=".92"/>'
+                  + (f'<text x="{x + r + 2:.1f}" y="{y + 3:.1f}" font-size="7.5" fill="#fff" opacity=".85">'
+                     f'{esc(m["label"])}</text>' if m.get("label") else "") + "</g>")
+    return (f'<svg class="map" viewBox="0 0 {W} {H:.0f}"><defs><filter id="mblur"><feGaussianBlur stdDeviation="2.4"/>'
+            f'</filter></defs><g fill="rgba(255,255,255,.28)">{"".join(dots)}</g>{insets}{marks}</svg>')
+
+
+def pack_bubbles(items, W=360, H=230, fill=0.56):
+    """Circle packing: items = [(weight, payload)]; returns [(x, y, r, payload)] inside W x H."""
+    items = sorted([i for i in items if i[0] > 0], key=lambda i: -i[0])
+    if not items:
+        return []
+    total = sum(w for w, _ in items)
+    scale = math.sqrt(fill * W * H / math.pi / total)
+    for _ in range(10):
+        placed, ok = [], True
+        for w, p in items:
+            r = max(math.sqrt(w) * scale, 7)
+            spot = None
+            for k in range(2600):
+                a = k * 0.35
+                d = 0.9 * math.sqrt(k) * 2.2
+                x = W / 2 + math.cos(a) * d * (W / H)
+                y = H / 2 + math.sin(a) * d
+                if x - r < 1 or x + r > W - 1 or y - r < 1 or y + r > H - 1:
+                    continue
+                if all((x - px_) ** 2 + (y - py_) ** 2 >= (r + pr + 1.6) ** 2 for px_, py_, pr, _ in placed):
+                    spot = (x, y)
+                    break
+            if not spot:
+                ok = False
+                break
+            placed.append((spot[0], spot[1], r, p))
+        if ok:
+            return placed
+        scale *= 0.9
+    return placed
+
+
+def bubble_svg(items, W=360, H=230):
+    """items: [(weight, label, change %, tooltip)] -> green/red bubbles, bigger = bigger weight."""
+    out = ""
+    for x, y, r, (label, chg, tip) in pack_bubbles([(w, (l, c, t)) for w, l, c, t in items], W, H):
+        up = chg >= 0
+        col = "74,222,128" if up else "248,113,113"
+        k = min(abs(chg) / 8, 1)
+        out += (f'<g><title>{esc(tip)}</title><circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" '
+                f'fill="rgba({col},{.16 + k * .45:.2f})" stroke="rgb({col})" stroke-opacity=".75" stroke-width="1"/>')
+        if r >= 11:
+            fs = max(7, min(r * .42, 17))
+            out += (f'<text x="{x:.1f}" y="{y + (0 if r >= 17 else fs * .35):.1f}" text-anchor="middle" '
+                    f'font-size="{fs:.1f}" font-weight="700" fill="#fff">{esc(label)}</text>')
+            if r >= 17:
+                out += (f'<text x="{x:.1f}" y="{y + fs * .95:.1f}" text-anchor="middle" font-size="{fs * .72:.1f}" '
+                        f'fill="rgb({col})" font-weight="600">{chg:+.1f}%</text>')
+        out += "</g>"
+    return f'<svg class="chart bubbles" viewBox="0 0 {W} {H}">{out}</svg>'
+
+
+def switcher(views, key):
+    """Chips that switch between several views of one card (no page reload)."""
+    chips = "".join(f'<button class="sw{" on" if i == 0 else ""}" data-k="{key}" data-i="{i}">{esc(n)}</button>'
+                    for i, (n, _) in enumerate(views))
+    panes = "".join(f'<div class="swp" data-k="{key}" data-i="{i}"{"" if i == 0 else " hidden"}>{v}</div>'
+                    for i, (_, v) in enumerate(views))
+    return f'<div class="swrow">{chips}</div>{panes}'
+
+
+SWITCH_JS = """<script>
+document.querySelectorAll('button.sw').forEach(b => b.onclick = () => {
+  document.querySelectorAll('button.sw[data-k="' + b.dataset.k + '"]').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.swp[data-k="' + b.dataset.k + '"]').forEach(p => p.hidden = p.dataset.i !== b.dataset.i);
+});
+</script>"""
+
+EXTRA_CSS = """
+.swrow { display: flex; gap: 5px; flex-wrap: wrap; margin: 0 0 8px; }
+.sw { border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: rgba(255,255,255,.8);
+      font: 600 11.5px -apple-system, sans-serif; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+.sw.on { background: #f9b862; color: #1b130b; border-color: #f9b862; }
+.bubbles { max-height: 420px; }
+.gauge { display: block; width: 100%; max-width: 230px; margin: 0 auto 6px; }
+.kgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.k { background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.06); border-radius: 12px; padding: 9px 11px; }
+.kl { font-size: 11px; color: rgba(255,255,255,.6); }
+.kv { font: 650 18px -apple-system, sans-serif; font-variant-numeric: tabular-nums; margin: 2px 0; }
+.ks { font-size: 11px; color: rgba(255,255,255,.5); }
+.movers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mv { display: flex; justify-content: space-between; padding: 4px 0; border-top: 1px solid rgba(255,255,255,.07); font-size: 12.5px; }
+.mv:first-of-type { border-top: 0; }
+.mv i { font-style: normal; color: rgba(255,255,255,.45); font-size: 11px; margin-left: 5px; }
+.hot { border-top: 1px solid rgba(255,255,255,.08); padding: 7px 0; }
+.hot:first-of-type { border-top: 0; }
+.hot summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.hot summary::-webkit-details-marker { display: none; }
+.hot summary .n { margin-left: auto; font-size: 11px; font-weight: 500; color: rgba(255,255,255,.5); }
+.hot summary::after { content: "›"; color: rgba(255,255,255,.4); transition: transform .15s; }
+.hot[open] summary::after { transform: rotate(90deg); }
+.hot .news { padding-left: 16px; }
+.tag { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: rgba(255,255,255,.1);
+       color: rgba(255,255,255,.7); margin-right: 5px; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: rgba(255,255,255,.55); margin-top: 6px; }
+"""
+
+
+# ====================================================================== BRIEF EXTRAS: stock bubbles, bond yields
+
+BIG_STOCKS = ["NVDA", "AAPL", "MSFT", "AMZN", "GOOGL", "META", "AVGO", "TSLA", "BRK-B", "JPM", "LLY", "V", "WMT",
+              "ORCL", "MA", "NFLX", "XOM", "COST", "AMD", "PLTR", "UNH", "HD", "BAC", "JNJ", "CRM", "PG", "KO",
+              "CVX", "ABBV", "MU", "INTC", "COIN", "MSTR", "UBER", "ARM", "SMCI"]
+
+
+def stock_bubbles():
+    prefetch(BIG_STOCKS)
+    items = []
+    for s in BIG_STOCKS:
+        q = q_or_none(s)
+        if q and q.get("volume"):
+            dv = q["volume"] * q["price"]
+            items.append((dv ** 0.7, s.replace("-B", ""), q["change"], f"{s}: {q['change']:+.2f}% · ${dv / 1e9:.1f}B traded"))
+    return bubble_svg(items, 360, 240) if items else '<div class="dim">Unavailable right now.</div>'
+
+
+def yield_curve():
+    """US Treasury yield curve today vs about a month ago (treasury.gov daily CSV)."""
+    now = datetime.now(NY)
+    rows = []
+    for yr in (now.year, now.year - 1):
+        try:
+            url = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/"
+                   f"{yr}/all?type=daily_treasury_yield_curve&field_tdr_date_value={yr}&page&_format=csv")
+            rows += list(csv.DictReader(get(url, timeout=20).decode().splitlines()))
+        except Exception:
+            pass
+        if len(rows) > 25:
+            break
+    if len(rows) < 2:
+        return '<div class="dim">Unavailable right now.</div>', ""
+    cols = [("3 Mo", "3m"), ("6 Mo", "6m"), ("1 Yr", "1y"), ("2 Yr", "2y"), ("5 Yr", "5y"), ("10 Yr", "10y"),
+            ("20 Yr", "20y"), ("30 Yr", "30y")]
+    def vals(r):
+        return [float(r[c]) if r.get(c) not in (None, "", "N/A") else None for c, _ in cols]
+    today, month = rows[0], rows[min(21, len(rows) - 1)]
+    a, b = vals(today), vals(month)
+    allv = [v for v in a + b if v is not None]
+    lo, hi = min(allv) - .15, max(allv) + .15
+    W, H, L, B = 360, 150, 30, 20
+    x = lambda i: L + i * (W - L - 10) / (len(cols) - 1)
+    y = lambda v: 10 + (H - B - 10) * (1 - (v - lo) / (hi - lo))
+    def line(vs, col, wid):
+        pts = " ".join(f"{x(i):.1f},{y(v):.1f}" for i, v in enumerate(vs) if v is not None)
+        dots = "".join(f'<circle cx="{x(i):.1f}" cy="{y(v):.1f}" r="2.4" fill="{col}"/>' for i, v in enumerate(vs) if v is not None)
+        return f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="{wid}"/>{dots}'
+    grid = "".join(f'<text x="{L - 4}" y="{y(v) + 3:.1f}" font-size="8" fill="rgba(255,255,255,.45)" text-anchor="end">{v:.1f}</text>'
+                   f'<line x1="{L}" x2="{W - 10}" y1="{y(v):.1f}" y2="{y(v):.1f}" stroke="rgba(255,255,255,.07)"/>'
+                   for v in [lo + (hi - lo) * k / 3 for k in range(4)])
+    labels = "".join(f'<text x="{x(i):.1f}" y="{H - 5}" font-size="8.5" fill="rgba(255,255,255,.55)" text-anchor="middle">{n}</text>'
+                     for i, (_, n) in enumerate(cols))
+    svg = (f'<svg class="chart" viewBox="0 0 {W} {H}">{grid}{labels}{line(b, "rgba(255,255,255,.4)", 1.4)}'
+           f'{line(a, "#f9b862", 2.4)}</svg>')
+    two, ten = a[3], a[5]
+    note = ""
+    if two is not None and ten is not None:
+        spread = ten - two
+        note = (f'<div class="legend"><span><i class="dot" style="background:#f9b862"></i>{esc(today["Date"])}</span>'
+                f'<span><i class="dot" style="background:rgba(255,255,255,.4)"></i>{esc(month["Date"])}</span>'
+                f'<span>10y − 2y: <b class="{"up" if spread >= 0 else "down"}">{spread:+.2f}</b> '
+                f'({"normal" if spread >= 0 else "inverted"})</span></div>')
+    return svg, note
+
+
+# ====================================================================== CRYPTO PAGE
+
+STABLE = {"usdt", "usdc", "usde", "dai", "fdusd", "usds", "pyusd", "tusd", "usdd", "usd1", "rlusd", "frax", "usdtb",
+          "bfusd", "susds", "gho", "usdx", "eurc", "usd0", "lusd", "crvusd", "usdy", "buidl", "usyc", "ustb", "susde",
+          "usdf", "usdg", "syrupusdc", "usdai", "usdb"}
+WRAPPED = {"wbtc", "weth", "steth", "wsteth", "weeth", "cbbtc", "wbeth", "reth", "ezeth", "jitosol", "msol", "bnsol",
+           "lbtc", "solvbtc", "wbnb", "rseth", "meth", "sweth", "tbtc", "clbtc", "btcb", "oseth", "jupsol", "xsolvbtc",
+           "fbtc", "ebtc", "pumpbtc", "rsweth", "lseth", "cmeth", "wsol", "whype", "khype", "sthype"}
+
+
+def cg(path, ttl=600):
+    """CoinGecko's free API, cached for ttl seconds (it allows only a few calls a minute)."""
+    import time
+    cache = OUT / ".cache" / (re.sub(r"[^a-z0-9]+", "_", path.lower())[:90] + ".json")
+    if cache.exists() and time.time() - cache.stat().st_mtime < ttl:
+        return json.loads(cache.read_text())
+    try:
+        time.sleep(1.3)
+        data = json.loads(get("https://api.coingecko.com/api/v3/" + path, timeout=20))
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps(data))
+        return data
+    except Exception:
+        if cache.exists():
+            return json.loads(cache.read_text())
+        raise
+
+
+def real_coins(rows):
+    """Leave out stablecoins and wrapped / staked copies (they would hide the real moves)."""
+    out = []
+    for c in rows or []:
+        s, name = (c.get("symbol") or "").lower(), c.get("name") or ""
+        if s in STABLE or s in WRAPPED or not re.fullmatch(r"[a-z0-9]{2,10}", s) or \
+                any(w in name for w in ("Wrapped", "Staked", "Bridged", "Restaked", "Tokenized", "HELOC", "Treasury")):
+            continue
+        if c.get("current_price") and 0.97 < c["current_price"] < 1.03 and "usd" in s:
+            continue
+        out.append(c)
+    return out
+
+
+def pct(c, k):
+    v = c.get(f"price_change_percentage_{k}_in_currency")
+    if v is None and k == "24h":
+        v = c.get("price_change_percentage_24h")
+    return v or 0.0
+
+
+def coin_price(p):
+    if p is None:
+        return "n/a"
+    return f"{p:,.0f}" if p >= 1000 else f"{p:,.2f}" if p >= 1 else f"{p:.4f}" if p >= 0.01 else f"{p:.3g}"
+
+
+def big(v):
+    return f"${v / 1e12:.2f}T" if v >= 1e12 else f"${v / 1e9:.1f}B" if v >= 1e9 else f"${v / 1e6:.0f}M"
+
+
+def coin_bubbles(rows, k, n=50):
+    rows = real_coins(rows)[:n]
+    # size on a softer scale (market value ^ 0.6) so Bitcoin doesn't swallow every other coin
+    return bubble_svg([((c["market_cap"] or 0) ** 0.6, c["symbol"].upper(), pct(c, k),
+                        f"{c['name']}: {pct(c, k):+.2f}% ({k}) · cap {big(c['market_cap'] or 0)}") for c in rows])
+
+
+def fng_gauge(v, label):
+    a = math.pi * (1 - v / 100)
+    nx, ny = 60 + 44 * math.cos(a), 62 - 44 * math.sin(a)
+    segs = ""
+    cols = ["#f87171", "#fb923c", "#facc15", "#a3e635", "#4ade80"]
+    for i, c in enumerate(cols):
+        a0, a1 = math.pi * (1 - i / 5), math.pi * (1 - (i + 1) / 5)
+        x0, y0, x1, y1 = 60 + 50 * math.cos(a0), 62 - 50 * math.sin(a0), 60 + 50 * math.cos(a1), 62 - 50 * math.sin(a1)
+        segs += f'<path d="M{x0:.1f},{y0:.1f} A50,50 0 0 1 {x1:.1f},{y1:.1f}" stroke="{c}" stroke-width="9" fill="none" opacity=".85"/>'
+    return (f'<svg viewBox="0 0 120 80" class="gauge">{segs}<line x1="60" y1="62" x2="{nx:.1f}" y2="{ny:.1f}" '
+            f'stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><circle cx="60" cy="62" r="4" fill="#fff"/>'
+            f'<text x="60" y="78" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">{v} · {esc(label)}</text></svg>')
+
+
+def line_svg(vals, color="#f9b862", W=360, H=110, fmt="{:.0f}"):
+    if len(vals) < 2:
+        return '<div class="dim">Unavailable right now.</div>'
+    lo, hi = min(vals), max(vals)
+    span = (hi - lo) or 1
+    pts = [(8 + i * (W - 16) / (len(vals) - 1), 10 + (H - 24) * (1 - (v - lo) / span)) for i, v in enumerate(vals)]
+    line = " ".join(f"{a:.1f},{b:.1f}" for a, b in pts)
+    return (f'<svg class="chart" viewBox="0 0 {W} {H}"><polygon points="8,{H - 14} {line} {W - 8},{H - 14}" fill="{color}" '
+            f'opacity=".12"/><polyline points="{line}" fill="none" stroke="{color}" stroke-width="2"/>'
+            f'<text x="8" y="{H - 2}" font-size="9" fill="rgba(255,255,255,.5)">low {fmt.format(lo)}</text>'
+            f'<text x="{W - 8}" y="{H - 2}" font-size="9" fill="rgba(255,255,255,.5)" text-anchor="end">high {fmt.format(hi)}'
+            f' · now {fmt.format(vals[-1])}</text></svg>')
+
+
+CG_SECTORS = [("layer-1", "Layer 1"), ("layer-2", "Layer 2"), ("decentralized-finance-defi", "DeFi"),
+              ("meme-token", "Memes"), ("artificial-intelligence", "AI"), ("real-world-assets-rwa", "Real-world assets"),
+              ("gaming", "Gaming"), ("exchange-based-tokens", "Exchange tokens"), ("solana-ecosystem", "Solana ecosystem"),
+              ("decentralized-exchange", "DEX"), ("perpetuals", "Perps")]
+
+
+def build_crypto():
+    now = datetime.now(NY)
+    q = "coins/markets?vs_currency=usd&order=market_cap_desc&per_page={n}&page=1&sparkline=true&price_change_percentage=1h,24h,7d,30d"
+    try:
+        top = cg(q.format(n=100))
+    except Exception:
+        top = []
+    try:
+        glob = cg("global").get("data", {})
+    except Exception:
+        glob = {}
+    try:
+        cats = {c["id"]: c for c in cg("coins/categories", ttl=1800)}
+    except Exception:
+        cats = {}
+    try:
+        fng = json.loads(get("https://api.alternative.me/fng/?limit=30"))["data"]
+    except Exception:
+        fng = []
+    views = {}
+    for cid, name in (("meme-token", "Memes"), ("artificial-intelligence", "AI"), ("layer-1", "Layer 1"),
+                      ("decentralized-finance-defi", "DeFi")):
+        try:
+            views[name] = cg(q.format(n=40) + f"&category={cid}", ttl=1200)
+        except Exception:
+            views[name] = []
+
+    coins = real_coins(top)
+    total = (glob.get("total_market_cap") or {}).get("usd", 0)
+    vol = (glob.get("total_volume") or {}).get("usd", 0)
+    dom = glob.get("market_cap_percentage") or {}
+    cap_chg = glob.get("market_cap_change_percentage_24h_usd") or 0
+    stables = sum(c["market_cap"] or 0 for c in top if (c.get("symbol") or "").lower() in STABLE)
+    fv, fl = (int(fng[0]["value"]), fng[0]["value_classification"]) if fng else (None, "")
+
+    kpis = [("Total crypto market", big(total) if total else "n/a", badge(cap_chg) if total else ""),
+            ("24h trading volume", big(vol) if vol else "n/a", '<span class="ks">all coins</span>'),
+            ("Bitcoin dominance", f"{dom.get('btc', 0):.1f}%", '<span class="ks">share of all crypto</span>'),
+            ("Ethereum dominance", f"{dom.get('eth', 0):.1f}%", '<span class="ks">share of all crypto</span>'),
+            ("Stablecoins", big(stables) if stables else "n/a", '<span class="ks">dollars parked in crypto</span>'),
+            ("Fear and greed", f"{fv}" if fv is not None else "n/a", f'<span class="ks">{esc(fl)}</span>')]
+    kpi_html = "".join(f'<div class="k"><div class="kl">{esc(a)}</div><div class="kv">{b}</div>{c}</div>' for a, b, c in kpis)
+
+    tiles_html = ""
+    for c in coins[:16]:
+        ch = pct(c, "24h")
+        spark = (c.get("sparkline_in_7d") or {}).get("price") or []
+        tiles_html += (f'<div class="tile"><div class="trow"><div class="tname">{esc(c["name"])}</div>{badge(ch)}</div>'
+                       f'<div class="tprice">${coin_price(c["current_price"])}</div>'
+                       f'{sparkline(spark[::4], ch >= 0)}</div>')
+
+    bubble_views = [("Top 50 · 24h", coin_bubbles(top, "24h")), ("Top 50 · 7d", coin_bubbles(top, "7d")),
+                    ("Altcoins", coin_bubbles([c for c in top if c.get("symbol") != "btc"], "24h", 45)),
+                    ("Top 100 · 30d", coin_bubbles(top, "30d", 100))]
+    bubble_views += [(n, coin_bubbles(v, "24h", 35)) for n, v in views.items() if v]
+
+    sec = [(cid, name, cats[cid].get("market_cap_change_24h")) for cid, name in CG_SECTORS if cid in cats]
+
+    grid = '<tr><th></th>' + "".join(f"<th>{h}</th>" for h in ("1h", "24h", "7d", "30d")) + "</tr>"
+    for c in coins[:15]:
+        cells = ""
+        for k in ("1h", "24h", "7d", "30d"):
+            v = pct(c, k)
+            kk = min(abs(v) / (2 if k == "1h" else 6 if k == "24h" else 15), 1)
+            col = f"rgba(74,222,128,{.12 + kk * .7:.2f})" if v >= 0 else f"rgba(248,113,113,{.12 + kk * .7:.2f})"
+            cells += f'<td style="background:{col}">{v:+.1f}</td>'
+        grid += f'<tr><th>{esc(c["symbol"].upper())}</th>{cells}</tr>'
+
+    movers = sorted(coins, key=lambda c: pct(c, "24h"))
+    def mv(c):
+        v = pct(c, "24h")
+        return (f'<div class="mv"><span>{esc(c["symbol"].upper())}<i>{esc(c["name"])}</i></span>'
+                f'<b class="{"up" if v >= 0 else "down"}">{v:+.2f}%</b></div>')
+    movers_html = (f'<div class="movers"><div><h2>Biggest gains</h2>{"".join(mv(c) for c in movers[::-1][:6])}</div>'
+                   f'<div><h2>Biggest drops</h2>{"".join(mv(c) for c in movers[:6])}</div></div>')
+
+    shares = [("Bitcoin", dom.get("btc", 0), "#f9b862"), ("Ethereum", dom.get("eth", 0), "#8ab4f8"),
+              ("Stablecoins", stables / total * 100 if total else 0, "#9ca3af")]
+    shares.append(("Everything else", max(0, 100 - sum(s for _, s, _ in shares)), "#4ade80"))
+    off, segs, c0 = 0.0, "", 2 * math.pi * 42
+    for name, s, col in shares:
+        segs += (f'<circle cx="55" cy="55" r="42" fill="none" stroke="{col}" stroke-width="13" '
+                 f'stroke-dasharray="{s / 100 * c0:.1f} {c0:.1f}" stroke-dashoffset="{-off / 100 * c0:.1f}" '
+                 f'transform="rotate(-90 55 55)"/>')
+        off += s
+    dom_html = (f'<div class="donut"><svg viewBox="0 0 110 110">{segs}<text x="55" y="59" text-anchor="middle" '
+                f'font-size="13" font-weight="700" fill="#fff">{big(total) if total else ""}</text></svg><div class="dleg">'
+                + "".join(f'<div><i class="dot" style="background:{col}"></i>{esc(n)} {s:.1f}%</div>' for n, s, col in shares)
+                + "</div></div>")
+
+    btc_bars, btc20 = bars_svg("BTC-USD")
+    eb = []
+    e, b = q_or_none("ETH-USD"), q_or_none("BTC-USD")
+    if e and b:
+        n = min(len(e["closes"]), len(b["closes"]))
+        eb = [x / y for x, y in zip(e["closes"][-n:], b["closes"][-n:])]
+    fng_hist = [int(d["value"]) for d in reversed(fng)]
+
+    chips = "".join(f'<a href="#{a}" target="_self">{t}</a>' for a, t in
+                    (("c-overview", "Overview"), ("c-bubbles", "Bubbles"), ("c-mood", "Mood"), ("c-sectors", "Sectors"),
+                     ("c-movers", "Movers"), ("c-coins", "Coins")))
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}</style></head><body>
+<header><div><div class="kicker">CRYPTO</div><h1>Crypto market</h1></div>
+<div class="updated">Updated {now:%-I:%M %p} NY</div></header>
+<nav class="chips">{chips}</nav>
+<div class="dash">
+{card("Overview", f'<div class="kgrid">{kpi_html}</div>',
+      "Total value of all coins and its 24h change; how much traded in 24h; Bitcoin's and Ethereum's share of the "
+      "whole market (rising Bitcoin dominance usually means money is hiding in Bitcoin and altcoins lag); stablecoins "
+      "are dollar coins waiting on the sidelines (more = more buying power ready).", "wide", "c-overview")}
+{card("Bubble map", switcher(bubble_views, "bub"),
+      "Each bubble is a coin. Bigger bubble = bigger coin (market value). Green = up, red = down; stronger colour = "
+      "bigger move. Switch between 24h, 7 days, 30 days, altcoins only, and sectors like memes and AI. Stablecoins and "
+      "wrapped copies are left out.", "wide", "c-bubbles")}
+{card("Fear and greed", (fng_gauge(fv, fl) if fv is not None else "") + line_svg(fng_hist, "#f87171" if (fv or 50) < 45 else "#4ade80"),
+      "A 0-100 mood score for crypto (alternative.me), from price swings, momentum, volume, social media and "
+      "Bitcoin dominance. Under 25 = extreme fear (people panic-selling), over 75 = extreme greed (people FOMO-buying). "
+      "The line is the last 30 days.", cid="c-mood")}
+{card("Who owns the market", dom_html,
+      "How the total crypto market value splits between Bitcoin, Ethereum, stablecoins and every other coin.")}
+{card("Sectors (24h)", sector_svg(sec),
+      "How each part of crypto moved in 24h (CoinGecko categories): Layer 1 = base blockchains (Bitcoin, Ethereum, "
+      "Solana), DeFi = lending and trading apps, memes = joke coins, AI = AI-linked tokens, perps = futures exchanges "
+      "like Hyperliquid.", cid="c-sectors")}
+{card("Performance grid", f'<table class="heat">{grid}</table>',
+      "The 15 biggest coins over the last hour, day, week and month. Greener = bigger gain, redder = bigger drop. "
+      "A coin that is red on every column is in a downtrend.")}
+{card("Top movers (top 100)", movers_html,
+      "The biggest gains and drops in the last 24 hours among the 100 largest coins. Big moves on small coins are "
+      "common; they can reverse just as fast.", "wide", "c-movers")}
+{card("Bitcoin: last 20 days", btc_bars + f'<div class="fine">20 days: <b class="{"up" if btc20 >= 0 else "down"}">'
+      f'{btc20:+.2f}%</b> · each bar is one day</div>', "Each bar is one day's Bitcoin move. A run of red bars is a downtrend.")}
+{card("ETH vs BTC", line_svg(eb, "#8ab4f8", fmt="{:.4f}"),
+      "How many bitcoin one ether buys, over the last 2 months. Going up = Ethereum beating Bitcoin (often the start "
+      "of an 'altcoin season'); going down = Bitcoin leading.")}
+{card("Coins", f'<div class="grid">{tiles_html}</div>',
+      "The 16 biggest coins (no stablecoins): price, 24h change and their last 7 days.", "wide", "c-coins")}
+</div>
+<footer>Data: CoinGecko (free API), alternative.me Fear and Greed, Yahoo Finance. Prices can be a few minutes old. Nothing here is investment advice.</footer>
+{SWITCH_JS}
+</body></html>"""
+    (OUT / "crypto.html").write_text(page)
+
+
+# ====================================================================== WORLD PAGE
+
+COUNTRIES = {  # name: (lat, lon, words that point to it in a headline)
+    "Ukraine": (49.0, 31.4, ["ukraine", "ukrainian", "kyiv", "kharkiv", "odesa", "zaporizhzhia", "donbas", "donetsk", "kherson", "zelensky"]),
+    "Russia": (56.0, 38.0, ["russia", "russian", "moscow", "kremlin", "putin"]),
+    "Israel": (31.4, 35.0, ["israel", "israeli", "netanyahu", "idf", "tel aviv", "jerusalem"]),
+    "Gaza / Palestine": (31.4, 34.4, ["gaza", "palestinian", "hamas", "west bank", "rafah"]),
+    "Lebanon": (33.9, 35.8, ["lebanon", "lebanese", "hezbollah", "beirut"]),
+    "Syria": (35.0, 38.5, ["syria", "syrian", "damascus", "aleppo"]),
+    "Iran": (32.4, 53.7, ["iran", "iranian", "tehran", "khamenei"]),
+    "Iraq": (33.2, 43.7, ["iraq", "iraqi", "baghdad"]),
+    "Yemen": (15.6, 48.5, ["yemen", "houthi", "houthis", "sanaa", "red sea"]),
+    "Saudi Arabia": (24.0, 45.0, ["saudi", "riyadh"]),
+    "Turkey": (39.0, 35.2, ["turkey", "turkish", "erdogan", "ankara", "türkiye"]),
+    "Sudan": (15.5, 30.2, ["sudan", "sudanese", "khartoum", "darfur", "rsf", "el fasher"]),
+    "South Sudan": (7.0, 30.0, ["south sudan", "juba"]),
+    "Ethiopia": (9.1, 40.5, ["ethiopia", "ethiopian", "tigray", "amhara", "addis ababa"]),
+    "Somalia": (5.2, 46.2, ["somalia", "somali", "al-shabaab", "mogadishu"]),
+    "DR Congo": (-2.9, 23.6, ["congo", "drc", "kinshasa", "goma", "m23"]),
+    "Nigeria": (9.1, 8.7, ["nigeria", "nigerian", "boko haram", "abuja"]),
+    "Sahel (Mali, Burkina, Niger)": (15.0, 0.0, ["mali", "malian", "burkina", "niger ", "sahel", "bamako", "jnim"]),
+    "Libya": (27.0, 17.0, ["libya", "libyan", "tripoli"]),
+    "Egypt": (26.8, 30.8, ["egypt", "egyptian", "cairo"]),
+    "Afghanistan": (33.9, 67.7, ["afghanistan", "afghan", "taliban", "kabul"]),
+    "Pakistan": (30.4, 69.3, ["pakistan", "pakistani", "islamabad", "karachi", "balochistan"]),
+    "India": (21.0, 78.9, ["india", "indian", "new delhi", "kashmir", "modi"]),
+    "China": (35.9, 104.2, ["china", "chinese", "beijing", "xi jinping"]),
+    "Taiwan": (23.7, 121.0, ["taiwan", "taiwanese", "taipei"]),
+    "North Korea": (40.3, 127.5, ["north korea", "pyongyang", "kim jong"]),
+    "South Korea": (36.5, 127.8, ["south korea", "seoul"]),
+    "Japan": (36.2, 138.3, ["japan", "japanese", "tokyo"]),
+    "Philippines": (12.9, 121.8, ["philippines", "philippine", "manila", "south china sea"]),
+    "Myanmar": (21.9, 95.9, ["myanmar", "burma", "junta"]),
+    "Thailand / Cambodia": (14.0, 103.0, ["thailand", "thai", "cambodia", "cambodian"]),
+    "Venezuela": (6.4, -66.6, ["venezuela", "venezuelan", "maduro", "caracas"]),
+    "Colombia": (4.6, -74.3, ["colombia", "colombian", "bogota", "petro"]),
+    "Mexico": (23.6, -102.5, ["mexico", "mexican", "cartel", "sheinbaum"]),
+    "Haiti": (19.0, -72.3, ["haiti", "haitian", "port-au-prince"]),
+    "Cuba": (21.5, -79.0, ["cuba", "cuban", "havana"]),
+    "Brazil": (-14.2, -51.9, ["brazil", "brazilian", "lula"]),
+    "Argentina": (-38.4, -63.6, ["argentina", "milei", "buenos aires"]),
+    "United Kingdom": (54.0, -2.0, ["britain", "british", "uk ", "london", "starmer"]),
+    "France": (46.6, 2.2, ["france", "french", "paris", "macron"]),
+    "Germany": (51.2, 10.4, ["germany", "german", "berlin", "merz"]),
+    "Poland": (51.9, 19.1, ["poland", "polish", "warsaw"]),
+    "Serbia / Kosovo": (43.5, 20.9, ["serbia", "kosovo", "belgrade"]),
+    "Armenia / Azerbaijan": (40.1, 46.0, ["armenia", "azerbaijan", "baku", "yerevan"]),
+    "Greenland / Denmark": (64.0, -42.0, ["greenland", "denmark", "danish"]),
+    "Canada": (56.1, -106.3, ["canada", "canadian", "ottawa", "carney"]),
+    "Mozambique": (-18.7, 35.5, ["mozambique"]),
+    "Cameroon": (7.4, 12.4, ["cameroon"]),
+    "European Union": (50.8, 4.4, ["european union", " eu ", "brussels", "nato"]),
+    "United States": (39.5, -98.4, ["u.s.", "united states", "washington", "white house", "trump", "pentagon", "congress"]),
+}
+FIGHT = ("strike", "airstrike", "shelling", "killed", "attack", "offensive", "bomb", "drone", "fighting", "clashes",
+         "missile", "dead", "wounded", "raid", "assault", "shot down", "explosion", "gunmen", "ambush")
+TENSION = ("sanction", "warn", "threat", "troops", "drill", "ceasefire", "talks", "tension", "deploy", "border",
+           "truce", "peace", "negotiat", "nuclear")
+
+
+def gnews(query, region="US", lang="en", days=None, count=40):
+    q = query + (f" when:{days}d" if days else "")
+    url = "https://news.google.com/rss/search?" + urllib.parse.urlencode(
+        {"q": q, "hl": f"{lang}-{region}", "gl": region, "ceid": f"{region}:{lang}"})
+    return rss_items(url, count)
+
+
+def rss_items(url, count=40):
+    try:
+        root = ET.fromstring(get(url))
+    except Exception:
+        return []
+    out = []
+    for it in list(root.iter("item"))[:count]:
+        title = it.findtext("title") or ""
+        source = it.findtext("source") or ""
+        if source and title.endswith(" - " + source):
+            title = title[: -len(source) - 3]
+        try:
+            when = parsedate_to_datetime(it.findtext("pubDate")).astimezone(NY)
+        except Exception:
+            when = None
+        out.append({"title": title, "source": source, "link": it.findtext("link") or "#", "when": when})
+    return out
+
+
+def dedupe(items):
+    seen, out = set(), []
+    for i in items:
+        k = re.sub(r"[^a-z0-9 ]", "", i["title"].lower())[:60]
+        if k not in seen:
+            seen.add(k)
+            out.append(i)
+    return out
+
+
+_CPAT = {}
+
+
+def by_country(items, skip=()):
+    hits = {}
+    for i in items:
+        t = i["title"].lower()
+        for name, (_, _, words) in COUNTRIES.items():
+            if name in skip:
+                continue
+            if name not in _CPAT:
+                _CPAT[name] = re.compile(r"(?<![a-z])(" + "|".join(re.escape(w.strip()) for w in words) + r")(?![a-z])")
+            if _CPAT[name].search(t):
+                hits.setdefault(name, []).append(i)
+    return hits
+
+
+def news_rows(items, now, n=6, tag=None):
+    return "".join(
+        f'<a class="news" href="{esc(i["link"])}"><div class="ntitle">'
+        f'{f"<span class=tag>{esc(tag(i))}</span>" if tag else ""}{esc(i["title"])}</div>'
+        f'<div class="nmeta">{esc(i["source"])} · {ago(i["when"], now)}</div></a>' for i in items[:n])
+
+
+def hotspot_list(hits, now, color_of, n=12):
+    out = ""
+    for name, items in sorted(hits.items(), key=lambda kv: -len(kv[1]))[:n]:
+        out += (f'<details class="hot"><summary><i class="dot" style="background:{color_of(items)}"></i>{esc(name)}'
+                f'<span class="n">{len(items)} stories</span></summary>{news_rows(items, now, 6)}</details>')
+    return out or '<div class="dim">Nothing found right now.</div>'
+
+
+US_STATES = {  # code: (name, lat, lon)
+    "AL": ("Alabama", 32.8, -86.8), "AK": ("Alaska", 0, 0), "AZ": ("Arizona", 34.2, -111.7), "AR": ("Arkansas", 34.9, -92.4),
+    "CA": ("California", 37.2, -119.5), "CO": ("Colorado", 39.0, -105.5), "CT": ("Connecticut", 41.6, -72.7),
+    "DE": ("Delaware", 39.0, -75.5), "FL": ("Florida", 28.6, -82.0), "GA": ("Georgia", 32.7, -83.4), "HI": ("Hawaii", 0, 0),
+    "ID": ("Idaho", 44.4, -114.6), "IL": ("Illinois", 40.0, -89.2), "IN": ("Indiana", 39.9, -86.3), "IA": ("Iowa", 42.1, -93.5),
+    "KS": ("Kansas", 38.5, -98.4), "KY": ("Kentucky", 37.5, -85.3), "LA": ("Louisiana", 31.0, -92.0), "ME": ("Maine", 45.4, -69.2),
+    "MD": ("Maryland", 39.0, -76.8), "MA": ("Massachusetts", 42.3, -71.8), "MI": ("Michigan", 43.7, -84.7),
+    "MN": ("Minnesota", 46.3, -94.3), "MS": ("Mississippi", 32.7, -89.7), "MO": ("Missouri", 38.4, -92.5),
+    "MT": ("Montana", 47.0, -109.6), "NE": ("Nebraska", 41.5, -99.8), "NV": ("Nevada", 39.3, -116.6),
+    "NH": ("New Hampshire", 43.7, -71.6), "NJ": ("New Jersey", 40.2, -74.7), "NM": ("New Mexico", 34.4, -106.1),
+    "NY": ("New York", 42.9, -75.5), "NC": ("North Carolina", 35.6, -79.4), "ND": ("North Dakota", 47.5, -100.5),
+    "OH": ("Ohio", 40.3, -82.8), "OK": ("Oklahoma", 35.6, -97.5), "OR": ("Oregon", 43.9, -120.6), "PA": ("Pennsylvania", 40.9, -77.8),
+    "RI": ("Rhode Island", 41.7, -71.5), "SC": ("South Carolina", 33.9, -80.9), "SD": ("South Dakota", 44.4, -100.2),
+    "TN": ("Tennessee", 35.9, -86.4), "TX": ("Texas", 31.5, -99.3), "UT": ("Utah", 39.3, -111.7), "VT": ("Vermont", 44.1, -72.7),
+    "VA": ("Virginia", 37.5, -78.8), "WA": ("Washington state", 47.4, -120.5), "WV": ("West Virginia", 38.6, -80.6),
+    "WI": ("Wisconsin", 44.6, -89.9), "WY": ("Wyoming", 43.0, -107.5), "DC": ("Washington, D.C.", 38.9, -77.0),
+}
+US_LAND = [[(-124.7, 48.4), (-122.8, 49.0), (-95.2, 49.0), (-94.8, 49.4), (-89.6, 48.0), (-84.8, 46.5), (-83.5, 46.1),
+            (-82.4, 43.0), (-79.0, 43.3), (-76.8, 43.6), (-74.7, 45.0), (-71.5, 45.0), (-69.2, 47.4), (-67.8, 47.1),
+            (-67.0, 44.8), (-70.0, 43.7), (-70.6, 42.0), (-73.7, 40.6), (-74.0, 39.2), (-75.5, 38.4), (-76.0, 37.0),
+            (-75.5, 35.2), (-77.0, 34.5), (-79.0, 33.2), (-81.0, 31.5), (-81.2, 29.5), (-80.0, 26.8), (-80.4, 25.2),
+            (-81.8, 25.9), (-82.7, 28.0), (-82.8, 29.8), (-84.5, 30.0), (-86.5, 30.4), (-89.6, 30.2), (-89.2, 29.2),
+            (-91.5, 29.4), (-93.8, 29.7), (-95.0, 29.2), (-97.3, 27.0), (-97.2, 25.9), (-99.2, 26.6), (-100.5, 28.5),
+            (-101.5, 29.8), (-103.0, 29.0), (-104.5, 29.6), (-106.5, 31.8), (-108.2, 31.3), (-111.1, 31.3),
+            (-114.8, 32.5), (-117.1, 32.5), (-118.5, 34.0), (-120.6, 34.6), (-122.0, 36.9), (-122.5, 37.8),
+            (-123.8, 39.8), (-124.2, 41.9), (-124.0, 46.2)]]
+STATE_QUERIES = [('"signed into law" OR "signs bill" governor', "Law"), ("state legislature passes bill", "Bill"),
+                 ("governor executive order OR veto", "Governor"), ("state attorney general sues OR lawsuit", "Lawsuit"),
+                 ("state supreme court ruling", "Court")]
+
+
+def state_of(title):
+    t = title
+    found = []
+    for code, (name, _, _) in sorted(US_STATES.items(), key=lambda kv: -len(kv[1][0])):
+        words = [name] if code not in ("WA", "DC") else (["Washington state", "Washington State"] if code == "WA"
+                                                         else ["D.C.", "District of Columbia"])
+        for w in words:
+            if re.search(rf"\b{re.escape(w)}\b", t):
+                found.append(code)
+                t = re.sub(rf"\b{re.escape(w)}\b", " ", t)
+                break
+    return found
+
+
+def sig_words(title):
+    stop = {"the", "and", "for", "with", "from", "that", "this", "after", "over", "into", "says", "said", "will",
+            "have", "has", "what", "when", "were", "been", "more", "than", "about", "amid", "they", "their", "news"}
+    return {w for w in re.findall(r"[a-z]{4,}", title.lower()) if w not in stop}
+
+
+def build_world():
+    now = datetime.now(NY)
+    # ---- war and conflict
+    war = dedupe(gnews('airstrike OR shelling OR "drone strike" OR offensive OR frontline', days=1, count=60)
+                 + gnews("war OR ceasefire OR troops OR missile OR militants", days=1, count=60)
+                 + gnews("clashes OR rebels OR insurgents OR killed attack", days=1, count=40))
+    war_hits = by_country(war, skip=("United States", "European Union"))
+    def war_color(items):
+        f = sum(1 for i in items if any(w in i["title"].lower() for w in FIGHT))
+        return "#f87171" if f >= max(1, len(items) * .4) else "#f9b862"
+    top_n = max([len(v) for v in war_hits.values()] or [1])
+    war_marks = [{"lat": COUNTRIES[n][0], "lon": COUNTRIES[n][1], "size": len(v) / top_n, "color": war_color(v),
+                  "title": f"{n}: {len(v)} stories", "label": n.split(" (")[0] if len(v) >= top_n * .3 else ""}
+                 for n, v in war_hits.items()]
+    war_map = dot_map(LAND, -180, 180, -58, 80, 3, war_marks, W=360, dot_r=1.05)
+
+    # ---- politics
+    pol = dedupe(gnews('election OR parliament OR "prime minister" OR president OR sanctions OR protest', days=1, count=80)
+                 + rss_items("https://news.google.com/rss/headlines/section/topic/WORLD?hl=en-US&gl=US&ceid=US:en", 60))
+    pol_hits = by_country(pol, skip=("European Union",))
+    top_p = max([len(v) for v in pol_hits.values()] or [1])
+    pol_marks = [{"lat": COUNTRIES[n][0], "lon": COUNTRIES[n][1], "size": len(v) / top_p, "color": "#8ab4f8",
+                  "title": f"{n}: {len(v)} stories", "label": n.split(" (")[0] if len(v) >= top_p * .35 else ""}
+                 for n, v in pol_hits.items()]
+    pol_map = dot_map(LAND, -180, 180, -58, 80, 3, pol_marks, W=360, dot_r=1.05)
+
+    # ---- US states
+    st_items = []
+    for q, kind in STATE_QUERIES:
+        for i in gnews(q, days=3, count=50):
+            i["kind"] = kind
+            st_items.append(i)
+    st_items = dedupe(st_items)
+    st_hits = {}
+    for i in st_items:
+        for code in state_of(i["title"]):
+            st_hits.setdefault(code, []).append(i)
+    top_s = max([len(v) for v in st_hits.values()] or [1])
+    st_marks = []
+    insets = ""
+    for code, v in st_hits.items():
+        name, la, lo = US_STATES[code]
+        if code in ("AK", "HI"):
+            continue
+        st_marks.append({"lat": la, "lon": lo, "size": len(v) / top_s, "color": "#f9b862",
+                         "title": f"{name}: {len(v)} stories", "label": code if len(v) >= top_s * .25 else ""})
+    for k, code in enumerate(("AK", "HI")):
+        if code in st_hits:
+            r = 2.2 + len(st_hits[code]) / top_s * 6
+            insets += (f'<g><title>{US_STATES[code][0]}: {len(st_hits[code])} stories</title><circle cx="{18 + k * 40}" '
+                       f'cy="205" r="{r:.1f}" fill="#f9b862"/><text x="{26 + k * 40 + r}" y="208" font-size="7.5" fill="#fff">{code}</text></g>')
+    us_map = dot_map(US_LAND, -125.5, -66.5, 24.0, 49.8, 1.1, st_marks, W=360, dot_r=1.2, insets=insets)
+    st_list = ""
+    for code, v in sorted(st_hits.items(), key=lambda kv: -len(kv[1]))[:20]:
+        st_list += (f'<details class="hot"><summary><i class="dot" style="background:#f9b862"></i>{esc(US_STATES[code][0])}'
+                    f'<span class="n">{len(v)} stories</span></summary>{news_rows(v, now, 6, tag=lambda i: i["kind"])}</details>')
+
+    # ---- less covered: leading abroad, not on the US front page
+    us_top = rss_items("https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en", 80) + \
+             rss_items("https://news.google.com/rss/headlines/section/topic/WORLD?hl=en-US&gl=US&ceid=US:en", 60)
+    us_words = [sig_words(i["title"]) for i in us_top]
+    less = ""
+    for code, label in (("GB", "UK"), ("IN", "India"), ("AU", "Australia"), ("CA", "Canada"), ("ZA", "South Africa"),
+                        ("NG", "Nigeria"), ("SG", "Singapore"), ("IE", "Ireland")):
+        picks = []
+        for i in rss_items(f"https://news.google.com/rss?hl=en-{code}&gl={code}&ceid={code}:en", 30):
+            w = sig_words(i["title"])
+            if len(w) < 3 or any(len(w & u) >= max(2, min(len(w), len(u)) * .5) for u in us_words):
+                continue
+            picks.append(i)
+            if len(picks) >= 4:
+                break
+        if picks:
+            less += (f'<details class="hot"{" open" if not less else ""}><summary><i class="dot" style="background:#c4b5fd">'
+                     f'</i>{esc(label)}<span class="n">{len(picks)} stories</span></summary>{news_rows(picks, now, 4)}</details>')
+
+    chips = "".join(f'<a href="#{a}" target="_self">{t}</a>' for a, t in
+                    (("w-war", "War"), ("w-pol", "Politics"), ("w-us", "US states"), ("w-less", "Less covered")))
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}</style></head><body>
+<header><div><div class="kicker">WORLD</div><h1>What's happening</h1></div>
+<div class="updated">Updated {now:%-I:%M %p} NY</div></header>
+<nav class="chips">{chips}</nav>
+<div class="dash">
+{card("War and conflict · last 24h", f'<div class="mapwrap">{war_map}<div>{hotspot_list(war_hits, now, war_color)}</div></div>'
+      '<div class="legend"><span><i class="dot down"></i>fighting reported</span><span><i class="dot" style="background:#f9b862">'
+      '</i>tension, troops, talks</span><span>bigger dot = more stories</span></div>',
+      f"Built from {len(war)} conflict headlines in the last 24 hours (Google News, many outlets). Each country named in "
+      "them gets a dot; bigger = more stories. Red = most headlines mention attacks, strikes or deaths; amber = mostly "
+      "threats, troop moves or ceasefire talks. The US is left out (it is named in most stories). This is a picture "
+      "of the news, not official battlefield data. Tap a country for its headlines.", "wide", "w-war")}
+{card("Politics around the world · last 24h", f'<div class="mapwrap">{pol_map}<div>{hotspot_list(pol_hits, now, lambda _: "#8ab4f8")}</div></div>',
+      f"Built from {len(pol)} headlines about elections, governments, leaders, sanctions and protests. Bigger dot = "
+      "that country is in more of today's political news. Tap a country for its headlines.", "wide", "w-pol")}
+{card("US states · laws, governors, courts · last 3 days", f'<div class="mapwrap">{us_map}<div>{st_list or "<div class=dim>Nothing found right now.</div>"}</div></div>',
+      f"Built from {len(st_items)} headlines about bills signed into law, bills passing, governors' orders and vetoes, "
+      "state lawsuits and state court rulings. Each state named gets a dot (Alaska and Hawaii bottom-left); bigger = "
+      "more stories. Tags show which kind each story is. Tap a state for its stories.", "wide", "w-us")}
+{card("Less covered in the US", less or '<div class="dim">Nothing found right now.</div>',
+      "Top stories on Google News in the UK, India, Australia, Canada, South Africa, Nigeria, Singapore and Ireland "
+      "that do not match anything on the US front page right now. Each one shows its outlet, so you can judge it. "
+      "It means 'leading abroad, not leading here', not that anyone is hiding it.", "wide", "w-less")}
+</div>
+<footer>Headlines: Google News (US and international editions). Maps: dots are placed by the countries and states named in headlines.</footer>
+</body></html>"""
+    (OUT / "world.html").write_text(page)
+
+
 # ====================================================================== LINKS
 
 # The Links tab: shortcuts to everything used day to day. No account ids, keys or webhook URLs (public site).
@@ -674,6 +1412,30 @@ LINKS = [
         ("📅", "Economic calendar", "Forex Factory", "https://www.forexfactory.com/calendar"),
         ("🥇", "Gold chart", "MGC 5-minute", "https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5"),
         ("📊", "Main dashboard", "all agents", f"{REPO_URL}/blob/main/DASHBOARD.md"),
+    ]),
+    ("Crypto", [
+        ("🪙", "CoinGecko", "prices + categories", "https://www.coingecko.com/"),
+        ("💧", "Hyperliquid", "HYPE + perps", "https://app.hyperliquid.xyz/"),
+        ("🫧", "Crypto heatmap", "TradingView", "https://www.tradingview.com/heatmap/crypto/"),
+        ("💥", "CoinGlass", "liquidations + funding", "https://www.coinglass.com/"),
+        ("😱", "Fear and greed", "crypto mood", "https://alternative.me/crypto/fear-and-greed-index/"),
+    ]),
+    ("Markets", [
+        ("🗺️", "Stock map", "Finviz S&P heatmap", "https://finviz.com/map.ashx"),
+        ("🏛️", "Treasury yields", "daily rates", "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve"),
+        ("📉", "FRED", "economic charts", "https://fred.stlouisfed.org/"),
+        ("🎯", "Polymarket", "odds on events", "https://polymarket.com/"),
+    ]),
+    ("World + politics", [
+        ("🌍", "Reuters World", "straight news", "https://www.reuters.com/world/"),
+        ("📰", "AP News", "straight news", "https://apnews.com/"),
+        ("⚖️", "Ground News", "left vs right coverage", "https://ground.news/"),
+        ("🛰️", "Liveuamap", "live conflict map", "https://liveuamap.com/"),
+        ("🏛️", "Congress.gov", "federal bills", "https://www.congress.gov/"),
+    ]),
+    ("Personal", [
+        ("📅", "Google Calendar", "your day", "https://calendar.google.com/"),
+        ("✉️", "Gmail", "inbox", "https://mail.google.com/"),
     ]),
     ("Claude + code", [
         ("✳️", "Claude", "chat", "https://claude.ai/new"),
@@ -1124,4 +1886,8 @@ if __name__ == "__main__":
         build_trading()
     if what in ("links", "all"):
         build_links()
+    if what in ("crypto", "all"):
+        build_crypto()
+    if what in ("world", "all"):
+        build_world()
     print("ok", what)
