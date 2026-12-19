@@ -1,6 +1,6 @@
 # Agent dashboard
 
-Last updated 2026-12-18 19:44 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
+Last updated 2026-12-18 20:16 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
 
 **[📓 Open the Automated Trading Journal (Nasdaq + gold, TradersPost paper) →](AUTOMATED-TRADING-JOURNAL.md)** · **[🪙 Open the Crypto Dashboard →](CRYPTO-DASHBOARD.md)** · **[𝕏 Open the X Brief Dashboard →](X-DASHBOARD.md)**
 
@@ -115,7 +115,7 @@ Newest first. Times are New York time. Each sale shows contracts @ price, time. 
 - ❌ Tradeify practice evaluation failed: reset on 2026-11-26: only $324 above the floor, too close for any trade.
 - ❌ Tradeify practice evaluation failed: reset on 2026-12-03: only $264 above the floor, too close for any trade.
 - ❌ Tradeify practice evaluation failed: reset on 2026-12-10: only $189 above the floor, too close for any trade.
-- ✅ Tradeify practice evaluation: $1,719 above the $2,000 trailing drawdown floor.
+- ✅ Tradeify practice evaluation: $1,321 above the $2,000 trailing drawdown floor.
 
 ##### Your trade journal
 
@@ -146,7 +146,7 @@ Newest first. Times are New York time. Each sale shows contracts @ price, time. 
 - ⏳ 5 rule problem(s) in the paper trader above
 - ⏳ the Tradeify practice account never failed
 - ⏳ the Tradeify practice evaluation has not passed yet
-- ⏳ profit factor 0.82 (needs 1.3 or more), total $-2,622 over 54 trades
+- ⏳ profit factor 0.80 (needs 1.3 or more), total $-3,020 over 55 trades
 - ✅ worst trading day $-1,148 (needs $-1,250 or better)
 - ⏳ You: Tradeify confirms in writing that TradersPost automation is allowed on the Select 50K
 - ⏳ You: 2+ weeks of the live 50K alerts traded by hand with no rule broken
