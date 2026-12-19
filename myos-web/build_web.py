@@ -155,7 +155,7 @@ def phone_alerts():
         if d.get("room", 9e9) < 750:
             out.append((f"floor:{key}:{today}", f"{name}: only {P.money(d['room'], False)} above the floor", "One more losing trade could end a Select 50K. Check the Trading page.", "high", "warning"))
         for day in d.get("amber", []):
-            out.append((f"nopaper:{key}:{day}", f"{name} script traded {day[5:]}, no paper record", "Check TradersPost, then ask Claude to copy the fills.", "default", "mag"))
+            out.append((f"nopaper:{key}:{day}", f"{name} trade {day[5:]}: estimate in My OS", "From the MAMBA replay. The real paper fills come after the Mac fill check (then push in GitHub Desktop).", "default", "chart_with_upwards_trend"))
         for day in d.get("red", []):
             out.append((f"bad:{key}:{day}", f"{name} alert problem on {day[5:]}", "Script and paper trade don't match. Check TradersPost for an open position.", "urgent", "rotating_light"))
         for wday, start, t, title, impact in d.get("window_news", []):

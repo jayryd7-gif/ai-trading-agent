@@ -1674,9 +1674,9 @@ def signal_check(m, ts):
             rows.append((day, "green", f"matched ({lg['direction']}) · script log {money(float(lg['net']))} · "
                                        f"paper {money(pt['net'])}"))
         elif lg:
-            rows.append((day, "amber", f"script traded ({lg['direction']} at {lg['entry_time']}, log "
-                                       f"{money(float(lg['net']))}) but there is no paper record yet. Ask Claude to "
-                                       f"'check {m['name'].lower()}' to copy the TradersPost fills."))
+            rows.append((day, "amber", f"script traded ({lg['direction']} at {lg['entry_time']}, estimate "
+                                       f"{money(float(lg['net']))}); real paper fills not copied yet (the Mac fill "
+                                       f"check does this, or ask Claude to 'check {m['name'].lower()}')."))
         else:
             rows.append((day, "amber", "paper trade with no script log for that day"))
     lights = [r[1] for r in rows]
@@ -2103,9 +2103,10 @@ def week_html(now):
     rows = ""
     for key, m in TRADE_MARKETS.items():
         for t in trades(m):
-            if t["kind"] == "Paper" and mon.isoformat() <= t["day"] <= sun.isoformat():
+            if t["kind"] in ("Paper", "Estimate") and mon.isoformat() <= t["day"] <= sun.isoformat():
                 rows += (f'<tr><td>{t["day"][5:]}</td><td>{esc(m["name"])}</td><td>{esc(t["side"] or "")}</td>'
-                         f'<td class="{"good" if t["net"] >= 0 else "bad"}">{money(t["net"])}</td></tr>')
+                         f'<td class="{"good" if t["net"] >= 0 else "bad"}">{money(t["net"])}'
+                         f'{" (estimate)" if t["kind"] == "Estimate" else ""}</td></tr>')
     trades_tbl = (f'<table><tr><th>Day</th><th>Script</th><th>Side</th><th>Paper result</th></tr>{rows}</table>'
                   if rows else '<p class="note">No paper trades yet this week.</p>')
     bt = backtest_per_session()
@@ -2552,31 +2553,41 @@ def trades(m=None):
         details = json.loads(p.read_text())
     mamba = {(r["day"], r["market"]): r for r in read_csv("paper-trading/mamba.csv")}
 
+    records = [(r["day"], float(r["net"]), r["note"], kind) for src, kind in m["files"] for r in read_csv(src)]
+    # Until the real TradersPost fills are copied in, show the MAMBA replay's result as an estimate
+    # (only on the script's own days, from the first paper day on).
+    paper_days = [d for d, _, _, k in records if k == "Paper"]
+    have = {d for d, _, _, _ in records}
+    if paper_days:
+        for (day, mk), lg in sorted(mamba.items()):
+            if (mk == key and day >= min(paper_days) and day not in have
+                    and datetime.strptime(day, "%Y-%m-%d").weekday() in WINDOWS[key]["days"]):
+                records.append((day, float(lg["net"]), "Estimate from the MAMBA replay (Yahoo prices). The real "
+                                "TradersPost paper fills replace it after the next fill check.", "Estimate"))
+
     rows = []
-    for src, kind in m["files"]:
-        for r in read_csv(src):
-            day, net, note = r["day"], float(r["net"]), r["note"]
-            t = {"day": day, "net": net, "note": note, "kind": kind, "lessons": [], "legs": [],
-                 "side": None, "entry": None, "stop": None, "contracts": 6, "time": None}
-            d = details.get(f"{day}|{key}", {})
-            lg = mamba.get((day, key))
-            if lg:
-                t.update(side=lg["direction"], entry=float(lg["entry"]), stop=float(lg["stop"]), time=lg["entry_time"])
-            t["lessons"] = d.get("lessons", [])
-            t["chart"] = d.get("chart") or (f"paper-trading/charts/{day}-{key}.svg"
-                                            if (REPO / f"paper-trading/charts/{day}-{key}.svg").exists() else None)
-            parsed = parse_note(note)
-            if parsed:
-                t.update(side=parsed["side"], entry=parsed["price"], contracts=parsed["contracts"],
-                         time=parsed["time"], legs=parsed["legs"])
-            if t["chart"] and t["stop"] is None:
-                t["stop"] = chart_levels((REPO / t["chart"]).read_text()).get("stop")
-            if t["entry"] and t["stop"]:
-                t["risk_pts"] = abs(t["entry"] - t["stop"])
-                t["risk"] = t["risk_pts"] * point * t["contracts"]
-            else:
-                t["risk_pts"] = t["risk"] = None
-            rows.append(t)
+    for day, net, note, kind in records:
+        t = {"day": day, "net": net, "note": note, "kind": kind, "lessons": [], "legs": [],
+             "side": None, "entry": None, "stop": None, "contracts": 6, "time": None}
+        d = details.get(f"{day}|{key}", {})
+        lg = mamba.get((day, key))
+        if lg:
+            t.update(side=lg["direction"], entry=float(lg["entry"]), stop=float(lg["stop"]), time=lg["entry_time"])
+        t["lessons"] = d.get("lessons", [])
+        t["chart"] = d.get("chart") or (f"paper-trading/charts/{day}-{key}.svg"
+                                        if (REPO / f"paper-trading/charts/{day}-{key}.svg").exists() else None)
+        parsed = parse_note(note)
+        if parsed:
+            t.update(side=parsed["side"], entry=parsed["price"], contracts=parsed["contracts"],
+                     time=parsed["time"], legs=parsed["legs"])
+        if t["chart"] and t["stop"] is None:
+            t["stop"] = chart_levels((REPO / t["chart"]).read_text()).get("stop")
+        if t["entry"] and t["stop"]:
+            t["risk_pts"] = abs(t["entry"] - t["stop"])
+            t["risk"] = t["risk_pts"] * point * t["contracts"]
+        else:
+            t["risk_pts"] = t["risk"] = None
+        rows.append(t)
     return sorted(rows, key=lambda t: t["day"])
 
 
