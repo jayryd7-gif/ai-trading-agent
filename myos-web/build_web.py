@@ -102,12 +102,16 @@ function tick() {
     {timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit'}) + ' NY';
 }
 tick(); setInterval(tick, 20000);
-// Fresh pages when the app comes back to the front (GitHub rebuilds them every 30 minutes).
-let left = Date.now();
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { left = Date.now(); return; }
-  if (Date.now() - left > 5 * 60 * 1000) location.reload();
-});
+// Never stay on an old copy: whenever the app opens or comes back to the front, ask GitHub for the
+// newest build number (no cache) and reload if this copy is older. GitHub rebuilds every 30 minutes.
+const BUILD = '__V__';
+function checkNew() {
+  fetch('version.json?t=' + Date.now(), {cache: 'no-store'}).then(r => r.json()).then(d => {
+    if (d.v && d.v !== BUILD) location.replace('./?v=' + d.v);
+  }).catch(() => {});
+}
+checkNew();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNew(); });
 </script></body></html>"""
 
 # The Links tab: shortcuts to everything used day to day. No account ids, keys or webhook URLs (public site).
@@ -197,6 +201,7 @@ def main():
     v = datetime.now(ZoneInfo("America/New_York")).strftime("%Y%m%d%H%M")
     (OUT / "index.html").write_text(APP.replace("__V__", v))
     (OUT / "manifest.json").write_text(MANIFEST)
+    (OUT / "version.json").write_text('{"v": "%s"}' % v)
     (OUT / ".nojekyll").write_text("")
     print(f"My OS web: built {OUT}")
 
