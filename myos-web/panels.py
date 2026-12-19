@@ -270,7 +270,10 @@ def world_map_svg(rows):
         col = "#4ade80" if chg >= 0 else "#f87171"
         rad = 2.2 + min(abs(chg), 3) * 1.1
         x, y = px(r["lon"]), py(r["lat"])
-        marks += (f'<g><title>{esc(r["name"])} ({esc(r["city"])}) {chg:+.2f}%</title>'
+        pop = (f'<div class="ph"><i class="dot" style="background:{col}"></i>{esc(r["name"])}</div>'
+               f'<div class="pm">{esc(r["city"])} · today <b class="{"up" if chg >= 0 else "down"}">{chg:+.2f}%</b> · '
+               f'{r["q"]["price"]:,.2f}</div>')
+        marks += (f'<g class="pin" data-pop="{esc(pop)}"><circle cx="{x:.1f}" cy="{y:.1f}" r="9" fill="transparent"/>'
                   f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad * 2.6:.1f}" fill="{col}" opacity=".18" filter="url(#blur)"/>'
                   f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad:.1f}" fill="{col}" opacity=".9"/></g>')
     return (f'<svg class="map" viewBox="0 0 {W} {H}"><defs><filter id="blur"><feGaussianBlur stdDeviation="2.2"/>'
@@ -574,6 +577,7 @@ def build_brief():
 <div class="sechead" id="news"><div class="kicker">NEWS</div><h1>What happened, and why it matters</h1></div>
 <div class="cols">{''.join(ncards)}</div>
 <footer>Prices: Yahoo Finance (can be delayed). News: {"written by Claude Haiku from CNBC, BBC, MarketWatch and Cointelegraph summaries" if news else "Google News"}. Calendar: Forex Factory. Nothing here is investment advice.</footer>
+{POP_JS}
 </body></html>"""
     (OUT / "brief.html").write_text(page)
 
@@ -695,7 +699,8 @@ def dot_map(land, lon0, lon1, lat0, lat1, step, markers, W=360, dot_r=1.0, inset
     for m in sorted(markers, key=lambda m: m["size"]):
         x, y = px(m["lon"]), py(m["lat"])
         r = 2.2 + m["size"] * 6
-        marks += (f'<g><title>{esc(m["title"])}</title>'
+        marks += (f'<g class="pin" data-pop="{esc(m.get("pop") or esc(m["title"]))}">'
+                  f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{max(r, 9):.1f}" fill="transparent"/>'
                   f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r * 2.4:.1f}" fill="{m["color"]}" opacity=".2" filter="url(#mblur)"/>'
                   f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{m["color"]}" opacity=".92"/>'
                   + (f'<text x="{x + r + 2:.1f}" y="{y + 3:.1f}" font-size="7.5" fill="#fff" opacity=".85">'
@@ -736,6 +741,21 @@ def pack_bubbles(items, W=360, H=230, fill=0.56):
     return placed
 
 
+def pop_text(tip, chg):
+    name, _, rest = tip.partition(": ")
+    return (f'<div class="ph"><i class="dot {"up" if chg >= 0 else "down"}"></i>{esc(name)}</div>'
+            f'<div class="pm">{esc(rest)}</div>')
+
+
+def pop_news(name, items, now, color, note, anchor):
+    """Popup for a map dot: name, count, top 3 headlines, and a link to the full list."""
+    rows = "".join(f'<a class="pn" href="{esc(i["link"])}">{esc(i["title"])}<span>{esc(i["source"])} · {ago(i["when"], now)}</span></a>'
+                   for i in items[:3])
+    more = f'<a class="pall" href="#{anchor}" data-open="{anchor}">See all {len(items)} stories ›</a>' if len(items) > 3 else ""
+    return (f'<div class="ph"><i class="dot" style="background:{color}"></i>{esc(name)}</div>'
+            f'<div class="pm">{len(items)} {"story" if len(items) == 1 else "stories"} · {esc(note)}</div>{rows}{more}')
+
+
 def bubble_svg(items, W=360, H=230):
     """items: [(weight, label, change %, tooltip)] -> green/red bubbles, bigger = bigger weight."""
     out = ""
@@ -743,7 +763,7 @@ def bubble_svg(items, W=360, H=230):
         up = chg >= 0
         col = "74,222,128" if up else "248,113,113"
         k = min(abs(chg) / 8, 1)
-        out += (f'<g><title>{esc(tip)}</title><circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" '
+        out += (f'<g class="pin" data-pop="{esc(pop_text(tip, chg))}"><circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" '
                 f'fill="rgba({col},{.16 + k * .45:.2f})" stroke="rgb({col})" stroke-opacity=".75" stroke-width="1"/>')
         if r >= 11:
             fs = max(7, min(r * .42, 17))
@@ -764,6 +784,33 @@ def switcher(views, key):
                     for i, (_, v) in enumerate(views))
     return f'<div class="swrow">{chips}</div>{panes}'
 
+
+POP_JS = """<div id="pop" hidden></div><script>
+(() => {
+  const pop = document.getElementById('pop');
+  const hide = () => { pop.hidden = true; };
+  document.addEventListener('click', e => {
+    const all = e.target.closest('[data-open]');
+    if (all) {
+      e.preventDefault(); hide();
+      const d = document.getElementById(all.dataset.open);
+      if (d) { d.open = true; d.scrollIntoView({behavior: 'smooth', block: 'center'}); }
+      return;
+    }
+    if (e.target.closest('.px')) { hide(); return; }
+    const pin = e.target.closest('.pin');
+    if (!pin) { if (!e.target.closest('#pop')) hide(); return; }
+    pop.innerHTML = '<button class="px" aria-label="Close">×</button>' + pin.dataset.pop;
+    pop.hidden = false;
+    const w = pop.offsetWidth, h = pop.offsetHeight, vw = innerWidth, vh = innerHeight;
+    let x = Math.min(Math.max(e.clientX - w / 2, 12), vw - w - 12);
+    let y = e.clientY + 14;
+    if (y + h > vh - 90) y = Math.max(e.clientY - h - 14, 12);
+    pop.style.left = x + 'px'; pop.style.top = y + 'px';
+  });
+  addEventListener('scroll', hide, {passive: true});
+})();
+</script>"""
 
 SWITCH_JS = """<script>
 document.querySelectorAll('button.sw').forEach(b => b.onclick = () => {
@@ -798,6 +845,22 @@ EXTRA_CSS = """
 .hot .news { padding-left: 16px; }
 .tag { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: rgba(255,255,255,.1);
        color: rgba(255,255,255,.7); margin-right: 5px; }
+.pin { cursor: pointer; }
+.pin:hover circle:not([fill="transparent"]) { stroke: #fff; stroke-width: .8; }
+#pop { position: fixed; z-index: 50; width: min(300px, calc(100vw - 24px)); background: rgba(24,20,16,.96);
+       border: 1px solid rgba(249,184,98,.45); border-radius: 14px; padding: 11px 13px 9px; color: #fff;
+       box-shadow: 0 12px 34px rgba(0,0,0,.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+       font: 13px -apple-system, sans-serif; }
+#pop[hidden] { display: none; }
+#pop .px { position: absolute; top: 6px; right: 9px; background: none; border: 0; color: rgba(255,255,255,.6);
+           font-size: 18px; cursor: pointer; }
+#pop .ph { font-weight: 700; font-size: 14.5px; display: flex; align-items: center; gap: 7px; padding-right: 18px; }
+#pop .pm { color: rgba(255,255,255,.65); font-size: 12px; margin: 3px 0 6px; }
+#pop .pn { display: block; color: #fff; text-decoration: none; padding: 6px 0; border-top: 1px solid rgba(255,255,255,.08);
+           font-size: 12.5px; line-height: 1.3; }
+#pop .pn span { display: block; color: rgba(255,255,255,.5); font-size: 11px; margin-top: 2px; }
+#pop .pall { display: block; color: #f9b862; text-decoration: none; font-weight: 600; font-size: 12px; padding-top: 6px;
+             border-top: 1px solid rgba(255,255,255,.08); }
 .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: rgba(255,255,255,.55); margin-top: 6px; }
 """
 
@@ -1107,7 +1170,7 @@ def build_crypto():
       "The 16 biggest coins (no stablecoins): price, 24h change and their last 7 days.", "wide", "c-coins")}
 </div>
 <footer>Data: CoinGecko (free API), alternative.me Fear and Greed, Yahoo Finance. Prices can be a few minutes old. Nothing here is investment advice.</footer>
-{SWITCH_JS}
+{SWITCH_JS}{POP_JS}
 </body></html>"""
     (OUT / "crypto.html").write_text(page)
 
@@ -1232,10 +1295,14 @@ def news_rows(items, now, n=6, tag=None):
         f'<div class="nmeta">{esc(i["source"])} · {ago(i["when"], now)}</div></a>' for i in items[:n])
 
 
-def hotspot_list(hits, now, color_of, n=12):
+def hid(prefix, name):
+    return prefix + "-" + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def hotspot_list(hits, now, color_of, n=12, prefix="h"):
     out = ""
     for name, items in sorted(hits.items(), key=lambda kv: -len(kv[1]))[:n]:
-        out += (f'<details class="hot"><summary><i class="dot" style="background:{color_of(items)}"></i>{esc(name)}'
+        out += (f'<details class="hot" id="{hid(prefix, name)}"><summary><i class="dot" style="background:{color_of(items)}"></i>{esc(name)}'
                 f'<span class="n">{len(items)} stories</span></summary>{news_rows(items, now, 6)}</details>')
     return out or '<div class="dim">Nothing found right now.</div>'
 
@@ -1303,7 +1370,9 @@ def build_world():
         return "#f87171" if f >= max(1, len(items) * .4) else "#f9b862"
     top_n = max([len(v) for v in war_hits.values()] or [1])
     war_marks = [{"lat": COUNTRIES[n][0], "lon": COUNTRIES[n][1], "size": len(v) / top_n, "color": war_color(v),
-                  "title": f"{n}: {len(v)} stories", "label": n.split(" (")[0] if len(v) >= top_n * .3 else ""}
+                  "title": f"{n}: {len(v)} stories", "label": n.split(" (")[0] if len(v) >= top_n * .3 else "",
+                  "pop": pop_news(n, v, now, war_color(v), "fighting reported" if war_color(v) == "#f87171"
+                                  else "tension, troops or talks", hid("war", n))}
                  for n, v in war_hits.items()]
     war_map = dot_map(LAND, -180, 180, -58, 80, 3, war_marks, W=360, dot_r=1.05)
 
@@ -1313,7 +1382,8 @@ def build_world():
     pol_hits = by_country(pol, skip=("European Union",))
     top_p = max([len(v) for v in pol_hits.values()] or [1])
     pol_marks = [{"lat": COUNTRIES[n][0], "lon": COUNTRIES[n][1], "size": len(v) / top_p, "color": "#8ab4f8",
-                  "title": f"{n}: {len(v)} stories", "label": n.split(" (")[0] if len(v) >= top_p * .35 else ""}
+                  "title": f"{n}: {len(v)} stories", "label": n.split(" (")[0] if len(v) >= top_p * .35 else "",
+                  "pop": pop_news(n, v, now, "#8ab4f8", "in political news", hid("pol", n))}
                  for n, v in pol_hits.items()]
     pol_map = dot_map(LAND, -180, 180, -58, 80, 3, pol_marks, W=360, dot_r=1.05)
 
@@ -1336,16 +1406,18 @@ def build_world():
         if code in ("AK", "HI"):
             continue
         st_marks.append({"lat": la, "lon": lo, "size": len(v) / top_s, "color": "#f9b862",
-                         "title": f"{name}: {len(v)} stories", "label": code if len(v) >= top_s * .25 else ""})
+                         "title": f"{name}: {len(v)} stories", "label": code if len(v) >= top_s * .25 else "",
+                         "pop": pop_news(name, v, now, "#f9b862", ", ".join(sorted({i["kind"] for i in v})), hid("us", code))})
     for k, code in enumerate(("AK", "HI")):
         if code in st_hits:
             r = 2.2 + len(st_hits[code]) / top_s * 6
-            insets += (f'<g><title>{US_STATES[code][0]}: {len(st_hits[code])} stories</title><circle cx="{18 + k * 40}" '
+            pp = pop_news(US_STATES[code][0], st_hits[code], now, "#f9b862", "laws, governors, courts", hid("us", code))
+            insets += (f'<g class="pin" data-pop="{esc(pp)}"><circle cx="{18 + k * 40}" cy="205" r="10" fill="transparent"/><circle cx="{18 + k * 40}" '
                        f'cy="205" r="{r:.1f}" fill="#f9b862"/><text x="{26 + k * 40 + r}" y="208" font-size="7.5" fill="#fff">{code}</text></g>')
     us_map = dot_map(US_LAND, -125.5, -66.5, 24.0, 49.8, 1.1, st_marks, W=360, dot_r=1.2, insets=insets)
     st_list = ""
-    for code, v in sorted(st_hits.items(), key=lambda kv: -len(kv[1]))[:20]:
-        st_list += (f'<details class="hot"><summary><i class="dot" style="background:#f9b862"></i>{esc(US_STATES[code][0])}'
+    for code, v in sorted(st_hits.items(), key=lambda kv: -len(kv[1])):
+        st_list += (f'<details class="hot" id="{hid("us", code)}"><summary><i class="dot" style="background:#f9b862"></i>{esc(US_STATES[code][0])}'
                     f'<span class="n">{len(v)} stories</span></summary>{news_rows(v, now, 6, tag=lambda i: i["kind"])}</details>')
 
     # ---- less covered: leading abroad, not on the US front page
@@ -1374,14 +1446,14 @@ def build_world():
 <div class="updated">Updated {now:%-I:%M %p} NY</div></header>
 <nav class="chips">{chips}</nav>
 <div class="dash">
-{card("War and conflict · last 24h", f'<div class="mapwrap">{war_map}<div>{hotspot_list(war_hits, now, war_color)}</div></div>'
+{card("War and conflict · last 24h", f'<div class="mapwrap">{war_map}<div>{hotspot_list(war_hits, now, war_color, 60, "war")}</div></div>'
       '<div class="legend"><span><i class="dot down"></i>fighting reported</span><span><i class="dot" style="background:#f9b862">'
       '</i>tension, troops, talks</span><span>bigger dot = more stories</span></div>',
       f"Built from {len(war)} conflict headlines in the last 24 hours (Google News, many outlets). Each country named in "
       "them gets a dot; bigger = more stories. Red = most headlines mention attacks, strikes or deaths; amber = mostly "
       "threats, troop moves or ceasefire talks. The US is left out (it is named in most stories). This is a picture "
       "of the news, not official battlefield data. Tap a country for its headlines.", "wide", "w-war")}
-{card("Politics around the world · last 24h", f'<div class="mapwrap">{pol_map}<div>{hotspot_list(pol_hits, now, lambda _: "#8ab4f8")}</div></div>',
+{card("Politics around the world · last 24h", f'<div class="mapwrap">{pol_map}<div>{hotspot_list(pol_hits, now, lambda _: "#8ab4f8", 60, "pol")}</div></div>',
       f"Built from {len(pol)} headlines about elections, governments, leaders, sanctions and protests. Bigger dot = "
       "that country is in more of today's political news. Tap a country for its headlines.", "wide", "w-pol")}
 {card("US states · laws, governors, courts · last 3 days", f'<div class="mapwrap">{us_map}<div>{st_list or "<div class=dim>Nothing found right now.</div>"}</div></div>',
@@ -1394,6 +1466,7 @@ def build_world():
       "It means 'leading abroad, not leading here', not that anyone is hiding it.", "wide", "w-less")}
 </div>
 <footer>Headlines: Google News (US and international editions). Maps: dots are placed by the countries and states named in headlines.</footer>
+{POP_JS}
 </body></html>"""
     (OUT / "world.html").write_text(page)
 
