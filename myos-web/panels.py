@@ -439,6 +439,55 @@ def story_html(s, now):
             f'<a class="src" href="{esc(s["link"])}">{esc(s["source"])} · {ago(when, now)} · read ↗</a></article>')
 
 
+PUB_FEEDS = [  # (section, [(publisher, RSS feed)]) - free; each story shows the publisher's own summary
+    ("World", [("BBC", "https://feeds.bbci.co.uk/news/world/rss.xml")]),
+    ("Economy & the Fed", [("CNBC", "https://www.cnbc.com/id/20910258/device/rss/rss.html")]),
+    ("Stocks", [("CNBC", "https://www.cnbc.com/id/15839069/device/rss/rss.html"),
+                ("MarketWatch", "https://feeds.content.dowjones.io/public/rss/mw_topstories")]),
+    ("Business", [("CNBC", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114"),
+                  ("BBC", "https://feeds.bbci.co.uk/news/business/rss.xml")]),
+    ("Crypto", [("Cointelegraph", "https://cointelegraph.com/rss")]),
+    ("Tech & AI", [("CNBC", "https://www.cnbc.com/id/19854910/device/rss/rss.html")]),
+]
+
+
+def _clean(t):
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", t or ""))).strip()
+
+
+def publisher_news(now, per_section=5):
+    """[(section, [story])] straight from the publishers' RSS feeds: headline + their own short summary."""
+    out = []
+    for name, feeds in PUB_FEEDS:
+        items, seen = [], set()
+        for source, url in feeds:
+            try:
+                root = ET.fromstring(get(url, timeout=15))
+            except Exception:
+                continue
+            for it in list(root.iter("item"))[:12]:
+                title, desc = _clean(it.findtext("title")), _clean(it.findtext("description"))
+                if not title or len(desc) < 40 or title.lower()[:50] in seen:
+                    continue
+                seen.add(title.lower()[:50])
+                try:
+                    when = parsedate_to_datetime(it.findtext("pubDate")).astimezone(NY)
+                except Exception:
+                    when = None
+                if len(desc) > 420:
+                    desc = desc[:420].rsplit(" ", 1)[0] + "…"
+                items.append({"title": title, "desc": desc, "source": source,
+                              "link": (it.findtext("link") or "#").strip(), "when": when})
+        items.sort(key=lambda i: i["when"] or datetime(2000, 1, 1, tzinfo=NY), reverse=True)
+        out.append((name, items[:per_section]))
+    return out
+
+
+def pub_story(i, now):
+    return (f'<article class="story"><div class="shead"><h3>{esc(i["title"])}</h3></div><p>{esc(i["desc"])}</p>'
+            f'<a class="src" href="{esc(i["link"])}">{esc(i["source"])} · {ago(i["when"], now)} · read ↗</a></article>')
+
+
 def news_cards(now):
     d = written_news(now)
     if d:
@@ -448,6 +497,12 @@ def news_cards(now):
                            "grey = neutral. Tap 'read' for the full article.")
                  for sec in d["sections"]]
         return d, cards
+    pub = publisher_news(now)
+    if sum(len(v) for _, v in pub) >= 6:
+        return None, [card(name, "".join(pub_story(i, now) for i in items) or '<div class="dim">Unavailable right now.</div>',
+                           note=f"The newest {name.lower()} stories with the publisher's own summary (free RSS feeds from "
+                                "BBC, CNBC, MarketWatch and Cointelegraph). Tap 'read' for the full article.")
+                      for name, items in pub]
     cards = []
     for title, q, n in NEWS:
         try:
@@ -558,7 +613,7 @@ def build_brief():
 </div>
 <div class="sechead" id="news"><div class="kicker">NEWS</div><h1>What happened, and why it matters</h1></div>
 <div class="cols">{''.join(ncards)}</div>
-<footer>Prices: Yahoo Finance (can be delayed). News: {"written by Claude Haiku from CNBC, BBC, MarketWatch and Cointelegraph summaries" if news else "Google News"}. Calendar: Forex Factory. Nothing here is investment advice.</footer>
+<footer>Prices: Yahoo Finance (can be delayed). News: {"written by Claude Haiku from CNBC, BBC, MarketWatch and Cointelegraph summaries" if news else "the publishers' own summaries (BBC, CNBC, MarketWatch, Cointelegraph)"}. Calendar: Forex Factory. Nothing here is investment advice.</footer>
 {POP_JS}{more_js}
 </body></html>"""
     (OUT / "brief.html").write_text(page)
