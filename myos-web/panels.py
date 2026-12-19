@@ -2031,6 +2031,15 @@ LINKS = [
         ("🛰️", "Liveuamap", "live conflict map", "https://liveuamap.com/"),
         ("🏛️", "Congress.gov", "federal bills", "https://www.congress.gov/"),
     ]),
+    ("X (Twitter) searches", [  # opens in the X app on the phone; latest posts, busy ones only
+        ("𝕏", "Nasdaq", "latest posts", "https://x.com/search?q=%24NQ_F%20OR%20%24QQQ%20OR%20nasdaq%20min_faves%3A20&f=live"),
+        ("𝕏", "Gold", "latest posts", "https://x.com/search?q=%24GC_F%20OR%20%22gold%20price%22%20min_faves%3A20&f=live"),
+        ("𝕏", "HYPE", "Hyperliquid", "https://x.com/search?q=%24HYPE%20OR%20hyperliquid%20min_faves%3A20&f=live"),
+        ("𝕏", "Bitcoin", "latest posts", "https://x.com/search?q=%24BTC%20OR%20bitcoin%20min_faves%3A50&f=live"),
+        ("𝕏", "The Fed", "Powell, FOMC, rates", "https://x.com/search?q=FOMC%20OR%20Powell%20OR%20%22rate%20cut%22%20min_faves%3A50&f=live"),
+        ("𝕏", "Breaking news", "busy posts", "https://x.com/search?q=breaking%20min_faves%3A200&f=live"),
+        ("𝕏", "War news", "Ukraine, Middle East", "https://x.com/search?q=(ukraine%20OR%20gaza%20OR%20israel%20OR%20iran)%20min_faves%3A200&f=live"),
+    ]),
     ("Personal", [
         ("📅", "Google Calendar", "your day", "https://calendar.google.com/"),
         ("✉️", "Gmail", "inbox", "https://mail.google.com/"),
