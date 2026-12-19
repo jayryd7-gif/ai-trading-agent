@@ -1581,7 +1581,9 @@ def signal_check(m, ts):
     if not paper:
         return "grey", [], None
     since = min(paper)
-    log = [r for r in read_csv("paper-trading/mamba.csv") if r["market"] == key and r["day"] >= since]
+    # mamba.csv replays the MAMBA rules on every weekday (tracking), so keep only the days this script trades
+    log = [r for r in read_csv("paper-trading/mamba.csv") if r["market"] == key and r["day"] >= since
+           and datetime.strptime(r["day"], "%Y-%m-%d").weekday() in WINDOWS[key]["days"]]
     fills = read_csv(f"paper-trading/{'select50k' if key == 'nasdaq' else 'gold'}-fills.csv")
     dup = {r["day"] for r in fills if "same second" in (r.get("note") or "") and r["day"] >= since}
     logd = {r["day"]: r for r in log}
@@ -1643,7 +1645,7 @@ def safety_html(m, ts, bal, peak, floor, now):
     overall, rows, last = signal_check(m, ts)
     srows = "".join(f'<div class="sr"><i class="lt" style="background:{LIGHT[c]}"></i><span class="sd">{d[5:]}</span>'
                     f'<span>{esc(msg)}</span></div>' for d, c, msg in rows)
-    last_txt = f"Last script signal: {last['day']} {last['entry_time']} NY ({last['direction']})." if last else ""
+    last_txt = f"Last expected signal: {last['day']} {last['entry_time']} NY ({last['direction']})." if last else ""
     word = {"green": "All signals matched", "amber": "Something to check", "red": "Problem found",
             "grey": "No paper trades yet"}[overall]
     STATE.setdefault("trading", {}).setdefault(key, {}).update(
@@ -1657,7 +1659,8 @@ def safety_html(m, ts, bal, peak, floor, now):
 </div>
 <h3 class="sh"><i class="lt big" style="background:{LIGHT[overall]}"></i>Alert health · {word}</h3>
 {srows or '<div class="fine">No signals yet.</div>'}
-<p class="fine">{last_txt} Compares the script's own log (mamba.csv) with the TradersPost paper records and fills.
+<p class="fine">{last_txt} Compares the MAMBA replay log (mamba.csv, rebuilt from Yahoo prices) with the TradersPost
+paper records and fills, on the script's trading days only ({esc(WINDOWS[key]["label"])}).
 Green = the paper account took the same trade. Amber = the script traded but the paper fills aren't recorded yet
 (the log and paper results can differ a little; the paper fills are the real ones). Red = something went wrong, like
 the Dec 16 duplicate exit alerts.</p></section>"""
