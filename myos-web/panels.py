@@ -22,6 +22,7 @@ import csv
 import os
 import html
 import json
+import math
 import re
 import ssl
 import sys
@@ -94,14 +95,43 @@ def money(x, sign=True):
 
 # ====================================================================== BRIEF
 
+_QUOTES = {}
+
+
 def quote(symbol):
-    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?range=1mo&interval=1d"
+    """Last month of daily closes for one Yahoo symbol (cached for this build)."""
+    if symbol in _QUOTES:
+        return _QUOTES[symbol]
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?range=2mo&interval=1d"
     res = json.loads(get(url))["chart"]["result"][0]
     meta = res["meta"]
-    closes = [c for c in res["indicators"]["quote"][0]["close"] if c is not None]
+    pairs = [(t, c) for t, c in zip(res.get("timestamp") or [], res["indicators"]["quote"][0]["close"]) if c is not None]
+    closes = [c for _, c in pairs]
     price = meta.get("regularMarketPrice") or closes[-1]
     prev = closes[-2] if len(closes) > 1 else meta.get("chartPreviousClose") or price
-    return {"price": price, "change": (price - prev) / prev * 100 if prev else 0, "closes": closes}
+    q = {"price": price, "change": (price - prev) / prev * 100 if prev else 0, "closes": closes}
+    _QUOTES[symbol] = q
+    return q
+
+
+def prefetch(symbols):
+    """Fetch many quotes at once (Yahoo answers in parallel); failures are left out."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(s):
+        try:
+            quote(s)
+        except Exception:
+            pass
+    with ThreadPoolExecutor(max_workers=12) as ex:
+        list(ex.map(one, [s for s in symbols if s not in _QUOTES]))
+
+
+def q_or_none(sym):
+    try:
+        return quote(sym)
+    except Exception:
+        return None
 
 
 def sparkline(values, up, w=110, h=32):
@@ -109,11 +139,15 @@ def sparkline(values, up, w=110, h=32):
         return ""
     lo, hi = min(values), max(values)
     span = (hi - lo) or 1
-    pts = " ".join(f"{i * w / (len(values) - 1):.1f},{h - 3 - (v - lo) / span * (h - 6):.1f}"
-                   for i, v in enumerate(values))
+    pts = [(i * w / (len(values) - 1), h - 3 - (v - lo) / span * (h - 6)) for i, v in enumerate(values)]
+    line = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
     color = "#4ade80" if up else "#f87171"
+    gid = f"g{abs(hash((tuple(values[:3]), up))) % 10**8}"
     return (f'<svg class="spark" viewBox="0 0 {w} {h}" preserveAspectRatio="none">'
-            f'<polyline points="{pts}" fill="none" stroke="{color}" stroke-width="1.8" '
+            f'<defs><linearGradient id="{gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="{color}" '
+            f'stop-opacity=".35"/><stop offset="1" stop-color="{color}" stop-opacity="0"/></linearGradient></defs>'
+            f'<polygon points="0,{h} {line} {w},{h}" fill="url(#{gid})"/>'
+            f'<polyline points="{line}" fill="none" stroke="{color}" stroke-width="1.8" '
             f'stroke-linejoin="round" stroke-linecap="round"/></svg>')
 
 
@@ -127,22 +161,214 @@ def fmt_price(sym, p):
     return f"{p:,.4f}"
 
 
+def badge(chg):
+    up = chg >= 0
+    return f'<span class="badge {"up" if up else "down"}">{"▲" if up else "▼"} {abs(chg):.2f}%</span>'
+
+
 def tiles(symbols):
     out = []
     for sym, name in symbols:
-        try:
-            q = quote(sym)
-        except Exception:
+        q = q_or_none(sym)
+        if not q:
             out.append(f'<div class="tile"><div class="tname">{esc(name)}</div><div class="tprice dim">n/a</div></div>')
             continue
-        up = q["change"] >= 0
         out.append(
-            f'<div class="tile"><div class="tname">{esc(name)}</div>'
-            f'<div class="trow"><div class="tprice">{fmt_price(sym, q["price"])}</div>'
-            f'<div class="chg {"up" if up else "down"}">{"▲" if up else "▼"} {abs(q["change"]):.2f}%</div></div>'
-            f'{sparkline(q["closes"][-22:], up)}</div>')
+            f'<div class="tile"><div class="trow"><div class="tname">{esc(name)}</div>{badge(q["change"])}</div>'
+            f'<div class="tprice">{fmt_price(sym, q["price"])}</div>'
+            f'{sparkline(q["closes"][-22:], q["change"] >= 0)}</div>')
     return "".join(out)
 
+
+def info(text):
+    """The (i) note on a card: tap to read what the chart shows and how to read it."""
+    return f'<details class="info"><summary>i</summary><div>{esc(text)}</div></details>'
+
+
+def card(title, body, note="", cls="", cid=""):
+    return (f'<section class="card {cls}"{f" id={cid!r}" if cid else ""}><div class="chead"><h2>{esc(title)}</h2>'
+            f'{info(note) if note else ""}</div>{body}</section>')
+
+
+# ---- world map with a glowing dot on each stock market
+WORLD = [  # (Yahoo symbol, name, city, lat, lon)
+    ("^GSPC", "S&P 500", "New York", 40.7, -74.0), ("^GSPTSE", "TSX", "Toronto", 43.7, -79.4),
+    ("^MXX", "IPC", "Mexico City", 19.4, -99.1), ("^BVSP", "Bovespa", "São Paulo", -23.5, -46.6),
+    ("^FTSE", "FTSE 100", "London", 51.5, -0.1), ("^FCHI", "CAC 40", "Paris", 48.9, 2.35),
+    ("^GDAXI", "DAX", "Frankfurt", 50.1, 8.7), ("^BSESN", "Sensex", "Mumbai", 19.1, 72.9),
+    ("000001.SS", "Shanghai", "Shanghai", 31.2, 121.5), ("^HSI", "Hang Seng", "Hong Kong", 22.3, 114.2),
+    ("^KS11", "KOSPI", "Seoul", 37.6, 127.0), ("^N225", "Nikkei 225", "Tokyo", 35.7, 139.7),
+    ("^AXJO", "ASX 200", "Sydney", -33.9, 151.2),
+]
+
+LAND = [  # rough coastlines (lon, lat) for the dot map: good enough to read the continents
+    [(-168, 66), (-162, 70), (-140, 70), (-125, 72), (-95, 72), (-80, 73), (-62, 66), (-55, 52), (-66, 45),
+     (-70, 42), (-76, 35), (-81, 30), (-80, 25), (-83, 29), (-90, 30), (-97, 26), (-97, 21), (-92, 18), (-88, 15),
+     (-83, 9), (-78, 8), (-80, 8), (-86, 12), (-92, 15), (-105, 20), (-110, 24), (-112, 31), (-117, 33),
+     (-121, 36), (-124, 40), (-124, 48), (-130, 55), (-140, 60), (-152, 58), (-160, 58), (-165, 62)],
+    [(-55, 60), (-45, 60), (-20, 70), (-20, 80), (-40, 83), (-60, 82), (-70, 76), (-55, 68)],
+    [(-24, 64), (-14, 64), (-14, 66), (-22, 66.5)],
+    [(-80, 8), (-72, 12), (-62, 10), (-50, 2), (-35, -5), (-35, -10), (-40, -22), (-48, -27), (-58, -38),
+     (-65, -42), (-68, -50), (-72, -54), (-75, -48), (-73, -38), (-71, -28), (-70, -18), (-76, -14), (-81, -5),
+     (-80, 0), (-78, 7)],
+    [(-10, 36), (-9, 43), (-2, 44), (-5, 48), (2, 51), (5, 53), (8, 54), (10, 57), (5, 58), (5, 62), (15, 69),
+     (25, 71), (30, 70), (40, 68), (45, 68), (60, 68), (60, 45), (50, 45), (40, 41), (28, 41), (26, 39), (23, 36),
+     (20, 40), (15, 38), (12, 44), (8, 44), (3, 43), (-1, 37)],
+    [(-6, 50), (2, 51), (0, 53), (-2, 56), (-3, 58.5), (-6, 58), (-5, 54), (-5, 52)],
+    [(-10, 52), (-6, 52), (-6, 55), (-8, 55.3), (-10, 54)],
+    [(-17, 21), (-10, 30), (-6, 36), (10, 37), (11, 33), (20, 31), (32, 31), (35, 28), (43, 12), (51, 12),
+     (51, 10), (40, -3), (40, -15), (35, -24), (32, -29), (27, -34), (20, -35), (18, -30), (12, -17), (13, -6),
+     (9, -1), (9, 4), (5, 6), (-4, 5), (-8, 4), (-13, 8), (-17, 14)],
+    [(44, -25), (47, -25), (50, -15), (49, -12), (44, -17)],
+    [(26, 41), (36, 36), (35, 32), (34, 28), (43, 13), (52, 16), (57, 22), (60, 25), (67, 25), (72, 21), (77, 8),
+     (80, 13), (80, 16), (87, 21), (92, 22), (94, 16), (98, 8), (100, 3), (104, 1), (103, 10), (106, 10),
+     (109, 12), (108, 21), (117, 23), (122, 30), (121, 40), (126, 38), (129, 35), (130, 43), (135, 44),
+     (141, 52), (140, 58), (150, 59), (156, 57), (163, 62), (180, 66), (180, 70), (140, 73), (110, 77),
+     (100, 78), (80, 73), (68, 70), (60, 69), (60, 45), (50, 45), (40, 41)],
+    [(130, 31), (135, 33), (141, 35), (142, 40), (141, 45), (144, 44), (140, 41), (136, 36), (131, 34)],
+    [(95, 5), (98, 4), (106, -6), (104, -6), (96, 2)],
+    [(109, 1), (110, -3), (116, -4), (119, 1), (117, 7), (113, 4)],
+    [(106, -6), (114, -8), (106, -7.5)],
+    [(131, -1), (141, -3), (150, -10), (141, -9), (134, -4)],
+    [(120, 18), (122, 18), (126, 7), (122, 7), (120, 14)],
+    [(114, -22), (114, -34), (118, -35), (124, -33), (131, -31), (138, -35), (141, -38), (147, -39),
+     (150, -37), (153, -30), (153, -25), (146, -19), (142, -11), (136, -12), (131, -11), (126, -14), (122, -18)],
+    [(172, -34), (178, -38), (174, -41), (167, -46), (171, -44)],
+]
+
+
+def _inside(x, y, poly):
+    hit = False
+    j = len(poly) - 1
+    for i in range(len(poly)):
+        xi, yi = poly[i]
+        xj, yj = poly[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            hit = not hit
+        j = i
+    return hit
+
+
+def world_map_svg(rows):
+    """Dotted world map; each market is a glowing dot, green up / red down, bigger = bigger move."""
+    W, H, top, bottom = 360, 150, 80, -58
+    px = lambda lon: (lon + 180) / 360 * W
+    py = lambda lat: (top - lat) / (top - bottom) * H
+    dots = []
+    for lat in range(top - 2, bottom, -3):
+        for lon in range(-179, 180, 3):
+            if any(_inside(lon, lat, p) for p in LAND):
+                dots.append(f'<circle cx="{px(lon):.1f}" cy="{py(lat):.1f}" r="1.05"/>')
+    marks = ""
+    for r in rows:
+        if r["q"] is None:
+            continue
+        chg = r["q"]["change"]
+        col = "#4ade80" if chg >= 0 else "#f87171"
+        rad = 2.2 + min(abs(chg), 3) * 1.1
+        x, y = px(r["lon"]), py(r["lat"])
+        marks += (f'<g><title>{esc(r["name"])} ({esc(r["city"])}) {chg:+.2f}%</title>'
+                  f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad * 2.6:.1f}" fill="{col}" opacity=".18" filter="url(#blur)"/>'
+                  f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad:.1f}" fill="{col}" opacity=".9"/></g>')
+    return (f'<svg class="map" viewBox="0 0 {W} {H}"><defs><filter id="blur"><feGaussianBlur stdDeviation="2.2"/>'
+            f'</filter></defs><g fill="rgba(255,255,255,.3)">{"".join(dots)}</g>{marks}</svg>')
+
+
+def bar_list(rows):
+    """The list beside the map: each market with a bar as long as its move."""
+    top = max([abs(r["q"]["change"]) for r in rows if r["q"]] or [1]) or 1
+    out = ""
+    for r in sorted([r for r in rows if r["q"]], key=lambda r: -r["q"]["change"]):
+        chg = r["q"]["change"]
+        out += (f'<div class="bl"><span class="bln">{esc(r["name"])}<i>{esc(r["city"])}</i></span>'
+                f'<span class="blbar"><b class="{"up" if chg >= 0 else "down"}" style="width:{abs(chg) / top * 100:.0f}%">'
+                f'</b></span><span class="blv {"up" if chg >= 0 else "down"}">{chg:+.2f}%</span></div>')
+    return out
+
+
+# ---- sectors, market mood donut, heat grid, 20-day bars
+SECTORS = [("XLK", "Tech"), ("XLC", "Communication"), ("XLY", "Consumer (wants)"), ("XLP", "Consumer (needs)"),
+           ("XLF", "Banks & finance"), ("XLV", "Health"), ("XLI", "Industrials"), ("XLE", "Energy"),
+           ("XLB", "Materials"), ("XLU", "Utilities"), ("XLRE", "Real estate")]
+HEAT = [("^GSPC", "S&P 500"), ("^IXIC", "Nasdaq"), ("^DJI", "Dow"), ("^RUT", "Russell"), ("GC=F", "Gold"),
+        ("CL=F", "Oil"), ("BTC-USD", "Bitcoin"), ("^TNX", "10-yr yield")]
+
+
+def sector_svg(rows, w=360):
+    rows = sorted([r for r in rows if r[2] is not None], key=lambda r: -r[2])
+    if not rows:
+        return '<div class="dim">Sector data unavailable right now.</div>'
+    rh, lw = 22, 118
+    h = rh * len(rows) + 8
+    top = max(abs(r[2]) for r in rows) or 1
+    mid = lw + (w - lw - 44) / 2
+    half = (w - lw - 44) / 2
+    out = f'<line x1="{mid}" x2="{mid}" y1="0" y2="{h}" stroke="rgba(255,255,255,.2)"/>'
+    for i, (_, name, chg) in enumerate(rows):
+        y = 4 + i * rh
+        bw = abs(chg) / top * half
+        col = "#4ade80" if chg >= 0 else "#f87171"
+        x = mid if chg >= 0 else mid - bw
+        out += (f'<text x="0" y="{y + 14}" font-size="11" fill="rgba(255,255,255,.75)">{esc(name)}</text>'
+                f'<rect x="{x:.1f}" y="{y + 4}" width="{max(bw, 1.5):.1f}" height="13" rx="4" fill="{col}" opacity=".85"/>'
+                f'<text x="{w}" y="{y + 14}" font-size="11" text-anchor="end" fill="{col}" '
+                f'font-weight="600">{chg:+.2f}%</text>')
+    return f'<svg class="chart" viewBox="0 0 {w} {h}">{out}</svg>'
+
+
+def donut_svg(up, down):
+    total = up + down or 1
+    share = up / total
+    r, c = 42, 2 * math.pi * 42
+    mood = ("Mostly up" if share >= .65 else "Mostly down" if share <= .35 else "Mixed")
+    return (f'<div class="donut"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="{r}" fill="none" '
+            f'stroke="#f87171" stroke-width="13" opacity=".85"/><circle cx="55" cy="55" r="{r}" fill="none" '
+            f'stroke="#4ade80" stroke-width="13" stroke-dasharray="{share * c:.1f} {c:.1f}" '
+            f'transform="rotate(-90 55 55)" stroke-linecap="butt"/>'
+            f'<text x="55" y="55" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">{share * 100:.0f}%</text>'
+            f'<text x="55" y="71" text-anchor="middle" font-size="9.5" fill="rgba(255,255,255,.6)">went up</text></svg>'
+            f'<div class="dleg"><div class="dmood">{mood}</div><div><i class="dot up"></i>{up} up</div>'
+            f'<div><i class="dot down"></i>{down} down</div></div></div>')
+
+
+def heat_grid(rows):
+    """Last 5 daily moves of each asset as coloured cells (darker = bigger move)."""
+    head = '<tr><th></th>' + "".join(f"<th>{c}</th>" for c in ("−4", "−3", "−2", "−1", "Last")) + "</tr>"
+    body = ""
+    for sym, name in rows:
+        q = q_or_none(sym)
+        if not q or len(q["closes"]) < 6:
+            continue
+        cl = q["closes"][-6:]
+        cells = ""
+        for a, b in zip(cl, cl[1:]):
+            chg = (b - a) / a * 100
+            k = min(abs(chg) / 2.5, 1)
+            col = f"rgba(74,222,128,{.12 + k * .7:.2f})" if chg >= 0 else f"rgba(248,113,113,{.12 + k * .7:.2f})"
+            cells += f'<td style="background:{col}">{chg:+.1f}</td>'
+        body += f"<tr><th>{esc(name)}</th>{cells}</tr>"
+    return f'<table class="heat">{head}{body}</table>' if body else '<div class="dim">Unavailable right now.</div>'
+
+
+def bars_svg(sym, n=20, w=360, h=120):
+    q = q_or_none(sym)
+    if not q or len(q["closes"]) < n + 1:
+        return '<div class="dim">Unavailable right now.</div>', 0
+    cl = q["closes"][-(n + 1):]
+    ch = [(b - a) / a * 100 for a, b in zip(cl, cl[1:])]
+    top = max(abs(c) for c in ch) or 1
+    mid = h / 2
+    bw = w / n
+    out = f'<line x1="0" x2="{w}" y1="{mid}" y2="{mid}" stroke="rgba(255,255,255,.2)"/>'
+    for i, c in enumerate(ch):
+        bh = abs(c) / top * (mid - 6)
+        col = "#4ade80" if c >= 0 else "#f87171"
+        out += (f'<rect x="{i * bw + bw * .18:.1f}" y="{(mid - bh) if c >= 0 else mid:.1f}" width="{bw * .64:.1f}" '
+                f'height="{max(bh, 1):.1f}" rx="2.5" fill="{col}" opacity=".9"><title>{c:+.2f}%</title></rect>')
+    return f'<svg class="chart" viewBox="0 0 {w} {h}">{out}</svg>', (cl[-1] - cl[0]) / cl[0] * 100
+
+
+# ---- news: written stories from agents/myos_news.py (Claude Haiku on GitHub), headlines as a fallback
 
 def headlines(query, count):
     region = {"hl": "en-US", "gl": "US", "ceid": "US:en"}
@@ -176,7 +402,58 @@ def ago(when, now):
     if not when:
         return ""
     mins = int((now - when).total_seconds() // 60)
-    return f"{mins}m ago" if mins < 60 else f"{mins // 60}h ago"
+    return f"{mins}m ago" if mins < 60 else f"{mins // 60}h ago" if mins < 2880 else f"{mins // 1440}d ago"
+
+
+def written_news(now):
+    """reports/myos/news.json if it is less than 30 hours old, else None."""
+    p = REPO / "reports" / "myos" / "news.json"
+    try:
+        d = json.loads(p.read_text())
+        written = datetime.fromisoformat(d["written_utc"]).astimezone(NY)
+    except Exception:
+        return None
+    if (now - written).total_seconds() > 30 * 3600 or not d.get("sections"):
+        return None
+    d["written"] = written
+    return d
+
+
+def story_html(s, now):
+    try:
+        when = datetime.fromisoformat(s["when"]).astimezone(NY) if s.get("when") else None
+    except Exception:
+        when = None
+    mood = s.get("mood", "neutral")
+    return (f'<article class="story"><div class="shead"><i class="mood {esc(mood)}"></i>'
+            f'<h3>{esc(s["headline"])}</h3></div>'
+            f'<p>{esc(s["what"])}</p>'
+            f'<p class="why"><b>Why it matters:</b> {esc(s["why"])}</p>'
+            f'<p class="next"><b>What\'s next:</b> {esc(s["next"])}</p>'
+            f'<a class="src" href="{esc(s["link"])}">{esc(s["source"])} · {ago(when, now)} · read ↗</a></article>')
+
+
+def news_cards(now):
+    d = written_news(now)
+    if d:
+        cards = [card(sec["name"], "".join(story_html(s, now) for s in sec["stories"]),
+                      note="Written by Claude Haiku from the publishers' own summaries (CNBC, BBC, MarketWatch, "
+                           "Cointelegraph), 3 times a day. The dot: green = good news for markets, red = bad, "
+                           "grey = neutral. Tap 'read' for the full article.")
+                 for sec in d["sections"]]
+        return d, cards
+    cards = []
+    for title, q, n in NEWS:
+        try:
+            items = headlines(q, n)
+        except Exception:
+            items = []
+        rows = "".join(
+            f'<a class="news" href="{esc(i["link"])}"><div class="ntitle">{esc(i["title"])}</div>'
+            f'<div class="nmeta">{esc(i["source"])} · {ago(i["when"], now)}</div></a>' for i in items
+        ) or '<div class="dim">Headlines unavailable right now.</div>'
+        cards.append(card(title, rows))
+    return None, cards
 
 
 def calendar(now):
@@ -198,7 +475,7 @@ def calendar(now):
             continue
         t = (ev.findtext("time") or "").strip()
         when = t
-        try:  # feed times are US Eastern already in this feed's US edition; show as given
+        try:
             when = datetime.strptime(t, "%I:%M%p").strftime("%-I:%M %p")
         except Exception:
             pass
@@ -210,17 +487,27 @@ def calendar(now):
 
 def build_brief():
     now = datetime.now(NY)
-    sections = []
-    for title, q, n in NEWS:
-        try:
-            items = headlines(q, n)
-        except Exception:
-            items = []
-        rows = "".join(
-            f'<a class="news" href="{esc(i["link"])}"><div class="ntitle">{esc(i["title"])}</div>'
-            f'<div class="nmeta">{esc(i["source"])} · {ago(i["when"], now)}</div></a>' for i in items
-        ) or '<div class="dim">Headlines unavailable right now.</div>'
-        sections.append(f'<section class="card"><h2>{esc(title)}</h2>{rows}</section>')
+    prefetch([s for s, _ in MARKETS + CRYPTO + SECTORS] + [w[0] for w in WORLD])
+    world = [{"sym": s, "name": n, "city": c, "lat": la, "lon": lo, "q": q_or_none(s)} for s, n, c, la, lo in WORLD]
+    sectors = [(s, n, (q_or_none(s) or {}).get("change")) for s, n in SECTORS]
+    moves = [q["change"] for q in (q_or_none(s) for s, _ in MARKETS + CRYPTO + SECTORS) if q] + \
+            [r["q"]["change"] for r in world if r["q"]]
+    up, down = sum(1 for m in moves if m >= 0), sum(1 for m in moves if m < 0)
+    nas_bars, nas_20 = bars_svg("^IXIC")
+    vix = q_or_none("^VIX")
+    vix_word = ""
+    if vix:
+        v = vix["price"]
+        vix_word = ("calm" if v < 15 else "normal" if v < 20 else "nervous" if v < 30 else "fearful")
+
+    news, ncards = news_cards(now)
+    overview = ""
+    if news and news.get("overview"):
+        overview = card("Today in one paragraph",
+                        f'<p class="lead">{esc(news["overview"])}</p><div class="fine">Written '
+                        f'{news["written"]:%-I:%M %p} NY by Claude Haiku from today\'s news feeds.</div>',
+                        note="A short summary of the day across every news section below, written only from the "
+                             "publishers' own summaries. Not investment advice.", cls="wide hero", cid="overview")
 
     cal = calendar(now)
     cal_rows = "".join(
@@ -230,14 +517,49 @@ def build_brief():
         f'{" · p " + esc(e["previous"]) if e["previous"] else ""}</span></div>' for e in cal
     ) or '<div class="dim">No big US events today or tomorrow.</div>'
 
+    chips = "".join(f'<a href="#{a}" target="_self">{t}</a>' for a, t in
+                    (("markets", "Markets"), ("world", "World"), ("sectors", "Sectors"), ("news", "News"),
+                     ("calendar", "Calendar")))
     page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}</style></head><body>
 <header><div><div class="kicker">DAILY BRIEF</div><h1>{now:%A, %B %-d}</h1></div>
 <div class="updated">Updated {now:%-I:%M %p} NY</div></header>
-<section class="card"><h2>Markets</h2><div class="grid">{tiles(MARKETS)}</div></section>
-<section class="card"><h2>Crypto</h2><div class="grid">{tiles(CRYPTO)}</div></section>
-<section class="card"><h2>Calendar</h2>{cal_rows}</section>
-<div class="cols">{''.join(sections)}</div>
-<footer>Prices: Yahoo Finance (can be delayed). Headlines: Google News. Calendar: Forex Factory.</footer>
+<nav class="chips">{chips}</nav>
+<div class="dash">
+{overview}
+{card("Markets", f'<div class="grid">{tiles(MARKETS)}</div>',
+      "Each tile: today's price, the % change from yesterday's close (green up, red down) and a line of the last "
+      "month. VIX is the 'fear gauge': under 15 calm, 15-20 normal, 20-30 nervous, over 30 fearful"
+      + (f" (now {vix['price']:.1f}, {vix_word})." if vix else "."), "wide", "markets")}
+{card("Market mood", donut_svg(up, down),
+      f"Of the {up + down} markets, sectors and coins on this page, how many are up today. Over 65% up is a broad "
+      "rally; under 35% is a broad sell-off; in between, money is moving between areas rather than in or out.")}
+{card("Nasdaq: last 20 days", nas_bars + f'<div class="fine">20 days: <b class="{"up" if nas_20 >= 0 else "down"}">'
+      f'{nas_20:+.2f}%</b> · each bar is one day</div>',
+      "Each bar is one trading day's % move of the Nasdaq Composite, oldest on the left. Tall bars = big days. "
+      "A run of red bars means the trend has turned down; mixed small bars mean a quiet market.")}
+{card("World markets", f'<div class="mapwrap">{world_map_svg(world)}<div class="blist">{bar_list(world)}</div></div>',
+      "Each glowing dot is a country's main stock index, at its city. Green = up today, red = down, a bigger dot = a "
+      "bigger move. Asia closes first, then Europe, then the US, so overnight moves in Asia and Europe often set the "
+      "mood for the US open.", "wide", "world")}
+{card("Sectors (S&P 500)", sector_svg(sectors),
+      "The 11 parts of the S&P 500, best to worst today (SPDR sector funds). When tech leads, the Nasdaq usually "
+      "does well. When 'needs', utilities and health lead while tech lags, investors are playing safe.",
+      cid="sectors")}
+{card("Last 5 days", heat_grid(HEAT),
+      "Daily % moves for the last 5 sessions, oldest (−4) to newest (Last). Greener = bigger gain, redder = bigger "
+      "loss. A row of one colour is a strong trend; a mix is choppy. The 10-yr yield row is rates: up = borrowing "
+      "costs rising, which tends to weigh on tech.")}
+{card("Crypto", f'<div class="grid">{tiles(CRYPTO)}</div>',
+      "Coins trade 24/7, so 'today' is the last 24 hours. Bitcoin usually leads; the others tend to move more in "
+      "both directions.", "wide")}
+{card("Calendar", cal_rows,
+      "US economic news today and tomorrow (New York time). Red dot = high impact, orange = medium. f = forecast, "
+      "p = previous. High-impact releases (CPI, jobs, Fed) can move the Nasdaq and gold sharply in seconds.",
+      "wide", "calendar")}
+</div>
+<div class="sechead" id="news"><div class="kicker">NEWS</div><h1>What happened, and why it matters</h1></div>
+<div class="cols">{''.join(ncards)}</div>
+<footer>Prices: Yahoo Finance (can be delayed). News: {"written by Claude Haiku from CNBC, BBC, MarketWatch and Cointelegraph summaries" if news else "Google News"}. Calendar: Forex Factory. Nothing here is investment advice.</footer>
 </body></html>"""
     (OUT / "brief.html").write_text(page)
 
@@ -245,29 +567,82 @@ def build_brief():
 BRIEF_CSS = """
 :root { color-scheme: dark; }
 * { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
 body { margin: 0; padding: 14px 14px 20px; background: transparent; color: #f3efe7;
-       font: 13px/1.4 -apple-system, BlinkMacSystemFont, sans-serif; }
-header { display: flex; justify-content: space-between; align-items: flex-end; margin: 2px 4px 12px; }
+       font: 13px/1.45 -apple-system, BlinkMacSystemFont, sans-serif; }
+header { display: flex; justify-content: space-between; align-items: flex-end; margin: 2px 4px 10px; }
 .kicker { font-size: 10px; font-weight: 800; letter-spacing: .16em; color: #f9b862; }
 h1 { margin: 2px 0 0; font: 400 24px/1.1 Georgia, serif; }
 .updated { font-size: 11px; color: rgba(255,255,255,.5); }
-.card { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.10); border-radius: 14px;
-        padding: 12px 14px; margin-bottom: 12px; }
-h2 { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
-     color: rgba(255,255,255,.55); }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
-.tile { background: rgba(0,0,0,.22); border-radius: 10px; padding: 8px 10px 4px; }
-.tname { font-size: 11px; color: rgba(255,255,255,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.trow { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
-.tprice { font: 600 15px -apple-system; font-variant-numeric: tabular-nums; }
-.chg { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chips { position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; overflow-x: auto; padding: 6px 2px 10px;
+         margin: 0 -2px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chips a { flex: none; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #fff;
+           text-decoration: none; background: rgba(30,24,18,.55); border: 1px solid rgba(255,255,255,.16);
+           -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.dash { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.dash .wide { grid-column: 1 / -1; }
+.card { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.11); border-radius: 16px;
+        padding: 12px 14px; position: relative; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); scroll-margin-top: 52px; }
+.cols .card { margin-bottom: 12px; }
+.hero { background: linear-gradient(135deg, rgba(249,184,98,.16), rgba(255,255,255,.05)); border-color: rgba(249,184,98,.3); }
+.chead { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+h2 { margin: 0 0 9px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+     color: rgba(255,255,255,.6); }
+.info { position: relative; }
+.info summary { list-style: none; cursor: pointer; width: 18px; height: 18px; border-radius: 50%;
+                border: 1px solid rgba(255,255,255,.35); color: rgba(255,255,255,.7); font: italic 700 11px/16px Georgia, serif;
+                text-align: center; }
+.info summary::-webkit-details-marker { display: none; }
+.info[open] summary { background: #f9b862; color: #1b130b; border-color: #f9b862; }
+.info div { position: absolute; right: 0; top: 24px; z-index: 6; width: min(290px, 80vw); padding: 10px 12px;
+            border-radius: 12px; background: rgba(28,22,16,.96); border: 1px solid rgba(249,184,98,.35);
+            font-size: 12px; line-height: 1.45; color: #f3efe7; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.tile { background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.06); border-radius: 12px; padding: 8px 10px 4px; }
+.tname { font-size: 11px; color: rgba(255,255,255,.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trow { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.tprice { font: 650 16px -apple-system, sans-serif; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; white-space: nowrap;
+         font-variant-numeric: tabular-nums; }
+.badge.up { background: rgba(74,222,128,.15); } .badge.down { background: rgba(248,113,113,.15); }
 .up { color: #4ade80; } .down { color: #f87171; } .dim { color: rgba(255,255,255,.45); }
 .spark { width: 100%; height: 30px; display: block; margin-top: 2px; }
-.cols { columns: 2 300px; column-gap: 12px; }
+.chart { width: 100%; height: auto; display: block; }
+.fine { font-size: 11px; color: rgba(255,255,255,.5); margin-top: 6px; }
+.lead { margin: 0; font: 15px/1.55 Georgia, serif; color: #fff; }
+.mapwrap { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(200px, 1fr); gap: 14px; align-items: center; }
+.map { width: 100%; height: auto; display: block; }
+.bl { display: grid; grid-template-columns: 96px 1fr 52px; gap: 8px; align-items: center; padding: 3px 0; font-size: 12px; }
+.bln i { display: block; font-style: normal; font-size: 10px; color: rgba(255,255,255,.45); }
+.blbar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; }
+.blbar b { display: block; height: 100%; border-radius: 3px; }
+.blbar b.up { background: #4ade80; } .blbar b.down { background: #f87171; }
+.blv { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.donut { display: flex; align-items: center; gap: 16px; }
+.donut svg { width: 120px; height: 120px; flex: none; }
+.dleg { font-size: 12.5px; line-height: 1.9; }
+.dmood { font: 18px Georgia, serif; color: #fff; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.dot.up { background: #4ade80; } .dot.down { background: #f87171; }
+.heat { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.heat th { font-weight: 600; color: rgba(255,255,255,.55); text-align: left; font-size: 10.5px; white-space: nowrap; }
+.heat td { text-align: center; padding: 5px 2px; border-radius: 6px; color: #fff; }
+.sechead { margin: 6px 4px 10px; scroll-margin-top: 52px; }
+.cols { columns: 2 320px; column-gap: 12px; }
 .cols .card { break-inside: avoid; }
+.story { padding: 10px 0; border-top: 1px solid rgba(255,255,255,.08); }
+.story:first-of-type { border-top: 0; padding-top: 0; }
+.shead { display: flex; gap: 8px; align-items: baseline; }
+.story h3 { margin: 0 0 4px; font: 600 14px/1.35 -apple-system, sans-serif; color: #fff; }
+.story p { margin: 0 0 5px; font-size: 12.8px; color: rgba(255,255,255,.82); }
+.story p b { color: #f9b862; font-weight: 600; }
+.mood { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #9a958c; transform: translateY(-1px); }
+.mood.up { background: #4ade80; box-shadow: 0 0 8px #4ade80; } .mood.down { background: #f87171; box-shadow: 0 0 8px #f87171; }
+.src { font-size: 11px; color: rgba(255,255,255,.45); text-decoration: none; }
+.src:hover { color: #f9b862; }
 .news { display: block; text-decoration: none; color: inherit; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.07); }
 .news:first-of-type { border-top: 0; padding-top: 0; }
-.news:hover .ntitle { color: #f9b862; }
 .ntitle { font-size: 13px; line-height: 1.35; }
 .nmeta { font-size: 11px; color: rgba(255,255,255,.45); margin-top: 2px; }
 .ev { display: grid; grid-template-columns: 118px 1fr auto; gap: 8px; padding: 5px 0;
@@ -278,6 +653,10 @@ h2 { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .12em; 
 .imp { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; }
 .imp.high { background: #f87171; } .imp.medium { background: #f9b862; }
 footer { font-size: 10.5px; color: rgba(255,255,255,.35); margin: 4px 4px 0; }
+@media (max-width: 640px) {
+  .mapwrap { grid-template-columns: 1fr; }
+  .dash { grid-template-columns: 1fr; }
+}
 """
 
 
