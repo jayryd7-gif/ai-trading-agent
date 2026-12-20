@@ -86,8 +86,8 @@ Gold is NOT in the Select Nasdaq script. It has its own script (MAMBA GOLD - Sel
   What-if (60 days, Yahoo replay): +$9,929, 18 of 28 days won, worst day −$964, worst drawdown $1,461, 2 passed / 0 blown
   (vs +$7,446 at 6 contracts).
 - Its own saved script **"MAMBA NQ - Select 50K - 8 CONTRACTS (tracker)"** (TradingView USER;f75a9510d48e4183b3f1a3b656583ca6,
-  a copy of the live v8 script with defaults 3/3/1/1, start Mon Dec 21 9:00 AM NY, panel **middle right**, panel title says
-  "8 contracts (tracker)") on layout RNccOxP2 (study id PYI3T0). **No alert, nothing sent to TradersPost.** The live copy (meCMk0,
+  a copy of the live v8 script with defaults 3/3/1/1, start Mon Dec 21 9:00 AM NY, grey account panel turned OFF on the chart
+  at the user's request Dec 19; results come from its Strategy Report) on layout RNccOxP2 (study id PYI3T0). **No alert, nothing sent to TradersPost.** The live copy (meCMk0,
   2/2/1/1, panel top right) and both TradersPost 50K paper accounts are unchanged. Chart has only these 3 scripts
   (gold W606i8, Nasdaq live meCMk0, this tracker); Opening Range removed Dec 19.
 - Review after ~15-20 Nasdaq sessions: only if it beats the 6-contract script without more blow-up risk, move it to a
