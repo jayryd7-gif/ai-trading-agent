@@ -1663,8 +1663,9 @@ def window_news(s, e, now):
 
 
 def floor_of(peak):
-    """Select 50K: $2,000 end-of-day trailing drawdown that locks at $50,100 once the balance reaches $52,100."""
-    return min(peak - DRAWDOWN, START_BALANCE + 100)
+    """Select 50K EVALUATION: the floor trails $2,000 under the best end-of-day balance and never locks
+    (the $50,100 lock is a funded-account rule; the live scripts use this since Dec 15, 2026)."""
+    return peak - DRAWDOWN
 
 
 def signal_check(m, ts):
@@ -1709,10 +1710,8 @@ def safety_html(m, ts, bal, peak, floor, now):
     room = bal - floor
     col = LIGHT["green"] if room >= 1000 else LIGHT["amber"] if room >= 500 else LIGHT["red"]
     fill = max(0, min(1, room / DRAWDOWN)) * 100
-    locked = peak >= START_BALANCE + DRAWDOWN + 100
-    lock = ("The floor is locked at $50,100 for good." if locked else
-            f"The floor rises with each new end-of-day high and locks at $50,100 once the balance reaches $52,100 "
-            f"({money(START_BALANCE + DRAWDOWN + 100 - peak, False)} to go).")
+    lock = ("The floor sits $2,000 under the best end-of-day balance and rises with every new high. During the "
+            "evaluation it never locks (the $50,100 lock only applies once funded).")
     gauge = (f'<div class="gtop"><b style="color:{col}">{money(room, False)}</b> above the floor of '
              f'{money(floor, False)}</div><div class="gbar"><b style="width:{fill:.0f}%;background:{col}"></b></div>'
              f'<div class="gfine"><span>floor</span><span>{money(DRAWDOWN, False)} = full room</span></div>'
@@ -2790,7 +2789,7 @@ def replay_item(t):
 
 def lab_data(now):
     """Re-runs the MAMBA rules on the last 60 days of 5-minute prices with several stop rules (cached 3 hours)."""
-    lab = load_state("lab2", None)
+    lab = load_state("lab3", None)
     try:
         if lab and (now - datetime.fromisoformat(lab["built"])).total_seconds() < 3 * 3600:
             return lab
@@ -2826,13 +2825,13 @@ def lab_data(now):
         out["nasdaq"] = lab["nasdaq"]
     if (lab or {}).get("gold") and "gold" not in out:
         out["gold"] = lab["gold"]
-    save_state("lab2", out)
+    save_state("lab3", out)
     return out
 
 
 def eval_sim(days_net):
     """Runs the days through a Tradeify Select 50K evaluation the way the live scripts trade it:
-    $2,000 end-of-day trailing drawdown (locks at $50,100 once the balance reaches $52,100), $3,000 target,
+    $2,000 end-of-day trailing drawdown (no lock during the evaluation), $3,000 target,
     best day at most 40% of the profit, 3+ trading days (days with no trade don't count), the scripts' own
     $1,250 daily stop, and no new trades within $250 of the floor. After a pass or a blown account a fresh
     $50K evaluation starts (like the scripts' backtest cycle mode)."""
@@ -3047,7 +3046,7 @@ def lab_block(market, stops, since, label_days):
 <li class="{"warn" if wild["blows"] else "good"}"><span>{"⚠️" if wild["blows"] else "💰"}</span><div>Most profit: {line(wild)}</div></li></ul>
 <h3 class="wh">Select 50K account, as the script trades now</h3><div class="chart">{account_svg(cur, "#2563eb")}</div>
 <p class="fine">Blue = the evaluation balance at the end of each day; red dashed = the trailing drawdown floor (it rises with
-new highs and stops at $50,100). A fresh $50K evaluation starts after each PASS or BLOWN.</p>
+new highs and never locks during the evaluation). A fresh $50K evaluation starts after each PASS or BLOWN.</p>
 {f'<h3 class="wh">Select 50K account with the best safe pick ({best["c"]}×, {esc(best["stop"])})</h3><div class="chart">{account_svg(best, "#16a34a")}</div>' if best and best is not cur else ""}
 <h3 class="wh">Result by stop rule and contracts ({label_days})</h3>{grid("net")}
 <p class="fine">Green = made money, red = lost; ✕ = how many Select 50K evals that setting would have blown. Outlined blue = how
@@ -3079,7 +3078,7 @@ def whatif_html(now):
 <section class="card">{body}
 <p class="fine">How it works: the Select script's own entry and exit rules are re-run on the last 60 days of 5-minute
 Yahoo prices with each stop rule, then every day goes through a Tradeify Select 50K evaluation the way the script trades it:
-$2,000 end-of-day trailing drawdown (stops at $50,100), $3,000 target, best day at most 40% of the profit, 3+ trading days,
+$2,000 end-of-day trailing drawdown (no lock during the evaluation; the $50,100 lock is funded-only), $3,000 target, best day at most 40% of the profit, 3+ trading days,
 the script's own $1,250 daily stop, and no new trades within $250 of the floor. A fresh evaluation starts after each pass
 or blown account. The Nasdaq script caps its stop at 60 points; the gold script has no cap. "Cap" = the stop is never further than that from the entry; "room" = extra distance past the breakout
 candle. Results for other contract counts are scaled from 6 contracts (2/2/1/1 split kept in proportion). Only the script's

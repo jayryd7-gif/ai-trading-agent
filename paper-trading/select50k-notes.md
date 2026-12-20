@@ -10,8 +10,8 @@ anything about the Select 50K script, alert, TradersPost or dashboards.
 - Tradeify **Select 50K evaluation**, standard **40% consistency** (the 50% add-on was not bought;
   the backtest showed it would have been about $110 worse).
 - Account **TDFYSL50166792363** (“2363”) on Tradovate.
-- Rules: $3,000 target, $2,000 end-of-day trailing drawdown (locks at $50,100 once the EOD balance
-  reaches $52,100), best day ≤ 40% of profit, minimum 3 trading days, no daily loss limit.
+- Rules: $3,000 target, $2,000 end-of-day trailing drawdown (during the EVALUATION it never locks; the $50,100
+  lock is a funded-account rule, live scripts fixed Dec 15), best day ≤ 40% of profit, minimum 3 trading days, no daily loss limit.
   Days with no trade don't count as trading days.
 - Funded (Select Flex): payout every 5 winning days of $150+, 50% of profit, max $2,500, 90/10 split.
 
