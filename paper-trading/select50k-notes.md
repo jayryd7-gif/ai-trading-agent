@@ -85,8 +85,10 @@ Gold is NOT in the Select Nasdaq script. It has its own script (MAMBA GOLD - Sel
   (3 / 3 / 1 + 1 runner instead of 2 / 2 / 1 + 1), 60-point stop cap, $1,250 daily stop, Select 50K rules.
   What-if (60 days, Yahoo replay): +$9,929, 18 of 28 days won, worst day −$964, worst drawdown $1,461, 2 passed / 0 blown
   (vs +$7,446 at 6 contracts).
-- Second copy of "MAMBA NQ - Tradeify Select 50K (fresh Dec 15)" on layout RNccOxP2 (study id 8igDdv), account start
-  Mon Dec 21 9:00 AM NY, panel **middle right**. **No alert, nothing sent to TradersPost.** The live copy (meCMk0,
-  2/2/1/1, panel top right) and both TradersPost 50K paper accounts are unchanged.
+- Its own saved script **"MAMBA NQ - Select 50K - 8 CONTRACTS (tracker)"** (TradingView USER;f75a9510d48e4183b3f1a3b656583ca6,
+  a copy of the live v8 script with defaults 3/3/1/1, start Mon Dec 21 9:00 AM NY, panel **middle right**, panel title says
+  "8 contracts (tracker)") on layout RNccOxP2 (study id PYI3T0). **No alert, nothing sent to TradersPost.** The live copy (meCMk0,
+  2/2/1/1, panel top right) and both TradersPost 50K paper accounts are unchanged. Chart has only these 3 scripts
+  (gold W606i8, Nasdaq live meCMk0, this tracker); Opening Range removed Dec 19.
 - Review after ~15-20 Nasdaq sessions: only if it beats the 6-contract script without more blow-up risk, move it to a
   TradersPost paper account first.
