@@ -1640,6 +1640,7 @@ def ff_events(now):
 
 WINDOWS = {"nasdaq": {"days": (0, 1, 2, 3), "start": (9, 30), "end": (11, 0), "label": "Mon-Thu, entries 9:30-11:00 AM NY"},
            "gold": {"days": (6, 0, 1, 2, 3), "start": (20, 0), "end": (22, 0), "label": "Sun-Thu, entries 8-10 PM NY"}}
+WINDOWS["nq8"] = dict(WINDOWS["nasdaq"])
 
 
 def next_windows(key, now, n=3):
@@ -2556,6 +2557,15 @@ TRADE_MARKETS = {
                         "reports/charts/gold-mfe.svg")},
 }
 
+# TradingView-only trackers: shown as their own Trading tab, kept out of the totals, alerts and other views.
+TRACKERS = {
+    "nq8": {"key": "nq8", "name": "NQ 8× tracker", "label": "Nasdaq (MNQ) · 8 contracts", "point": None, "contracts": 8,
+            "kicker": "NASDAQ 8-CONTRACT TRACKER · TRADINGVIEW ONLY", "title": "MAMBA NQ 8× tracker",
+            "files": (("paper-trading/nq8-tracker.csv", "Paper"),),
+            "net_sub": "TradingView tracker", "since": "Dec 21", "bal_label": "Tracker balance", "tracker": True,
+            "charts": ()},
+}
+
 
 def trades(m=None):
     """Every Select 50K trade of one market: for Nasdaq the live eval day(s), then TradersPost paper;
@@ -2584,7 +2594,7 @@ def trades(m=None):
     rows = []
     for day, net, note, kind in records:
         t = {"day": day, "net": net, "note": note, "kind": kind, "lessons": [], "legs": [],
-             "side": None, "entry": None, "stop": None, "contracts": 6, "time": None}
+             "side": None, "entry": None, "stop": None, "contracts": m.get("contracts", 6), "time": None}
         d = details.get(f"{day}|{key}", {})
         lg = mamba.get((day, key))
         if lg:
@@ -3779,13 +3789,13 @@ def build_business(now=None):
 def build_trading():
     sync_repo()
     now = datetime.now(NY)
-    parts = "".join(market_html(m, now) for m in TRADE_MARKETS.values())
+    parts = "".join(market_html(m, now) for m in list(TRADE_MARKETS.values()) + list(TRACKERS.values()))
     parts += week_html(now) + options_html(now) + whatif_html(now)
     rp_html, rp_js = replay_html(now)
     parts += rp_html + calendar_html(now) + news_impact_html(now)
     page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{TRADING_CSS}{SAFETY_CSS}{WEEK_CSS}{LAB_CSS}</style></head><body>
 <nav class="seg">{"".join(f'<button data-m="{k}">{esc(n)}</button>' for k, n in
-                           [(k, m["name"]) for k, m in TRADE_MARKETS.items()] + [("week", "Both + week"), ("lab", "What-if"), ("replay", "Replay"), ("cal", "Calendar"),
+                           [(k, m["name"]) for k, m in TRADE_MARKETS.items()] + [(k, m["name"]) for k, m in TRACKERS.items()] + [("week", "Both + week"), ("lab", "What-if"), ("replay", "Replay"), ("cal", "Calendar"),
                             ("news", "News impact"), ("options", "Options")])}</nav>
 {parts}
 <footer>From ai-trading-agent: the paper and live CSVs, mamba logs and charts (synced from GitHub, never edited).</footer>
@@ -3807,9 +3817,36 @@ pick(document.getElementById('m-' + k0) ? k0 : 'nasdaq');
                                            for k, v in STATE.get("trading", {}).items()}})
 
 
+def tracker_empty_html(m, now):
+    """A tracker's tab before its first trade: the same layout, everything at the starting values."""
+    s, e = next_windows(m["key"], now, 1)[0]
+    kpis = [(m.get("bal_label", "Paper balance"), money(START_BALANCE, False), f"starts {m['since']}", ""),
+            ("Last trade", "—", "none yet", ""), ("Room to floor", money(DRAWDOWN, False), f"floor {money(START_BALANCE - DRAWDOWN, False)}", ""),
+            ("To pass", money(PROFIT_TARGET, False), "incl. 40% rule", ""), ("Win rate", "—", "0W · 0L", ""),
+            ("Profit factor", "—", "", ""), ("Total risked", "$0", "sum of stop sizes", ""), ("Net result", "$0", m["net_sub"], "")]
+    kpi_html = "".join(f'<div class="kpi"><div class="klabel">{esc(a)}</div><div class="kval {c}">{esc(b)}</div>'
+                       f'<div class="ksub">{esc(x)}</div></div>' for a, b, x, c in kpis)
+    return f"""<div class="mkt" id="m-{m["key"]}"><header><div><div class="kicker">{esc(m["kicker"])}</div>
+<h1>{esc(m["title"])}</h1></div><div class="updated">Tracking starts {s:%a %b %-d, %-I:%M %p} NY</div></header>
+<div class="kpis">{kpi_html}</div>
+<section class="card"><h2>Equity vs drawdown floor</h2><div class="chart">{equity_svg([])}</div></section>
+<section class="card"><h2>What this tracks</h2><ul class="lessons">
+<li><span>📍</span><div>The same Nasdaq Select script as the live one, sized <b>8 contracts</b> (3 at Target 1, 3 at Target 2,
+1 at Target 3, 1 runner) instead of 6, with the 60-point stop cap, $1,250 daily stop and Select 50K rules.</div></li>
+<li class="good"><span>✅</span><div>Tracking only: a TradingView script with no alert, so it never sends orders to TradersPost or Tradeify.
+Its trades are copied here from its TradingView Strategy Report after each Nasdaq session (Mon-Thu, 9:30-11:00 AM NY).</div></li>
+<li><span>💡</span><div>Why: the What-if lab's 60-day best safe pick (+$9,929, 18 of 28 days won, worst day −$964,
+2 evaluations passed / 0 blown, vs +$7,446 at 6 contracts). After ~15-20 sessions it gets compared with the live script.</div></li>
+</ul></section>
+<section class="card"><h2>Trade log</h2><p class="note">No trades yet. The first window is {s:%A %b %-d}, 9:30-11:00 AM NY.</p></section>
+</div>"""
+
+
 def market_html(m, now):
     """One market's block of the trading page."""
     ts = trades(m)
+    if not ts and m.get("tracker"):
+        return tracker_empty_html(m, now)
     if not ts:
         return (f'<div class="mkt" id="m-{m["key"]}"><header><div><div class="kicker">{esc(m["kicker"])}</div>'
                 f'<h1>{esc(m["title"])}</h1></div></header><section class="card"><p class="note">No trades yet.'
@@ -3836,7 +3873,7 @@ def market_html(m, now):
     is_today = today and today["day"] == now.strftime("%Y-%m-%d")
 
     kpis = [
-        ("Paper balance", money(bal, False), f"{money(profit)} since {m['since']}", "good" if profit >= 0 else "bad"),
+        (m.get("bal_label", "Paper balance"), money(bal, False), f"{money(profit)} since {m['since']}", "good" if profit >= 0 else "bad"),
         ("Today" if is_today else f"Last trade · {today['day'][5:]}" if today else "Last trade",
          money(today["net"]) if today else "—", today["kind"] if today else "", "good" if today and today["net"] >= 0 else "bad"),
         ("Room to floor", money(bal - floor, False), f"floor {money(floor, False)}", ""),
