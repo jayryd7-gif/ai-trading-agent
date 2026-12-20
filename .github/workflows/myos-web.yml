@@ -29,6 +29,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install the free price loader (what-if lab and trade replay)
+        run: pip install yfinance
+
       - name: Build My OS for the phone
         env:
           MYOS_SITE_URL: https://jayryd7-gif.github.io/ai-trading-agent
