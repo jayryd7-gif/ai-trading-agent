@@ -2750,12 +2750,14 @@ def sync_repo(min_minutes=15):
 LAB_CONTRACTS = [2, 3, 4, 6, 8, 10, 12]
 LAB_STOPS = {
     "nasdaq": [("Cap 20 pts", dict(max_stop=20)), ("Cap 30 pts", dict(max_stop=30)), ("Cap 45 pts", dict(max_stop=45)),
-               ("Cap 60 pts", dict(max_stop=60)), ("No cap (replay)", {}),
+               ("Cap 60 pts · Select script", dict(max_stop=60)), ("No cap", {}),
                ("No cap + 10 pts room", dict(room=10))],
     "gold": [("Cap 3 pts", dict(max_stop=3)), ("Cap 5 pts", dict(max_stop=5)), ("Cap 8 pts", dict(max_stop=8)),
-             ("No cap (replay)", {}), ("No cap + 1 pt room", dict(room=1)), ("No cap + 2 pts room", dict(room=2))],
+             ("No cap · Select script", {}), ("No cap + 1 pt room", dict(room=1)), ("No cap + 2 pts room", dict(room=2))],
 }
-LAB_BASE = "No cap (replay)"
+LAB_BASE = {"nasdaq": "Cap 60 pts · Select script", "gold": "No cap · Select script"}   # what each live script uses
+DAY_STOP = 1250     # the scripts' own safety: close everything when the day's loss reaches this
+DD_BUFFER = 250     # the scripts stop opening trades when the balance is this close to the drawdown floor
 LAB_COLORS = ["#2563eb", "#16a34a", "#d97706", "#9333ea", "#0891b2", "#db2777"]
 POINT_VALUE = {"nasdaq": 2.0, "gold": 10.0}
 
@@ -2788,7 +2790,7 @@ def replay_item(t):
 
 def lab_data(now):
     """Re-runs the MAMBA rules on the last 60 days of 5-minute prices with several stop rules (cached 3 hours)."""
-    lab = load_state("lab", None)
+    lab = load_state("lab2", None)
     try:
         if lab and (now - datetime.fromisoformat(lab["built"])).total_seconds() < 3 * 3600:
             return lab
@@ -2817,54 +2819,124 @@ def lab_data(now):
             for t in mine:
                 per[t["day"].isoformat()] = round(per.get(t["day"].isoformat(), 0) + t["net"], 2)
             stops[label] = sorted(per.items())
-            if label == LAB_BASE:
+            if label == LAB_BASE[market]:
                 replays = [replay_item(t) for t in mine[-14:]]
         out[market] = {"stops": stops, "replays": replays}
     if (lab or {}).get("nasdaq") and "nasdaq" not in out:
         out["nasdaq"] = lab["nasdaq"]
     if (lab or {}).get("gold") and "gold" not in out:
         out["gold"] = lab["gold"]
-    save_state("lab", out)
+    save_state("lab2", out)
     return out
 
 
-def eval_sim(daily):
-    """Select 50K rules on a list of day results: $2,000 EOD trailing drawdown (locks at $50,100), $3,000 target,
-    best day at most 40% of the profit, 3+ days. Starts a new eval after each pass or blow."""
-    passes = blows = 0
+def eval_sim(days_net):
+    """Runs the days through a Tradeify Select 50K evaluation the way the live scripts trade it:
+    $2,000 end-of-day trailing drawdown (locks at $50,100 once the balance reaches $52,100), $3,000 target,
+    best day at most 40% of the profit, 3+ trading days (days with no trade don't count), the scripts' own
+    $1,250 daily stop, and no new trades within $250 of the floor. After a pass or a blown account a fresh
+    $50K evaluation starts (like the scripts' backtest cycle mode)."""
+    r = {"passes": 0, "blows": 0, "path": [], "evals": [], "real": [], "skipped": 0}
     bal = peak = START_BALANCE
-    days, run, top, max_dd = [], 0.0, 0.0, 0.0
-    for n in daily:
-        run += n
-        top = max(top, run)
-        max_dd = max(max_dd, top - run)
-        bal += n
-        days.append(n)
-        peak = max(peak, bal)
-        if bal <= min(peak - DRAWDOWN, START_BALANCE + 100):
-            blows += 1
-            bal = peak = START_BALANCE
-            days = []
+    days, start = [], None
+    for d, n in days_net:
+        floor = floor_of(peak)
+        if bal - floor <= DD_BUFFER:      # too close to the floor: the script sits out
+            r["skipped"] += 1
+            r["real"].append((d, 0.0))
+            r["path"].append((d, bal, floor, ""))
             continue
+        n = max(n, -DAY_STOP)
+        start = start or d
+        bal += n
+        r["real"].append((d, n))
+        if n:
+            days.append(n)
+        peak = max(peak, bal)
+        floor = floor_of(peak)
         prof = bal - START_BALANCE
-        if prof >= PROFIT_TARGET and len(days) >= 3 and max(days) <= CONSISTENCY * prof:
-            passes += 1
+        ev = ""
+        if bal <= floor:
+            ev = "blown"
+        elif prof >= PROFIT_TARGET and len(days) >= 3 and max(days) <= CONSISTENCY * prof:
+            ev = "passed"
+        r["path"].append((d, bal, floor, ev))
+        if ev:
+            r["passes" if ev == "passed" else "blows"] += 1
+            r["evals"].append((ev, start, d, len(days)))
             bal = peak = START_BALANCE
-            days = []
-    return passes, blows, max_dd
+            days, start = [], None
+    if start:
+        r["evals"].append(("going", start, days_net[-1][0] if days_net else "", len(days)))
+    r["open_bal"] = bal
+    return r
 
 
 def lab_combos(stops, since):
     out = []
     for si, (label, days) in enumerate(stops.items()):
-        base = [n for d, n in days if d >= since]
+        base = [(d, n) for d, n in days if d >= since]
         for c in LAB_CONTRACTS:
-            daily = [n * c / 6 for n in base]
-            p, b, dd = eval_sim(daily)
-            out.append({"stop": label, "si": si, "c": c, "net": sum(daily), "dd": dd, "passes": p, "blows": b,
-                        "wins": sum(1 for n in daily if n > 0), "days": len(daily),
-                        "worst": min(daily) if daily else 0, "curve": daily})
+            sim = eval_sim([(d, n * c / 6) for d, n in base])
+            daily = [n for _, n in sim["real"]]
+            run = top = dd = 0.0
+            for n in daily:
+                run += n
+                top = max(top, run)
+                dd = max(dd, top - run)
+            out.append({"stop": label, "si": si, "c": c, "net": sum(daily), "dd": dd, "passes": sim["passes"],
+                        "blows": sim["blows"], "wins": sum(1 for n in daily if n > 0),
+                        "days": sum(1 for n in daily if n), "worst": min(daily) if daily else 0,
+                        "curve": daily, "sim": sim})
     return out
+
+
+def account_svg(x, color):
+    """The evaluation balance day by day with its trailing floor; resets after a pass or a blown account."""
+    path = x["sim"]["path"]
+    if not path:
+        return ""
+    W, H = 900, 320
+    vals = [b for _, b, _, _ in path] + [f for _, _, f, _ in path] + [START_BALANCE + PROFIT_TARGET]
+    lo, hi = min(vals) - 100, max(vals) + 100
+    fx = lambda i: 80 + i * (W - 110) / max(len(path) - 1, 1)
+    fy = lambda v: 25 + (H - 65) * (1 - (v - lo) / (hi - lo))
+    out = ""
+    for v, lab, col in ((START_BALANCE + PROFIT_TARGET, "target $53,000", "#16a34a"), (START_BALANCE, "$50,000", "#8a8782")):
+        out += (f'<line x1="80" x2="{W - 30}" y1="{fy(v):.1f}" y2="{fy(v):.1f}" stroke="{col}" stroke-dasharray="6 6"/>'
+                f'<text x="74" y="{fy(v) + 6:.1f}" font-size="17" fill="{col}" text-anchor="end">{lab.split()[-1]}</text>')
+    segs, cur = [], []
+    for i, (d, b, f, ev) in enumerate(path):
+        cur.append((i, b, f))
+        if ev:
+            segs.append(cur)
+            cur = []
+    if cur:
+        segs.append(cur)
+    for sg in segs:
+        out += (f'<polyline points="{" ".join(f"{fx(i):.1f},{fy(f):.1f}" for i, _, f in sg)}" fill="none" stroke="#dc2626" '
+                f'stroke-width="2.5" stroke-dasharray="4 4"/><polyline points="{" ".join(f"{fx(i):.1f},{fy(b):.1f}" for i, b, _ in sg)}" '
+                f'fill="none" stroke="{color}" stroke-width="3.5"/>')
+    for i, (d, b, f, ev) in enumerate(path):
+        if ev:
+            c2 = "#16a34a" if ev == "passed" else "#dc2626"
+            out += (f'<circle cx="{fx(i):.1f}" cy="{fy(b):.1f}" r="9" fill="{c2}" stroke="#fff" stroke-width="2"/>'
+                    f'<text x="{fx(i):.1f}" y="{fy(b) - 14:.1f}" font-size="17" font-weight="700" fill="{c2}" '
+                    f'text-anchor="middle">{"PASS" if ev == "passed" else "BLOWN"}</text>')
+    out += (f'<text x="80" y="{H - 8}" font-size="17" fill="#8a8782">{path[0][0][5:]}</text><text x="{W - 30}" y="{H - 8}" '
+            f'font-size="17" fill="#8a8782" text-anchor="end">{path[-1][0][5:]}</text>')
+    return f'<svg viewBox="0 0 {W} {H}">{out}</svg>'
+
+
+def evals_text(x):
+    bits = []
+    for ev, a, b, n in x["sim"]["evals"]:
+        if ev == "going":
+            bits.append(f"still going since {a[5:]} ({n} trading days, balance {money(x['sim']['open_bal'], False)})")
+        else:
+            bits.append(f"{'✅ passed' if ev == 'passed' else '❌ blown'} {a[5:]} → {b[5:]} ({n} trading days)")
+    sk = x["sim"]["skipped"]
+    return "; ".join(bits) + (f"; sat out {sk} day{'s' if sk != 1 else ''} too close to the floor" if sk else "")
 
 
 def _k(v):
@@ -2876,7 +2948,7 @@ def lab_block(market, stops, since, label_days):
     if not combos:
         return '<p class="note">No data yet.</p>'
     names = list(stops)
-    cur = next((x for x in combos if x["stop"] == LAB_BASE and x["c"] == 6), combos[0])
+    cur = next((x for x in combos if x["stop"] == LAB_BASE[market] and x["c"] == 6), combos[0])
     safe = [x for x in combos if x["blows"] == 0 and x["dd"] < DRAWDOWN * 0.8]
     best = max(safe, key=lambda x: x["net"]) if safe else None
     wild = max(combos, key=lambda x: x["net"])
@@ -2959,7 +3031,7 @@ def lab_block(market, stops, since, label_days):
                     f'fill="{col}"/><text x="{104 + k * 290}" y="17" font-size="18" fill="#1b1a18">{esc(name)}</text>')
         return f'<svg viewBox="0 0 {W2} {H2}">{out}<text x="{W2 / 2:.0f}" y="{H2 - 8}" font-size="18" fill="#8a8782" text-anchor="middle">trading days →</text></svg>'
 
-    sel = [(cur, "#2563eb", f"Now: 6× no cap")]
+    sel = [(cur, "#2563eb", "Now: 6× Select script")]
     if best and best is not cur:
         sel.append((best, "#16a34a", f"Best safe: {best['c']}× {best['stop'][:14]}"))
     if wild not in (cur, best):
@@ -2967,14 +3039,19 @@ def lab_block(market, stops, since, label_days):
 
     def line(x):
         return (f"<b>{x['c']} contracts, {esc(x['stop'])}</b>: {_k(x['net'])}, {x['wins']} of {x['days']} days won, "
-                f"worst day {_k(x['worst'])}, worst drawdown ${x['dd']:,.0f}, evals {x['passes']} passed / {x['blows']} blown")
+                f"worst day {_k(x['worst'])}, worst drawdown ${x['dd']:,.0f}, evals {x['passes']} passed / {x['blows']} blown"
+                f"<div class=\"ks2\">{esc(evals_text(x))}</div>")
     pick = f'<li class="good"><span>✅</span><div>Best safe pick: {line(best)}</div></li>' if best else \
         '<li class="warn"><span>⚠️</span><div>No combination stayed safely inside the $2,000 drawdown.</div></li>'
     return f"""<ul class="lessons"><li><span>📍</span><div>Right now: {line(cur)}</div></li>{pick}
 <li class="{"warn" if wild["blows"] else "good"}"><span>{"⚠️" if wild["blows"] else "💰"}</span><div>Most profit: {line(wild)}</div></li></ul>
+<h3 class="wh">Select 50K account, as the script trades now</h3><div class="chart">{account_svg(cur, "#2563eb")}</div>
+<p class="fine">Blue = the evaluation balance at the end of each day; red dashed = the trailing drawdown floor (it rises with
+new highs and stops at $50,100). A fresh $50K evaluation starts after each PASS or BLOWN.</p>
+{f'<h3 class="wh">Select 50K account with the best safe pick ({best["c"]}×, {esc(best["stop"])})</h3><div class="chart">{account_svg(best, "#16a34a")}</div>' if best and best is not cur else ""}
 <h3 class="wh">Result by stop rule and contracts ({label_days})</h3>{grid("net")}
 <p class="fine">Green = made money, red = lost; ✕ = how many Select 50K evals that setting would have blown. Outlined blue = how
-the script trades now (6 contracts, no cap). Outlined green = best safe pick (no blown evals, drawdown under $1,600).</p>
+the live Select script trades now (6 contracts, its own stop rule). Outlined green = best safe pick (no blown evals, drawdown under $1,600).</p>
 <h3 class="wh">Worst drawdown from a high</h3>{grid("dd")}
 <p class="fine">Red = $2,000 or more (the Select 50K limit), amber = $1,500-2,000, green = under $1,500.</p>
 <h3 class="wh">Risk vs reward</h3><div class="chart">{scatter}</div><div class="legend2">{legend}</div>
@@ -3000,10 +3077,13 @@ def whatif_html(now):
 <header><div><div class="kicker">WHAT-IF LAB</div><h1>Contracts × stop loss</h1></div>
 <div class="updated">Re-run {esc(built)} NY</div></header>
 <section class="card">{body}
-<p class="fine">How it works: the script's own rules (the MAMBA replay) are re-run on the last 60 days of 5-minute Yahoo prices
-with each stop rule. "Cap" = the stop is never further than that from the entry; "room" = extra distance past the breakout
+<p class="fine">How it works: the Select script's own entry and exit rules are re-run on the last 60 days of 5-minute
+Yahoo prices with each stop rule, then every day goes through a Tradeify Select 50K evaluation the way the script trades it:
+$2,000 end-of-day trailing drawdown (stops at $50,100), $3,000 target, best day at most 40% of the profit, 3+ trading days,
+the script's own $1,250 daily stop, and no new trades within $250 of the floor. A fresh evaluation starts after each pass
+or blown account. The Nasdaq script caps its stop at 60 points; the gold script has no cap. "Cap" = the stop is never further than that from the entry; "room" = extra distance past the breakout
 candle. Results for other contract counts are scaled from 6 contracts (2/2/1/1 split kept in proportion). Only the script's
-own days count (Nasdaq Mon-Thu, gold Sun-Thu nights). Evals use the Select 50K rules on end-of-day balances. Past results
+own days count (Nasdaq Mon-Thu, gold Sun-Thu nights). Past results
 on a short window can flatter a setting by luck; this is a research tool, not advice.</p></section>
 </div>"""
 
