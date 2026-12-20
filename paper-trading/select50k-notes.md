@@ -79,3 +79,14 @@ anything about the Select 50K script, alert, TradersPost or dashboards.
 
 ## Gold (separate script, Dec 17)
 Gold is NOT in the Select Nasdaq script. It has its own script (MAMBA GOLD - Select 50K, v2), TradersPost strategy "MAMBA GOLD Select PAPER" and paper account "TradersPost Paper 2". Details: experiments/gold-asia-results-2026-12-17.md. Results: paper-trading/gold-paper.csv (real fills only).
+
+## Tracker: Nasdaq Select at 8 contracts (TradingView only, from Mon Dec 21, 2026)
+- Added Dec 19, 2026 from the My OS What-if lab's 60-day "best safe pick": same Nasdaq Select script, **8 contracts**
+  (3 / 3 / 1 + 1 runner instead of 2 / 2 / 1 + 1), 60-point stop cap, $1,250 daily stop, Select 50K rules.
+  What-if (60 days, Yahoo replay): +$9,929, 18 of 28 days won, worst day −$964, worst drawdown $1,461, 2 passed / 0 blown
+  (vs +$7,446 at 6 contracts).
+- Second copy of "MAMBA NQ - Tradeify Select 50K (fresh Dec 15)" on layout RNccOxP2 (study id 8igDdv), account start
+  Mon Dec 21 9:00 AM NY, panel **middle right**. **No alert, nothing sent to TradersPost.** The live copy (meCMk0,
+  2/2/1/1, panel top right) and both TradersPost 50K paper accounts are unchanged.
+- Review after ~15-20 Nasdaq sessions: only if it beats the 6-contract script without more blow-up risk, move it to a
+  TradersPost paper account first.
