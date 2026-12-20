@@ -74,10 +74,13 @@ nav { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); botto
 nav button { all: unset; cursor: pointer; padding: 9px 9px; border-radius: 999px; font: 600 12.5px -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
   color: rgba(255,255,255,.7); white-space: nowrap; }
 nav button.on { background: rgba(249,184,98,.95); color: #1b130b; }
+.find { all: unset; cursor: pointer; padding: 4px 12px; border-radius: 999px; font: 600 12px -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #fff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); }
+.find.on { background: rgba(249,184,98,.95); color: #1b130b; }
 nav a { padding: 9px 14px; border-radius: 999px; font: 600 13px -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif; color: rgba(255,255,255,.7); text-decoration: none; white-space: nowrap; }
 </style></head><body>
 <div class="bg"></div>
-<div class="top"><span class="brand">MY OS</span><span class="clock" id="clock"></span></div>
+<div class="top"><span class="brand">MY OS</span><button class="find" id="findbtn" aria-label="Search">⌕ Search</button><span class="clock" id="clock"></span></div>
 <div class="glass">
   <iframe id="brief" src="brief.html?v=__V__" class="on" title="Daily brief"></iframe>
   <iframe id="daily" src="daily.html?v=__V__" title="Daily"></iframe>
@@ -86,6 +89,7 @@ nav a { padding: 9px 14px; border-radius: 999px; font: 600 13px -apple-system, B
   <iframe id="trading" src="trading.html?v=__V__" title="Trading"></iframe>
   <iframe id="business" src="business.html?v=__V__" title="Business"></iframe>
   <iframe id="links" src="links.html?v=__V__" title="Links"></iframe>
+  <iframe id="search" src="search.html?v=__V__" title="Search"></iframe>
 </div>
 <nav>
   <button data-p="brief" class="on">Brief</button>
@@ -101,8 +105,18 @@ const tabs = document.querySelectorAll('nav button');
 function show(p) {
   tabs.forEach(b => b.classList.toggle('on', b.dataset.p === p));
   document.querySelectorAll('iframe').forEach(f => f.classList.toggle('on', f.id === p));
+  document.getElementById('findbtn').classList.toggle('on', p === 'search');
+  if (p === 'search') { try { const i = document.getElementById('search').contentDocument.getElementById('q'); i.focus(); } catch (e) {} return; }
   try { localStorage.setItem('myos-tab', p); } catch (e) {}
 }
+document.getElementById('findbtn').onclick = () => show('search');
+// Search results jump here: open that page and scroll to the card (each page handles its own #id).
+window.myosGo = (p, id) => {
+  show(p);
+  const f = document.getElementById(p);
+  try { const w = f.contentWindow; if (w.location.hash === '#' + id) w.location.hash = ''; w.location.hash = id; }
+  catch (e) { f.src = p + '.html?v=' + BUILD + '#' + id; }
+};
 tabs.forEach(b => b.onclick = () => show(b.dataset.p));
 try { const t = localStorage.getItem('myos-tab'); if (t) show(t); } catch (e) {}
 function tick() {
@@ -199,6 +213,8 @@ def main():
     phone("business.html")
     P.build_links()
     phone("links.html")
+    P.build_search()         # after every page: gives each card an id and writes search.html
+    phone("search.html")
     shutil.copytree(HERE / "assets", OUT / "assets", dirs_exist_ok=True)
     v = datetime.now(ZoneInfo("America/New_York")).strftime("%Y%m%d%H%M")
     (OUT / "index.html").write_text(APP.replace("__V__", v))

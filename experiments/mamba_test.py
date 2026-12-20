@@ -100,6 +100,28 @@ def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
     hour, minute = open_at or OPENS[instrument]
     results = []
     mamba.details = []      # one dict per trade (day, side, entry, stop, net, times)
+    mamba.skips = []        # setups a rule filtered out, with what they would have made (record only)
+
+    def skipped(day, cs, i, c, d, top, bottom, kind, why):
+        """Record a setup the rules saw but did not take, and what it would have made if taken.
+        Changes nothing about the trades the rules do take."""
+        side = "long" if d == 1 else "short"
+        if not exits or any(x["day"] == day and x["kind"] == kind and x["direction"] == side for x in mamba.skips):
+            return
+        if stop_mode == "structure":
+            stop = (bottom if d == 1 else top) - d * room
+        else:
+            stop = (c.low if d == 1 else c.high) - d * room
+        if max_stop and abs(c.close - stop) > max_stop:
+            stop = c.close - d * max_stop
+        k, steps = exits
+        size = abs(c.close - stop) if k == "R" else 1.0
+        targets = [c.close + d * x * size for x in steps]
+        keep = getattr(trade_partials, "fills", None)
+        net, _ = trade_partials(cs, i, d, stop, targets, list(plan), moves or {}, pv)
+        trade_partials.fills = keep
+        mamba.skips.append({"day": day, "direction": side, "time": cs[i][0], "entry": round(c.close, 2),
+                            "stop": round(stop, 2), "kind": kind, "why": why, "net": round(net, 2)})
     by_day = {}
     for t, c in ev:
         by_day.setdefault(t.date(), []).append((t, c))
@@ -136,12 +158,18 @@ def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
             avg = sum(abs(x.close - (x.open if x.open is not None else x.close)) for x in prior) / lookback
             d = 1 if c.close > top else -1 if c.close < bottom else 0
             if d == 0 or body < push * avg or d * (c.close - (c.open or c.close)) <= 0:
+                if d and push > 1 and avg * 1.0 <= body < push * avg and d * (c.close - (c.open or c.close)) > 0:
+                    skipped(day, cs, i, c, d, top, bottom, "weak",
+                            f"breakout candle too small (body {body / avg:.1f}× normal, needs {push:g}×)")
                 continue
             if near_key:          # skip a close just past the 2-hour key level (not clear)
                 pre = [x for tt, x in ev if start - timedelta(hours=2) <= tt < start]
                 if pre:
                     key = max(x.high for x in pre) if d == 1 else min(x.low for x in pre)
                     if 0 <= d * (c.close - key) < near_key:
+                        skipped(day, cs, i, c, d, top, bottom, "near_key",
+                                f"closed only {d * (c.close - key):.1f} pts past the 7:30-9:30 "
+                                f"{'high' if d == 1 else 'low'} (needs {near_key:g})")
                         continue
             if only and d != only:
                 continue              # this side switched off (1 = buys only, -1 = sells only)
@@ -161,6 +189,7 @@ def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
                     continue
                 t2, c2 = cs[i + 1]
                 if d * (c2.close - (top if d == 1 else bottom)) <= 0 or d * (c2.close - (c2.open or c2.close)) <= 0:
+                    skipped(day, cs, i, c, d, top, bottom, "confirm", "the next candle did not confirm the breakout")
                     continue
                 i, t, c = i + 1, t2, c2
             if stop_mode == "structure":

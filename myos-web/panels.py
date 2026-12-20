@@ -554,6 +554,10 @@ def build_brief():
 
     cal = calendar(now)
     since_c, watch_c, clock_c, more_js = brief_extras()
+    glance_c = safe_card(lambda: glance_card(now, ncards, cal), "Today at a glance")
+    rotation_c = safe_card(rotation_card, "Sector rotation")
+    earnings_c = safe_card(lambda: earnings_card(now), "Earnings")
+    insiders_c = safe_card(lambda: insiders_card(now), "Insider moves")
     cal_rows = "".join(
         f'<div class="ev"><span class="evtime">{esc(e["day"])} {esc(e["time"])}</span>'
         f'<span class="evtitle"><i class="imp {e["impact"].lower()}"></i>{esc(e["title"])}</span>'
@@ -562,13 +566,14 @@ def build_brief():
     ) or '<div class="dim">No big US events today or tomorrow.</div>'
 
     chips = "".join(f'<a href="#{a}" target="_self">{t}</a>' for a, t in
-                    (("since", "Since last look"), ("watch", "Watchlist"), ("markets", "Markets"), ("vol", "Volatility"), ("stocks", "Stocks"), ("world", "World"), ("bonds", "Bonds"), ("sectors", "Sectors"), ("news", "News"),
+                    (("glance", "Today"), ("since", "Since last look"), ("watch", "Watchlist"), ("markets", "Markets"), ("vol", "Volatility"), ("stocks", "Stocks"), ("earnings", "Earnings"), ("insiders", "Insiders"), ("world", "World"), ("bonds", "Bonds"), ("sectors", "Sectors"), ("rotation", "Rotation"), ("news", "News"),
                      ("clock", "Market hours"), ("calendar", "Calendar")))
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{BRIEF_MORE_CSS}{VOL_CSS}</style></head><body>
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{BRIEF_MORE_CSS}{VOL_CSS}{BRIEF5_CSS}</style></head><body>
 <header><div><div class="kicker">DAILY BRIEF</div><h1>{now:%A, %B %-d}</h1></div>
 <div class="updated">Updated {now:%-I:%M %p} NY<br><button class="sw" id="readbtn">Aa Reading view</button></div></header>
 <nav class="chips">{chips}</nav>
 <div class="dash">
+{glance_c}
 {since_c}
 {overview}
 {watch_c}
@@ -596,6 +601,8 @@ def build_brief():
       "36 of the biggest US companies. Bubble size = how many dollars of the stock traded today (where the action "
       "is); green = up, red = down, stronger colour = bigger move. Hover or long-press a bubble for the numbers.",
       "wide", "stocks")}
+{earnings_c}
+{insiders_c}
 {card("Bond yields (US Treasury)", curve + curve_note,
       "The interest the US government pays to borrow for 3 months up to 30 years (gold = latest, grey = a month ago). "
       "Normally longer loans pay more, so the line slopes up. When short rates are above long rates (10y − 2y below "
@@ -605,6 +612,7 @@ def build_brief():
       "The 11 parts of the S&P 500, best to worst today (SPDR sector funds). When tech leads, the Nasdaq usually "
       "does well. When 'needs', utilities and health lead while tech lags, investors are playing safe.",
       cid="sectors")}
+{rotation_c}
 {card("Last 5 days", heat_grid(HEAT),
       "Daily % moves for the last 5 sessions, oldest (−4) to newest (Last). Greener = bigger gain, redder = bigger "
       "loss. A row of one colour is a strong trend; a mix is choppy. The 10-yr yield row is rates: up = borrowing "
@@ -624,6 +632,381 @@ def build_brief():
 {POP_JS}{more_js}
 </body></html>"""
     (OUT / "brief.html").write_text(page)
+
+
+# ---------------------------------------------------------------- Brief batch 5: glance, rotation, earnings, insiders
+def safe_card(fn, title):
+    try:
+        return fn()
+    except Exception as e:
+        return card(title, f'<div class="dim">Unavailable right now ({esc(type(e).__name__)}).</div>')
+
+
+def glance_card(now, ncards, cal):
+    """One card at the top: balances, the next trade window, the top story, crypto mood and today's big news."""
+    tiles = []
+    for label, m in (("Nasdaq paper", TRADE_MARKETS["nasdaq"]), ("Gold paper", TRADE_MARKETS["gold"]),
+                     ("NQ 8× tracker", TRACKERS["nq8"])):
+        ts = [t for t in trades(m) if t["kind"] == "Paper"]
+        bal = START_BALANCE + sum(t["net"] for t in ts)
+        last = ts[-1] if ts else None
+        sub = f"last {last['day'][5:]} {money(last['net'])}" if last else f"starts {m['since']}"
+        tiles.append((label, money(bal, False), sub, "up" if bal >= START_BALANCE else "down"))
+    nxt = []
+    for key, name in (("nasdaq", "Nasdaq"), ("gold", "Gold")):
+        try:
+            st, _ = next_windows(key, now, 1)[0]
+            nxt.append((st, name))
+        except Exception:
+            pass
+    nxt.sort()
+    if nxt:
+        st, name = nxt[0]
+        tiles.append(("Next trade window", f"{name} {st:%a %-I:%M %p}",
+                      " · ".join(f"{n} {s:%a %-I:%M %p}" for s, n in nxt[1:]) or "NY time", ""))
+    btc = q_or_none("BTC-USD")
+    mood, mcls = "", ""
+    try:
+        f = json.loads(get("https://api.alternative.me/fng/?limit=1"))["data"][0]
+        mood = f'{f["value_classification"]} ({f["value"]})'
+        mcls = "down" if int(f["value"]) < 40 else "up" if int(f["value"]) > 60 else ""
+    except Exception:
+        pass
+    if btc:
+        tiles.append(("Crypto mood", mood or "—", f"Bitcoin {btc['change']:+.1f}% · ${btc['price']:,.0f}", mcls))
+    hi = [e for e in cal if e["impact"] == "High" and e["day"] == "Today"]
+    tiles.append(("Big US news today", str(len(hi)) if hi else "None",
+                  ", ".join(f'{e["time"]} {e["title"]}' for e in hi[:2]) or "a normal day", "down" if hi else ""))
+    top = re.search(r"<h3>(.*?)</h3>", "".join(ncards), re.S)
+    tiles_html = "".join(f'<div class="gl"><div class="gll">{esc(a)}</div><div class="glv {c}">{esc(b)}</div>'
+                         f'<div class="gls">{esc(x)}</div></div>' for a, b, x, c in tiles)
+    story = f'<div class="glnews"><span class="gll">Top story</span><br>{top.group(1).strip()}</div>' if top else ""
+    return card("Today at a glance", f'<div class="glgrid">{tiles_html}</div>{story}',
+                "Balances are the paper accounts (and the TradingView-only 8-contract tracker) since they started. "
+                "The next window is when each script can open a trade (New York time). Crypto mood is the alternative.me "
+                "Fear and Greed score. The headline is the first story in today's news below.", "wide hero", "glance")
+
+
+def rotation_card():
+    """Each sector's move vs the S&P 500 over 1 week (up/down) and 1 month (left/right): a simple rotation map."""
+    spx = q_or_none("^GSPC")
+    if not spx or len(spx["closes"]) < 23:
+        raise ValueError("no S&P data")
+    b = spx["closes"]
+    pts = []
+    for sym, name in SECTORS:
+        q = q_or_none(sym)
+        if not q or len(q["closes"]) < 23:
+            continue
+        c = q["closes"]
+        wk = (c[-1] / c[-6] - b[-1] / b[-6]) * 100
+        mo = (c[-1] / c[-22] - b[-1] / b[-22]) * 100
+        pts.append((name, mo, wk))
+    if not pts:
+        raise ValueError("no sector data")
+    W, H, L, R, T, B = 640, 560, 20, 20, 30, 44
+    mx = max(1.0, max(abs(m) for _, m, _ in pts)) * 1.12
+    my = max(1.0, max(abs(w) for _, _, w in pts)) * 1.12
+    fx = lambda v: L + (W - L - R) * (v + mx) / (2 * mx)
+    fy = lambda v: T + (H - T - B) * (1 - (v + my) / (2 * my))
+    svg = (f'<rect x="{fx(0)}" y="{T}" width="{W - R - fx(0)}" height="{fy(0) - T}" fill="rgba(74,222,128,.08)"/>'
+           f'<rect x="{L}" y="{fy(0)}" width="{fx(0) - L}" height="{H - B - fy(0)}" fill="rgba(248,113,113,.08)"/>'
+           f'<line x1="{L}" x2="{W - R}" y1="{fy(0)}" y2="{fy(0)}" stroke="rgba(255,255,255,.25)"/>'
+           f'<line x1="{fx(0)}" x2="{fx(0)}" y1="{T}" y2="{H - B}" stroke="rgba(255,255,255,.25)"/>')
+    for txt, x, y, anc, col in (("LEADING", W - R - 6, T + 22, "end", "#4ade80"), ("IMPROVING", L + 6, T + 22, "start", "#f9b862"),
+                                ("LAGGING", L + 6, H - B - 10, "start", "#f87171"), ("WEAKENING", W - R - 6, H - B - 10, "end", "#f9b862")):
+        svg += f'<text x="{x}" y="{y}" font-size="18" font-weight="800" letter-spacing="1.5" fill="{col}" text-anchor="{anc}" opacity=".75">{txt}</text>'
+    quad = lambda mo, wk: ("Leading" if mo >= 0 and wk >= 0 else "Weakening" if mo >= 0 else "Improving" if wk >= 0 else "Lagging")
+    colors = {"Leading": "#4ade80", "Lagging": "#f87171", "Weakening": "#f9b862", "Improving": "#f9b862"}
+    placed, dots, labels = [], "", ""
+    for name, mo, wk in sorted(pts, key=lambda p: -p[2]):
+        x, y = fx(mo), fy(wk)
+        col = colors[quad(mo, wk)]
+        right = x < W * 0.62
+        wid = 10.5 * len(name) + 6
+        lx = x + 14 if right else x - 14
+        x0 = lx if right else lx - wid
+        ly = y + 7
+        for off in (0, 24, -24, 48, -48, 72, -72, 96, -96, 120, -120, 144):
+            cand = y + 7 + off
+            if T + 18 <= cand <= H - B - 4 and not any(x0 < bx1 and x0 + wid > bx0 and abs(cand - by) < 23
+                                                      for bx0, bx1, by in placed):
+                ly = cand
+                break
+        placed.append((x0, x0 + wid, ly))
+        if abs(ly - (y + 7)) > 3:
+            labels += f'<line x1="{x:.1f}" y1="{y:.1f}" x2="{lx - (4 if right else -4):.1f}" y2="{ly - 7:.1f}" stroke="rgba(255,255,255,.3)"/>'
+        dots += f'<circle cx="{x:.1f}" cy="{y:.1f}" r="8" fill="{col}"/>'
+        labels += (f'<text x="{lx:.1f}" y="{ly:.1f}" font-size="20" fill="#f3efe7" text-anchor="{"start" if right else "end"}">'
+                   f'{esc(name)}</text>')
+    svg += labels + dots
+    svg += (f'<text x="{W - R}" y="{H - 12}" font-size="17" fill="rgba(255,255,255,.55)" text-anchor="end">1 month vs S&amp;P →</text>'
+            f'<text x="{L}" y="{H - 12}" font-size="17" fill="rgba(255,255,255,.55)">↑ 1 week vs S&amp;P</text>')
+    groups = {}
+    for name, mo, wk in pts:
+        groups.setdefault(quad(mo, wk), []).append(name)
+    glist = "".join(f'<div class="rq"><b style="color:{colors[g]}">{g}</b> {esc(", ".join(groups[g]))}</div>'
+                    for g in ("Leading", "Improving", "Weakening", "Lagging") if g in groups)
+    into = [n for n, _, w in sorted(pts, key=lambda p: -p[2]) if w > 0][:3]
+    out = [n for n, _, w in sorted(pts, key=lambda p: p[2]) if w < 0][:3]
+    tech = next((p for p in pts if p[0] == "Tech"), None)
+    line = (f'<div class="fine">This week money moved <b class="up">into {esc(", ".join(into) or "nothing")}</b> and '
+            f'<b class="down">out of {esc(", ".join(out) or "nothing")}</b> (vs the S&amp;P 500).'
+            + (f' Tech is {"leading" if tech[1] >= 0 and tech[2] >= 0 else "lagging" if tech[1] < 0 and tech[2] < 0 else "turning"}'
+               f' ({tech[2]:+.1f}% week, {tech[1]:+.1f}% month vs the S&amp;P), which matters most for the Nasdaq.' if tech else "")
+            + '</div>')
+    return card("Sector rotation", f'<svg class="chart" viewBox="0 0 {W} {H}">{svg}</svg>{glist}{line}',
+                "Where money is moving between the 11 parts of the S&P 500. Right = beat the S&P over the last month; "
+                "up = beat it over the last week. Leading (top right) = strong and still getting stronger. Weakening "
+                "(bottom right) = strong month but cooling this week. Lagging (bottom left) = weak. Improving (top left) = "
+                "weak month but picking up. Sectors usually travel round the map clockwise.", "wide", "rotation")
+
+
+EARN_EXTRA = ["ASML", "ADBE", "CSCO", "QCOM", "PEP", "TXN", "AMAT", "LRCX", "KLAC", "INTU", "ISRG", "BKNG", "PANW",
+              "SNPS", "CDNS", "GS", "MS", "WFC", "C", "DIS", "NKE", "SBUX", "MCD", "IBM", "SHOP", "ABNB", "CRWD", "TSM"]
+NQ_HEAVY = {"NVDA", "AAPL", "MSFT", "AMZN", "GOOGL", "META", "AVGO", "TSLA", "NFLX", "COST"}
+
+
+def earnings_data(now):
+    st = load_state("earnings", None)
+    try:
+        if st and (now - datetime.fromisoformat(st["t"])).total_seconds() < 12 * 3600:
+            return st
+    except Exception:
+        pass
+    text = get("https://www.alphavantage.co/query?function=EARNINGS_CALENDAR&horizon=3month&apikey=demo", timeout=25).decode()
+    rows = list(csv.DictReader(text.splitlines()))
+    if not rows or "symbol" not in rows[0]:
+        if st:
+            return st
+        raise ValueError("no earnings data")
+    watch = set(BIG_STOCKS) | set(EARN_EXTRA)
+    out = {"t": now.isoformat(),
+           "big": sorted(({"sym": r["symbol"], "name": r["name"].title(), "date": r["reportDate"], "est": r["estimate"],
+                           "when": r.get("timeOfTheDay", "")} for r in rows if r["symbol"] in watch),
+                         key=lambda r: (r["date"], r["sym"])),
+           "by_day": {}}
+    for r in rows:
+        out["by_day"][r["reportDate"]] = out["by_day"].get(r["reportDate"], 0) + 1
+    save_state("earnings", out)
+    return out
+
+
+def short_co(name):
+    """'Taiwan Semiconductor Manufacturing Company Limited' -> 'Taiwan Semiconductor Manufacturing'."""
+    n = re.sub(r"\s*[-,]?\s*(Class [A-Z]|Incorporated|Corporation|Company|Corp\.?|Inc\.?|Limited|Ltd\.?|Holdings?|"
+               r"Naamloze Vennootschap|N\.?V\.?|Plc|Co\b|The)\b", "", name, flags=re.I).strip(" ,-")
+    return n if len(n) <= 30 else n[:29].rsplit(" ", 1)[0]
+
+
+def earnings_card(now):
+    d = earnings_data(now)
+    today = now.strftime("%Y-%m-%d")
+    end = (now + timedelta(days=7)).strftime("%Y-%m-%d")
+    week = sum(n for k, n in d["by_day"].items() if today <= k < end)
+    big = [r for r in d["big"] if r["date"] >= today][:10]
+    rows = ""
+    for r in big:
+        dt = datetime.strptime(r["date"], "%Y-%m-%d")
+        days = (dt.date() - now.date()).days
+        when = {"pre-market": "before the open", "post-market": "after the close"}.get(r["when"], "")
+        star = "★ " if r["sym"] in NQ_HEAVY else ""
+        rows += (f'<div class="ev"><span class="evtime">{dt:%a %b %-d}</span><span class="evtitle">'
+                 f'<b>{star}{esc(r["sym"])}</b> {esc(short_co(r["name"]))}</span><span class="evnum">'
+                 f'{"today" if days == 0 else f"in {days}d"}{" · " + when if when else ""}'
+                 f'{" · est " + esc(r["est"]) if r["est"] else ""}</span></div>')
+    head = (f'<div class="fine" style="margin:0 0 6px">Next 7 days: <b>{week}</b> US companies report'
+            + (", none of the big names." if not any(today <= r["date"] < end for r in d["big"]) else ".") + '</div>')
+    return card("Earnings · big names", head + (rows or '<div class="dim">No big-name reports in the next 3 months.</div>'),
+                "When the biggest US companies report their results (Alpha Vantage's free earnings calendar). ★ = one of "
+                "the 10 heaviest Nasdaq-100 stocks: their results can move Nasdaq futures sharply, often the evening "
+                "before (after the close) or right at the 9:30 open. est = the expected earnings per share.",
+                "", "earnings")
+
+
+def insider_rows(url):
+    raw = get(url, timeout=20).decode("utf-8", "ignore")
+    i = [m.start() for m in re.finditer('class="tinytable"', raw)][-1]
+    t = raw[i:raw.find("</table>", i)]
+    out = []
+    for r in re.findall(r"<tr[^>]*>(.*?)</tr>", t, re.S)[1:]:
+        c = [html.unescape(re.sub("<[^>]+>", "", x)).replace("\xa0", " ").strip()
+             for x in re.findall(r"<td[^>]*>(.*?)</td>", r, re.S)]
+        if len(c) < 13:
+            continue
+        try:
+            val = float(re.sub(r"[^\d.\-]", "", c[12]) or 0)
+        except ValueError:
+            continue
+        out.append({"date": c[2], "sym": c[3].split(">")[-1].strip(), "co": c[4], "who": c[5], "title": c[6],
+                    "price": c[8], "value": abs(val)})
+    return out
+
+
+def insiders_card(now):
+    st = load_state("insiders", None)
+    try:
+        fresh = st and (now - datetime.fromisoformat(st["t"])).total_seconds() < 6 * 3600
+    except Exception:
+        fresh = False
+    if not fresh:
+        try:
+            st = {"t": now.isoformat(), "buys": insider_rows("http://openinsider.com/latest-insider-purchases-25k"),
+                  "sells": insider_rows("http://openinsider.com/latest-insider-sales-25k")}
+            save_state("insiders", st)
+        except Exception:
+            if not st:
+                raise
+    since = (now - timedelta(days=14)).strftime("%Y-%m-%d")
+
+    def block(items, n, cls):
+        seen, keep = set(), []
+        for x in sorted(items, key=lambda x: -x["value"]):
+            k = (x["sym"], x["who"])
+            if x["date"] >= since and k not in seen:
+                seen.add(k)
+                keep.append(x)
+        return "".join(
+            f'<div class="ins"><div><b>{esc(x["sym"])}</b> <span class="dim">{esc(x["co"][:30])}</span>'
+            f'<div class="fine" style="margin:1px 0 0">{esc(x["who"][:34])} · {esc(x["title"][:22])} · {esc(x["date"][5:])} at {esc(x["price"])}</div></div>'
+            f'<b class="{cls}">${x["value"] / 1e6:,.1f}M</b></div>' if x["value"] >= 1e6 else
+            f'<div class="ins"><div><b>{esc(x["sym"])}</b> <span class="dim">{esc(x["co"][:30])}</span>'
+            f'<div class="fine" style="margin:1px 0 0">{esc(x["who"][:34])} · {esc(x["title"][:22])} · {esc(x["date"][5:])} at {esc(x["price"])}</div></div>'
+            f'<b class="{cls}">${x["value"] / 1e3:,.0f}K</b></div>' for x in keep[:n]) or '<div class="dim">None in the last 14 days.</div>'
+    body = switcher([("Biggest buys", block(st["buys"], 8, "up")), ("Biggest sells", block(st["sells"], 8, "down"))], "ins")
+    return card("Insider moves · 14 days", body,
+                "Company bosses, directors and 10%+ owners must report their own share trades to the SEC within 2 business "
+                "days (via OpenInsider). Buys are the stronger signal: people sell for many reasons (taxes, a house), but "
+                "usually buy only when they think the stock will rise. '10%' = a big outside owner such as a fund. "
+                "Not investment advice.", "", "insiders")
+
+
+BRIEF5_CSS = """
+.glgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.gl { background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.07); border-radius: 12px; padding: 8px 10px; }
+.gll { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.55); }
+.glv { font: 650 16px -apple-system, sans-serif; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.gls { font-size: 11px; color: rgba(255,255,255,.55); margin-top: 1px; }
+.glnews { margin-top: 10px; font: 14px/1.45 Georgia, serif; color: #fff; }
+.ins { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0;
+       border-bottom: 1px solid rgba(255,255,255,.07); font-size: 12.5px; }
+.ins:last-child { border-bottom: 0; }
+.rq { font-size: 12.5px; padding: 3px 0; } .rq b { display: inline-block; min-width: 82px; }
+"""
+
+
+# ---------------------------------------------------------------- search across every page
+SEARCH_PAGES = [("brief", "Brief"), ("daily", "Daily"), ("crypto", "Crypto"), ("world", "World"),
+                ("trading", "Trading"), ("business", "Business"), ("links", "Links")]
+CARD_RE = re.compile(r'<(section|div|article)( class="(?:card|story)(?:\s[^"]*)?")(\s+id=["\'][^"\']*["\'])?')
+HASH_JS = """<script id="hashgo">(() => {
+  const go = () => {
+    const id = decodeURIComponent(location.hash.slice(1)); if (!id) return;
+    const el = document.getElementById(id); if (!el) return;
+    for (let p = el; p && p !== document.body; p = p.parentElement) {
+      if (p.classList && p.classList.contains('mkt') && p.id && p.id.startsWith('m-') && typeof pick === 'function') pick(p.id.slice(2));
+      if (p.classList && p.classList.contains('swp') && p.hidden) {
+        const b = document.querySelector('.sw[data-k="' + p.dataset.k + '"][data-i="' + p.dataset.i + '"]'); if (b) b.click(); }
+    }
+    setTimeout(() => { el.scrollIntoView({block: 'start'}); el.style.outline = '2px solid #f9b862'; el.style.outlineOffset = '3px';
+      setTimeout(() => { el.style.outline = ''; }, 2500); }, 80);
+  };
+  addEventListener('hashchange', go);
+  if (document.readyState !== 'loading') go(); else addEventListener('DOMContentLoaded', go);
+})();</script>"""
+
+
+def _plain(h):
+    h = re.sub(r"<(script|style|svg)\b.*?</\1>", " ", h, flags=re.S | re.I)
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", h))).strip()
+
+
+def build_search():
+    """Gives every card on every page an id, adds the jump-to-card script, and writes search.html with an index."""
+    idx = []
+    for page, label in SEARCH_PAGES:
+        f = OUT / f"{page}.html"
+        if not f.exists():
+            continue
+        src = f.read_text()
+        n = [0]
+
+        def tag(m):
+            if m.group(3):
+                return m.group(0)
+            n[0] += 1
+            return f'<{m.group(1)}{m.group(2)} id="q{page[0]}{n[0]}"'
+        src = CARD_RE.sub(tag, src)
+        if 'id="hashgo"' not in src:
+            src = src.replace("</body>", HASH_JS + "</body>", 1)
+        f.write_text(src)
+        segs = dict(re.findall(r'<button data-m="([^"]+)">([^<]+)</button>', src))
+        mk = [(m.start(), m.group(1)) for m in re.finditer(r'<div class="mkt" id="m-([^"]+)"', src)]
+        starts = [(m.start(), re.search(r'id=["\']([^"\']+)', m.group(0)).group(1)) for m in CARD_RE.finditer(src)]
+        for i, (pos, cid) in enumerate(starts):
+            chunk = src[pos:starts[i + 1][0] if i + 1 < len(starts) else len(src)]
+            if chunk.startswith("<article") and idx and idx[-1]["p"] == page:
+                pass
+            t = re.search(r"<h[123][^>]*>(.*?)</h[123]>", chunk, re.S)
+            title = _plain(t.group(1)) if t else ""
+            text = _plain(chunk)[:1400]
+            if not text:
+                continue
+            seg = next((k for p0, k in reversed(mk) if p0 < pos), None)
+            where = label + (f" · {html.unescape(segs.get(seg, seg))}" if seg and page == "trading" else "")
+            idx.append({"p": page, "id": cid, "w": where, "t": title[:90] or text[:60], "x": text})
+    (OUT / "search.html").write_text(SEARCH_PAGE.replace("__IDX__", json.dumps(idx, ensure_ascii=False).replace("</", "<\\/")))
+    return len(idx)
+
+
+SEARCH_PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+:root { color-scheme: dark; } * { box-sizing: border-box; }
+body { margin: 0; padding: 14px 14px 20px; background: transparent; color: #f3efe7; font: 13px/1.45 -apple-system, BlinkMacSystemFont, sans-serif; }
+.kicker { font-size: 10px; font-weight: 800; letter-spacing: .16em; color: #f9b862; }
+h1 { margin: 2px 0 10px; font: 400 24px/1.1 Georgia, serif; }
+#q { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(249,184,98,.45); background: rgba(0,0,0,.35);
+     color: #fff; font: 16px -apple-system, sans-serif; outline: none; }
+.hint { font-size: 11px; color: rgba(255,255,255,.5); margin: 6px 2px 12px; }
+.r { display: block; width: 100%; text-align: left; cursor: pointer; margin: 0 0 8px; padding: 10px 12px; border-radius: 14px;
+     background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.11); color: inherit; font: inherit; }
+.r:hover { border-color: rgba(249,184,98,.5); }
+.w { font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #f9b862; }
+.t { font-weight: 650; font-size: 14px; margin: 2px 0; }
+.x { font-size: 12px; color: rgba(255,255,255,.65); }
+mark { background: rgba(249,184,98,.35); color: #fff; border-radius: 3px; padding: 0 1px; }
+</style></head><body>
+<div class="kicker">SEARCH</div><h1>Find anything in My OS</h1>
+<input id="q" type="search" placeholder="A coin, country, stock, trade date (12-17)…" autocomplete="off" autofocus>
+<div class="hint" id="hint">Searches every card on every page. Tap a result to jump straight to it.</div>
+<div id="res"></div>
+<script>
+const IDX = __IDX__;
+const q = document.getElementById('q'), res = document.getElementById('res'), hint = document.getElementById('hint');
+const esc = s => s.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const go = (p, id) => { if (window.parent !== window && parent.myosGo) parent.myosGo(p, id); else location.href = p + '.html#' + id; };
+function run() {
+  const words = q.value.toLowerCase().trim().split(/\\s+/).filter(Boolean);
+  if (!words.length) { res.innerHTML = ''; hint.textContent = 'Searches every card on every page (' + IDX.length + ' cards). Tap a result to jump straight to it.'; return; }
+  const hits = [];
+  for (const e of IDX) {
+    const T = e.t.toLowerCase(), X = e.x.toLowerCase();
+    if (!words.every(w => T.includes(w) || X.includes(w) || e.w.toLowerCase().includes(w))) continue;
+    hits.push([words.filter(w => T.includes(w)).length * 10 + words.reduce((a, w) => a + X.split(w).length - 1, 0), e]);
+  }
+  hits.sort((a, b) => b[0] - a[0]);
+  hint.textContent = hits.length ? hits.length + ' result' + (hits.length > 1 ? 's' : '') : 'Nothing found.';
+  const re = new RegExp('(' + words.map(w => w.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')).join('|') + ')', 'gi');
+  res.innerHTML = hits.slice(0, 40).map(([_, e]) => {
+    const X = e.x.toLowerCase(); let i = Math.min(...words.map(w => { const k = X.indexOf(w); return k < 0 ? 1e9 : k; }));
+    if (i === 1e9) i = 0;
+    const a = Math.max(0, i - 60), snip = (a ? '…' : '') + e.x.slice(a, a + 170) + (a + 170 < e.x.length ? '…' : '');
+    return '<button class="r" data-p="' + e.p + '" data-id="' + e.id + '"><div class="w">' + esc(e.w) + '</div><div class="t">' +
+      esc(e.t).replace(re, '<mark>$1</mark>') + '</div><div class="x">' + esc(snip).replace(re, '<mark>$1</mark>') + '</div></button>';
+  }).join('');
+  res.querySelectorAll('.r').forEach(b => b.onclick = () => go(b.dataset.p, b.dataset.id));
+}
+q.addEventListener('input', run); run();
+</script></body></html>"""
 
 
 BRIEF_CSS = """
@@ -2799,7 +3182,7 @@ def replay_item(t):
 
 def lab_data(now):
     """Re-runs the MAMBA rules on the last 60 days of 5-minute prices with several stop rules (cached 3 hours)."""
-    lab = load_state("lab3", None)
+    lab = load_state("lab4", None)
     try:
         if lab and (now - datetime.fromisoformat(lab["built"])).total_seconds() < 3 * 3600:
             return lab
@@ -2817,7 +3200,7 @@ def lab_data(now):
         except Exception:
             continue
         ok = WINDOWS[market]["days"]
-        stops, replays = {}, []
+        stops, replays, skips = {}, [], []
         for label, extra in LAB_STOPS[market]:
             try:
                 M.mamba(market, data, 60, **dict(cfg, **extra))
@@ -2830,12 +3213,15 @@ def lab_data(now):
             stops[label] = sorted(per.items())
             if label == LAB_BASE[market]:
                 replays = [replay_item(t) for t in mine[-14:]]
-        out[market] = {"stops": stops, "replays": replays}
+                skips = [{"day": x["day"].isoformat(), "side": x["direction"], "time": x["time"].strftime("%H:%M"),
+                          "why": x["why"], "net": x["net"]}
+                         for x in getattr(M.mamba, "skips", []) if x["day"].weekday() in ok]
+        out[market] = {"stops": stops, "replays": replays, "skips": skips}
     if (lab or {}).get("nasdaq") and "nasdaq" not in out:
         out["nasdaq"] = lab["nasdaq"]
     if (lab or {}).get("gold") and "gold" not in out:
         out["gold"] = lab["gold"]
-    save_state("lab3", out)
+    save_state("lab4", out)
     return out
 
 
@@ -2852,9 +3238,12 @@ def eval_sim(days_net):
         floor = floor_of(peak)
         if bal - floor <= DD_BUFFER:      # too close to the floor: the script sits out
             r["skipped"] += 1
+            r.setdefault("sat_out", []).append((d, n))
             r["real"].append((d, 0.0))
             r["path"].append((d, bal, floor, ""))
             continue
+        if n < -DAY_STOP:
+            r.setdefault("capped", []).append((d, n))
         n = max(n, -DAY_STOP)
         start = start or d
         bal += n
@@ -3094,6 +3483,7 @@ or blown account. The Nasdaq script caps its stop at 60 points; the gold script 
 candle. Results for other contract counts are scaled from 6 contracts (2/2/1/1 split kept in proportion). Only the script's
 own days count (Nasdaq Mon-Thu, gold Sun-Thu nights). Past results
 on a short window can flatter a setting by luck; this is a research tool, not advice.</p></section>
+{funded_html(now)}
 </div>"""
 
 
@@ -3829,6 +4219,7 @@ def tracker_empty_html(m, now):
     return f"""<div class="mkt" id="m-{m["key"]}"><header><div><div class="kicker">{esc(m["kicker"])}</div>
 <h1>{esc(m["title"])}</h1></div><div class="updated">Tracking starts {s:%a %b %-d, %-I:%M %p} NY</div></header>
 <div class="kpis">{kpi_html}</div>
+{scoreboard_html(now)}
 <section class="card"><h2>Equity vs drawdown floor</h2><div class="chart">{equity_svg([])}</div></section>
 <section class="card"><h2>What this tracks</h2><ul class="lessons">
 <li><span>📍</span><div>The same Nasdaq Select script as the live one, sized <b>8 contracts</b> (3 at Target 1, 3 at Target 2,
@@ -3840,6 +4231,230 @@ Its trades are copied here from its TradingView Strategy Report after each Nasda
 </ul></section>
 <section class="card"><h2>Trade log</h2><p class="note">No trades yet. The first window is {s:%A %b %-d}, 9:30-11:00 AM NY.</p></section>
 </div>"""
+
+
+# ---------------------------------------------------------------- tracker scoreboard (Trading > NQ 8× tracker)
+TRACK_START = "2026-12-21"      # first session of the 8-contract tracker
+
+
+def script_sessions(start, now, days, end_hour=11):
+    """The script's own trading days from start to now (today counts once its window is over)."""
+    d, out = datetime.strptime(start, "%Y-%m-%d").date(), []
+    while d <= now.date():
+        if d.weekday() in days and (d < now.date() or now.hour >= end_hour):
+            out.append(d)
+        d += timedelta(days=1)
+    return out
+
+
+def nth_session(start, days, n):
+    d, k = datetime.strptime(start, "%Y-%m-%d").date(), 0
+    while True:
+        if d.weekday() in days:
+            k += 1
+            if k == n:
+                return d
+        d += timedelta(days=1)
+
+
+def scoreboard_html(now):
+    """Live 6-contract script vs the 8-contract tracker (and gold), week by week from Dec 21."""
+    groups = [("Live NQ 6", "TradersPost Paper",
+               [t for t in trades(TRADE_MARKETS["nasdaq"]) if t["kind"] == "Paper" and t["day"] >= TRACK_START]),
+              ("Tracker 8", "TradingView only",
+               [t for t in trades(TRACKERS["nq8"]) if t["day"] >= TRACK_START]),
+              ("Gold 6", "TradersPost Paper 2",
+               [t for t in trades(TRADE_MARKETS["gold"]) if t["kind"] == "Paper" and t["day"] >= TRACK_START])]
+    monday = (now - timedelta(days=now.weekday())).strftime("%Y-%m-%d")
+    rows = ""
+    for name, where, ts in groups:
+        nets = [t["net"] for t in ts]
+        wk = sum(t["net"] for t in ts if t["day"] >= monday)
+        tot = sum(nets)
+        rows += (f'<tr><td><b>{esc(name)}</b><div class="fine">{esc(where)}</div></td>'
+                 f'<td class="{"good" if wk >= 0 else "bad"}">{money(wk) if ts else "—"}</td>'
+                 f'<td class="{"good" if tot >= 0 else "bad"}">{money(tot) if ts else "—"}</td>'
+                 f'<td>{sum(1 for n in nets if n > 0)}/{len(ts)}</td>'
+                 f'<td>{(money(max(nets)) + "<br>" + money(min(nets))) if nets else "—"}</td></tr>')
+    live, trk = groups[0][2], groups[1][2]
+    days = WINDOWS["nq8"]["days"]
+    done = len(script_sessions(TRACK_START, now, days))
+    review = nth_session(TRACK_START, days, 15)
+    if not trk and not live:
+        verdict = (f"Nothing to compare yet: the first session is {nth_session(TRACK_START, days, 1):%a %b %-d}, "
+                   f"9:30-11:00 AM NY.")
+    else:
+        lv, tv = sum(t["net"] for t in live), sum(t["net"] for t in trk)
+        expect = lv * 8 / 6
+        lead = tv - lv
+        verdict = (f"The tracker is <b class=\"{'good' if lead >= 0 else 'bad'}\">{'ahead of' if lead >= 0 else 'behind'} "
+                   f"the live script by {money(abs(lead), False)}</b>. At 8/6 of the live result it would be about "
+                   f"{money(expect)}; a big gap from that means the two took different trades (check its TradingView "
+                   f"Strategy Report).")
+    weeks = []
+    d = datetime.strptime(TRACK_START, "%Y-%m-%d")
+    d -= timedelta(days=d.weekday())
+    while d.strftime("%Y-%m-%d") <= monday:
+        a, b = d.strftime("%Y-%m-%d"), (d + timedelta(days=7)).strftime("%Y-%m-%d")
+        weeks.append((d, [sum(t["net"] for t in ts if a <= t["day"] < b) for _, _, ts in groups],
+                      [sum(1 for t in ts if a <= t["day"] < b) for _, _, ts in groups]))
+        d += timedelta(days=7)
+    wrows = "".join(f'<tr><td>Week of {w:%b %-d}</td>' + "".join(
+        f'<td class="{"good" if v >= 0 else "bad"}">{money(v) if n else "—"}</td>' for v, n in zip(vals, ns)) + '</tr>'
+        for w, vals, ns in reversed(weeks)) or f'<tr><td colspan="4">Starts the week of Dec 21.</td></tr>'
+    pct = min(100, done / 15 * 100)
+    return f"""<section class="card"><h2>Scoreboard · from Dec 21</h2>
+<table class="sb"><tr><th>Script</th><th>This week</th><th>Since Dec 21</th><th>Won</th><th>Best / worst</th></tr>{rows}</table>
+<p class="note">{verdict}</p>
+<div class="sbbar"><i style="width:{pct:.0f}%"></i></div>
+<p class="fine">Session {done} of 15-20 before the review (15th session: {review:%a %b %-d}). Then the tracker and the live
+script go side by side in a table, and the tracker moves to TradersPost paper only if you OK it.</p>
+<h2 style="margin-top:14px">Week by week</h2>
+<table><tr><th>Week</th><th>Live NQ 6</th><th>Tracker 8</th><th>Gold 6</th></tr>{wrows}</table></section>"""
+
+
+# ---------------------------------------------------------------- missed trades (setups the rules skipped)
+def missed_html(m, now):
+    """Setups the script's own filters skipped in the last 60 days (MAMBA replay), and what each would have made."""
+    lab = lab_data(now) or {}
+    d = lab.get(m["key"]) or {}
+    sk = sorted(d.get("skips") or [], key=lambda x: (x["day"], x["time"]))
+    base = (d.get("stops") or {}).get(LAB_BASE[m["key"]], [])
+    if not sk and not base:
+        return ""
+    sim = eval_sim(base) if base else {}
+    tot = sum(x["net"] for x in sk)
+    won = sum(1 for x in sk if x["net"] > 0)
+    rows = "".join(
+        f'<tr><td>{x["day"][5:]}</td><td>{esc(x["time"])}</td><td>{esc(x["side"])}</td><td>{esc(x["why"])}</td>'
+        f'<td class="{"good" if x["net"] >= 0 else "bad"}">{money(x["net"])}</td></tr>' for x in reversed(sk[-30:]))
+    acct = "".join(
+        f'<tr><td>{dd[5:]}</td><td>—</td><td>—</td><td>Sat out: within $250 of the drawdown floor</td>'
+        f'<td class="{"good" if n >= 0 else "bad"}">{money(n)}</td></tr>' for dd, n in sim.get("sat_out", []))
+    acct += "".join(
+        f'<tr><td>{dd[5:]}</td><td>—</td><td>—</td><td>$1,250 daily stop closed it early</td>'
+        f'<td class="bad">{money(n)} → {money(-DAY_STOP)}</td></tr>' for dd, n in sim.get("capped", []))
+    if sk:
+        verdict = (f"In the last 60 days the rules skipped <b>{len(sk)}</b> setups. {won} would have won and "
+                   f"{len(sk) - won} lost; together they would have made <b class=\"{'good' if tot >= 0 else 'bad'}\">"
+                   f"{money(tot)}</b> at 6 contracts, so skipping them "
+                   f"{'saved you ' + money(-tot, False) if tot < 0 else 'cost you ' + money(tot, False) + ' of profit'}.")
+    else:
+        verdict = "No setups were skipped by the script's filters in the last 60 days."
+    built = (lab.get("built") or "")[:16].replace("T", " ")
+    return f"""<section class="card"><h2>Missed trades · last 60 days</h2>
+<p class="note">{verdict}</p>
+<table class="mtab"><tr><th>Day</th><th>Time</th><th>Side</th><th>Why the rules skipped it</th><th>If taken</th></tr>{acct}{rows}</table>
+<p class="fine">From the MAMBA replay of the script's own rules on Yahoo 5-minute prices (re-run {esc(built)} NY), at 6
+contracts with the script's exits. "If taken" is what that setup would have made had the rule let it through; a later
+setup the same day may still have been taken. The script has no news filter: the Calendar and News impact tabs show
+news days. Past results only, not advice.</p></section>"""
+
+
+# ---------------------------------------------------------------- funded account simulator (What-if)
+FUNDED_LOCK = START_BALANCE + 100      # funded floor stops trailing at $50,100
+PAYOUT_DAYS, PAYOUT_MIN_DAY, PAYOUT_SHARE, PAYOUT_MAX, TRADER_SPLIT = 5, 150, 0.5, 2500, 0.9
+
+
+def funded_sim(days_net):
+    """A Select Flex funded account (rules from paper-trading/select50k-notes.md): $2,000 end-of-day trailing floor
+    that locks at $50,100, a payout after every 5 winning days of $150+ (50% of the profit, at most $2,500, you keep
+    90%), the scripts' $1,250 daily stop and $250 floor buffer. A blown account starts a fresh one."""
+    r = {"payouts": [], "blows": [], "path": [], "sat": 0}
+    bal = peak = START_BALANCE
+    wins = 0
+    for d, n in days_net:
+        floor = min(peak - DRAWDOWN, FUNDED_LOCK)
+        if bal - floor <= DD_BUFFER:
+            r["sat"] += 1
+            r["path"].append((d, bal, floor, ""))
+            continue
+        n = max(n, -DAY_STOP)
+        bal += n
+        peak = max(peak, bal)
+        floor = min(peak - DRAWDOWN, FUNDED_LOCK)
+        ev = ""
+        if bal <= floor:
+            ev = "blown"
+            r["blows"].append(d)
+        else:
+            if n >= PAYOUT_MIN_DAY:
+                wins += 1
+            if wins >= PAYOUT_DAYS and bal > START_BALANCE:
+                amt = round(min(PAYOUT_SHARE * (bal - START_BALANCE), PAYOUT_MAX), 2)
+                bal -= amt
+                r["payouts"].append((d, amt))
+                wins, ev = 0, "payout"
+        r["path"].append((d, bal, floor, ev))
+        if ev == "blown":
+            bal = peak = START_BALANCE
+            wins = 0
+    r["bal"], r["wins"] = bal, wins
+    return r
+
+
+def funded_svg(r, color):
+    path = r["path"]
+    if not path:
+        return ""
+    W, H = 900, 360
+    vals = [b for _, b, _, _ in path] + [f for _, _, f, _ in path]
+    lo, hi = min(vals) - 150, max(vals) + 250
+    fx = lambda i: 80 + i * (W - 110) / max(len(path) - 1, 1)
+    fy = lambda v: 25 + (H - 65) * (1 - (v - lo) / (hi - lo))
+    out = (f'<line x1="80" x2="{W - 30}" y1="{fy(START_BALANCE):.1f}" y2="{fy(START_BALANCE):.1f}" stroke="#8a8782" '
+           f'stroke-dasharray="6 6"/><text x="74" y="{fy(START_BALANCE) + 6:.1f}" font-size="22" fill="#8a8782" '
+           f'text-anchor="end">$50,000</text>')
+    out += (f'<polyline points="{" ".join(f"{fx(i):.1f},{fy(f):.1f}" for i, (_, _, f, _) in enumerate(path))}" fill="none" '
+            f'stroke="#dc2626" stroke-width="2.5" stroke-dasharray="4 4"/>'
+            f'<polyline points="{" ".join(f"{fx(i):.1f},{fy(b):.1f}" for i, (_, b, _, _) in enumerate(path))}" fill="none" '
+            f'stroke="{color}" stroke-width="3.5"/>')
+    paid = dict(r["payouts"])
+    for i, (d, b, f, ev) in enumerate(path):
+        if ev:
+            c2 = "#16a34a" if ev == "payout" else "#dc2626"
+            lab = f"PAYOUT ${paid[d]:,.0f}" if ev == "payout" else "BLOWN"
+            out += (f'<circle cx="{fx(i):.1f}" cy="{fy(b):.1f}" r="11" fill="{c2}" stroke="#fff" stroke-width="2"/>'
+                    f'<text x="{fx(i):.1f}" y="{fy(b) - 14:.1f}" font-size="24" font-weight="800" fill="{c2}" '
+                    f'text-anchor="middle">{lab}</text>')
+    out += (f'<text x="80" y="{H - 8}" font-size="22" fill="#8a8782">{path[0][0][5:]}</text><text x="{W - 30}" y="{H - 8}" '
+            f'font-size="22" fill="#8a8782" text-anchor="end">{path[-1][0][5:]}</text>')
+    return f'<svg viewBox="0 0 {W} {H}">{out}</svg>'
+
+
+def funded_html(now):
+    lab = lab_data(now) or {}
+    views = []
+    for key, cs in (("nasdaq", (6, 8)), ("gold", (6, 8))):
+        base = ((lab.get(key) or {}).get("stops") or {}).get(LAB_BASE[key])
+        if not base:
+            continue
+        for ci, c in enumerate(cs):
+            r = funded_sim([(d, n * c / 6) for d, n in base])
+            paid = sum(a for _, a in r["payouts"])
+            pays = ", ".join(f"{d[5:]} {money(a, False)}" for d, a in r["payouts"]) or "none yet"
+            pills = (f'<div class="pills"><span class="good">{len(r["payouts"])} payout{"s" if len(r["payouts"]) != 1 else ""}</span>'
+                     f'<span>Withdrawn {money(paid, False)}</span><span class="good">You keep {money(paid * TRADER_SPLIT, False)} (90%)</span>'
+                     f'<span class="{"bad" if r["blows"] else ""}">{len(r["blows"])} blown</span>'
+                     f'<span>Balance now {money(r["bal"], False)} · {r["wins"]}/5 winning days to the next payout</span></div>')
+            views.append((f"{TRADE_MARKETS[key]['name']} {c}",
+                          pills + account_wrap(funded_svg(r, LAB_COLORS[ci])) +
+                          f'<p class="fine">Payouts: {esc(pays)}.'
+                          + (f' Blown: {", ".join(d[5:] for d in r["blows"])} (a fresh account starts the next day).' if r["blows"] else "")
+                          + (f' Sat out {r["sat"]} day{"s" if r["sat"] != 1 else ""} within $250 of the floor.' if r["sat"] else "")
+                          + '</p>'))
+    if not views:
+        return ""
+    return f"""<section class="card"><h2>If it were funded · last 60 days</h2>{switcher(views, "fund")}
+<p class="fine">The same replayed days run through a Tradeify Select Flex funded account, using the rules in your notes:
+$2,000 end-of-day trailing floor that locks at $50,100, a payout after every 5 winning days of $150 or more (50% of the
+profit, at most $2,500, you keep 90%), plus the script's $1,250 daily stop and $250 floor buffer. Solid line = balance,
+red dashes = floor. Simplified: Tradeify's exact payout terms (minimums, buffers, review time) can differ, so check their
+site before counting on it. Contract counts other than 6 are scaled. Past results, not advice.</p></section>"""
+
+
+def account_wrap(svg):
+    return f'<div class="chart">{svg}</div>' if svg else ""
 
 
 def market_html(m, now):
@@ -3924,9 +4539,11 @@ from the real paper fills in the table.</p></section>"""
 <header><div><div class="kicker">{esc(m['kicker'])}</div><h1>{esc(m['title'])}</h1></div>
 <div class="updated">Updated {now:%-I:%M %p} NY</div></header>
 <div class="kpis">{kpi_html}</div>
+{scoreboard_html(now) if m.get("tracker") else ""}
 {safety_html(m, ts, bal, peak, floor, now)}
 {today_html}
 <section class="card"><h2>What we could do better</h2><ul class="lessons">{lessons}</ul></section>
+{"" if m.get("tracker") else missed_html(m, now)}
 <section class="card"><div class="chart">{equity_svg(paper)}</div></section>
 <section class="card"><div class="chart">{risk_bars_svg(ts)}</div></section>
 <section class="card"><h2>Every trade</h2><table><tr><th>Day</th><th>Account</th><th>Side</th><th>Risked</th>
@@ -3937,6 +4554,10 @@ from the real paper fills in the table.</p></section>"""
 
 TRADING_CSS = """
 * { box-sizing: border-box; }
+.sb td:first-child, .sb td:nth-child(5) { white-space: nowrap; }
+.mtab td:first-child, .mtab td:nth-child(2) { white-space: nowrap; }
+.sbbar { height: 8px; border-radius: 4px; background: #eceae6; overflow: hidden; margin: 8px 0 2px; }
+.sbbar i { display: block; height: 100%; background: #f9b862; border-radius: 4px; }
 body { margin: 0; padding: 14px 14px 20px; background: transparent; color: #1b1a18;
        font: 13px/1.45 -apple-system, BlinkMacSystemFont, sans-serif; }
 header { display: flex; justify-content: space-between; align-items: flex-end; margin: 2px 4px 12px; color: #fff; }
@@ -3994,4 +4615,6 @@ if __name__ == "__main__":
         build_daily()
     if what == "all":
         build_brief()
+    if what in ("search", "brief", "trading", "crypto", "world", "links", "daily", "business", "all"):
+        build_search()
     print("ok", what)
