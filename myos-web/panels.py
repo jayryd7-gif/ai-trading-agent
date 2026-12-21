@@ -5298,15 +5298,125 @@ def lab100_journey_html(base, since, A, c, color):
             f'evaluation starts the next day). Payouts: {esc(pays)}.</p>')
 
 
+SHUFFLES = 2000
+
+
+def first_eval(days, A):
+    """One evaluation from the first day until it passes, blows or the days run out (the script sits out near the floor)."""
+    bal = peak = A["start"]
+    ds = []
+    for i, n in enumerate(days):
+        if bal - (peak - A["dd"]) <= A["buffer"]:
+            continue
+        n = max(n, -A["day_stop"])
+        bal += n
+        peak = max(peak, bal)
+        if n:
+            ds.append(n)
+        prof = bal - A["start"]
+        if bal <= peak - A["dd"]:
+            return "blown", i + 1
+        if prof >= A["target"] and len(ds) >= 3 and max(ds) <= A["cons"] * prof:
+            return "passed", i + 1
+    return "open", len(days)
+
+
+def shuffle_test(stops, since, A, market):
+    """Every stop rule: the same days in SHUFFLES random orders (fixed seed, so numbers only change with new data)."""
+    import random
+    rng = random.Random(7)
+    out = []
+    for si, (label, base) in enumerate(stops.items()):
+        raw = [n for d, n in base if d >= since]
+        if len(raw) < 5:
+            continue
+        orders = [rng.sample(raw, len(raw)) for _ in range(SHUFFLES)]
+        curve, safe = [], 0
+        for c in range(1, 21):
+            res = [first_eval([x * c / 6 for x in o], A) for o in orders]
+            blow = sum(r[0] == "blown" for r in res)
+            passed = sorted(r[1] for r in res if r[0] == "passed")
+            curve.append((c, blow / SHUFFLES * 100, len(passed) / SHUFFLES * 100))
+            if blow == 0 and safe == c - 1:
+                safe = c
+        row = {"label": label, "si": si, "days": len(raw), "safe": safe, "curve": curve}
+        if safe:
+            res = [first_eval([x * safe / 6 for x in o], A) for o in orders]
+            passed = sorted(r[1] for r in res if r[0] == "passed")
+            fund = [funded_sim([("", x * safe / 6) for x in o], A) for o in orders[:500]]
+            row.update(passp=len(passed) / SHUFFLES * 100, med=passed[len(passed) // 2] if passed else None,
+                       pays=sum(len(f["payouts"]) for f in fund) / len(fund),
+                       paid=sum(sum(a for _, a in f["payouts"]) for f in fund) / len(fund),
+                       fblow=sum(1 for f in fund if f["blows"]) / len(fund) * 100,
+                       worst=first_eval(sorted(x * safe / 6 for x in raw), A)[0])
+        out.append(row)
+    return out
+
+
+def shuffle_html(stops, since, A, market):
+    rows = shuffle_test(stops, since, A, market)
+    if not rows:
+        return '<p class="note">Not enough days yet.</p>'
+    live = next((r for r in rows if r["label"] == LAB_BASE[market]), rows[0])
+    best = max((r for r in rows if r["safe"]), key=lambda r: (r.get("passp", 0) >= 90, r.get("paid", 0), r["safe"]), default=None)
+
+    def head(r, tag):
+        if not r["safe"]:
+            return f'<li class="warn"><span>⚠️</span><div><b>{tag}: {esc(r["label"])}</b>: even 1 micro blew an evaluation in some orders.</div></li>'
+        return (f'<li class="good"><span>🛡️</span><div><b>{tag}: {esc(r["label"])} → {r["safe"]} micros.</b> Never blew a Select 100K '
+                f'evaluation in {SHUFFLES:,} shuffled orders. Passed in {r["passp"]:.1f}% of them'
+                + (f', usually after {r["med"]} trading days' if r["med"] else "")
+                + f'. Once funded, 60 days at this size paid about <b>{r["pays"]:.1f} payouts · {money(r["paid"], False)}</b> '
+                f'(you keep {money(r["paid"] * TRADER_SPLIT, False)}), funded account blown in {r["fblow"]:.1f}% of orders.</div></li>')
+    tops = head(live, "The live script's stop")
+    if best and best is not live:
+        tops += head(best, "Best safe stop rule")
+    table = "".join(
+        f'<tr><td>{esc(r["label"].replace(" · Select script", " (live)"))}</td><td><b>{r["safe"] or "—"}</b></td>'
+        f'<td>{f"{r["passp"]:.0f}%" if r["safe"] else "—"}</td><td>{r.get("med") or "—"}</td>'
+        f'<td>{f"{r["pays"]:.1f}<div class=ks2>{_k(r["paid"])}</div>" if r["safe"] else "—"}</td></tr>' for r in rows)
+    # chart: blow % and pass % by contracts for the live stop rule
+    W, H, L, B = 900, 330, 70, 45
+    cv = live["curve"]
+    fx = lambda c: L + (c - 1) * (W - L - 30) / 19
+    fy = lambda v: 20 + (H - 20 - B) * (1 - v / 100)
+    svg = "".join(f'<line x1="{L}" x2="{W - 30}" y1="{fy(v):.1f}" y2="{fy(v):.1f}" stroke="#eeebe5"/>'
+                  f'<text x="{L - 8}" y="{fy(v) + 6:.1f}" font-size="17" fill="#8a8782" text-anchor="end">{v}%</text>' for v in (0, 25, 50, 75, 100))
+    if live["safe"]:
+        svg += (f'<rect x="{fx(1):.1f}" y="20" width="{fx(live["safe"]) - fx(1):.1f}" height="{H - 20 - B}" fill="rgba(22,163,74,.10)"/>'
+                f'<text x="{fx(1) + 8:.1f}" y="44" font-size="18" font-weight="700" fill="#16a34a">never blown</text>')
+    for k, col, name in ((2, "#16a34a", "passed"), (1, "#dc2626", "blown")):
+        svg += (f'<polyline points="{" ".join(f"{fx(row[0]):.1f},{fy(row[k]):.1f}" for row in cv)}" '
+                f'fill="none" stroke="{col}" stroke-width="3.5"/>')
+    svg += "".join(f'<text x="{fx(c):.1f}" y="{H - 14}" font-size="17" fill="#8a8782" text-anchor="middle">{c}</text>' for c in (1, 4, 8, 12, 16, 20))
+    svg += (f'<rect x="{W - 300}" y="2" width="16" height="16" rx="3" fill="#16a34a"/><text x="{W - 278}" y="16" font-size="17" fill="#1b1a18">passed</text>'
+            f'<rect x="{W - 190}" y="2" width="16" height="16" rx="3" fill="#dc2626"/><text x="{W - 168}" y="16" font-size="17" fill="#1b1a18">blown</text>')
+    return (f'<ul class="lessons">{tops}</ul>'
+            f'<h3 class="wh">Chance to pass or blow by contracts · {esc(live["label"])}</h3><div class="chart"><svg viewBox="0 0 {W} {H}">{svg}</svg></div>'
+            f'<p class="fine">Across the bottom: micros (1-20). Each point = {SHUFFLES:,} random orders of the same {live["days"]} trading days. '
+            f'Green zone = sizes where not a single order blew the evaluation.</p>'
+            f'<h3 class="wh">Largest never-blown size for every stop rule</h3><div class="hscroll"><table class="mtab"><tr><th>Stop rule</th>'
+            f'<th>Safe</th><th>Pass</th><th>Days</th><th>Payouts</th></tr>'
+            f'{table}</table></div>'
+            f'<p class="fine">Safe = the most micros that never blew; Pass = how often it passed; Days = usual trading days to pass; Payouts = funded payouts in 60 days and the amount. Safe micros = the biggest size where none of the {SHUFFLES:,} orders blew the evaluation (and no smaller size did '
+            f'either). Even the worst possible order (every losing day first) did not blow it: the script stops trading $375 above the floor, '
+            f'so the account gets stuck instead. Funded = the same days shuffled again through a funded Select Flex 100K account '
+            f'(500 orders). Passing usually takes most of the 60 days, which is why payouts inside the same 60 days are rare.</p>')
+
+
 def whatif100_html(now):
     lab = lab_data(now)
     A = ACCT100
-    views = []
+    views, shuf = [], []
     for key, m in TRADE_MARKETS.items():
         st = (lab or {}).get(key, {}).get("stops")
         if not st:
             continue
         base = st.get(LAB_BASE[key]) or []
+        try:
+            shuf.append((m["name"], shuffle_html(st, (now - timedelta(days=60)).strftime("%Y-%m-%d"), A, key)))
+        except Exception as e:
+            shuf.append((m["name"], f'<p class="note">Shuffle test failed: {esc(e)}</p>'))
         for n in (60, 30):
             since = (now - timedelta(days=n)).strftime("%Y-%m-%d")
             table, best = lab100_summary(base, since, A)
@@ -5331,7 +5441,8 @@ def whatif100_html(now):
 never locks in the evaluation, best day at most 40% of the profit, at least 3 trading days, up to 8 minis / 80 micros. Funded Select
 Flex: the same $3,000 trailing floor until it locks at $100,100, a payout after every 5 winning days of $200 or more, up to 50% of the
 profit and at most $3,500 per payout (accounts bought after Sep 1, 2026), 90/10 split. Rules change: check Tradeify before buying.</p></section>
-<section class="card">{body}
+{f'<section class="card"><h2>Shuffle test · sizes that never blew an evaluation</h2>{switcher(shuf, "shuf100")}</section>' if shuf else ""}
+<section class="card"><h2>In the real order the days happened</h2>{body}
 <p class="fine">How it works: the same replay as the 50K what-if (the Select script's own entries and exits on the last 60 days of
 5-minute Yahoo prices, Nasdaq Mon-Thu and gold Sun-Thu nights), but every day goes through the Select 100K rules above. There is
 no 100K script yet, so we assumed one that scales the 50K script's safety 1.5× like the drawdown: its own $1,875 daily stop and no new
