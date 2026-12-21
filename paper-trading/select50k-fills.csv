@@ -8,3 +8,8 @@ day,leg,contracts,signal_time,signal_price,fill_time,fill_price,status,note
 2026-12-17,T2,2,09:46:13,27212.25,09:46:13,27212.25,filled,paper
 2026-12-17,T3,1,09:47:32,27242.25,09:47:32,27242.25,filled,paper
 2026-12-17,Runner,1,11:15:39,27452.25,11:15:39,27452.25,filled,paper: single exit signal closed the last contract
+2026-12-21,entry,6,09:45:03,28130.75,09:45:03,28130.75,filled,paper: sell 6 short
+2026-12-21,T1,2,09:47:31,28100.75,09:47:31,28100.75,filled,paper
+2026-12-21,T2,2,09:49:33,28070.75,09:49:33,28070.75,filled,paper
+2026-12-21,T3,1,09:56:05,28040.75,09:56:05,28040.75,filled,paper
+2026-12-21,Runner,1,10:00:49,28083.25,10:00:49,28083.25,filled,paper: single exit signal closed the last contract
