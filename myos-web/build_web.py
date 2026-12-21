@@ -134,6 +134,18 @@ function checkNew() {
 }
 checkNew();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNew(); });
+// A different painting every time the app opens (or comes back after a minute away), in turn.
+const WALLS = ['background.jpg', 'bg-2.jpg', 'bg-3.jpg', 'bg-4.jpg', 'bg-5.jpg', 'bg-6.jpg'];
+function nextWall() {
+  let i = 0; try { i = (parseInt(localStorage.getItem('myos-wall') || '-1', 10) + 1) % WALLS.length; localStorage.setItem('myos-wall', i); } catch (e) {}
+  const img = new Image(); img.onload = () => { document.querySelector('.bg').style.backgroundImage = 'url(assets/' + WALLS[i] + ')'; };
+  img.src = 'assets/' + WALLS[i];
+}
+nextWall();
+let awayAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) awayAt = Date.now(); else if (awayAt && Date.now() - awayAt > 60000) nextWall();
+});
 </script></body></html>"""
 
 MANIFEST = """{"name": "My OS", "short_name": "My OS", "start_url": "./", "scope": "./", "display": "standalone",
