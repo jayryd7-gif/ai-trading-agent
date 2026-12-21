@@ -3749,44 +3749,45 @@ def lab_data(now):
     return out
 
 
-def eval_sim(days_net):
+def eval_sim(days_net, acct=None):
     """Runs the days through a Tradeify Select 50K evaluation the way the live scripts trade it:
     $2,000 end-of-day trailing drawdown (no lock during the evaluation), $3,000 target,
     best day at most 40% of the profit, 3+ trading days (days with no trade don't count), the scripts' own
     $1,250 daily stop, and no new trades within $250 of the floor. After a pass or a blown account a fresh
     $50K evaluation starts (like the scripts' backtest cycle mode)."""
+    A = acct or ACCT50
     r = {"passes": 0, "blows": 0, "path": [], "evals": [], "real": [], "skipped": 0}
-    bal = peak = START_BALANCE
+    bal = peak = A["start"]
     days, start = [], None
     for d, n in days_net:
-        floor = floor_of(peak)
-        if bal - floor <= DD_BUFFER:      # too close to the floor: the script sits out
+        floor = peak - A["dd"]
+        if bal - floor <= A["buffer"]:      # too close to the floor: the script sits out
             r["skipped"] += 1
             r.setdefault("sat_out", []).append((d, n))
             r["real"].append((d, 0.0))
             r["path"].append((d, bal, floor, ""))
             continue
-        if n < -DAY_STOP:
+        if n < -A["day_stop"]:
             r.setdefault("capped", []).append((d, n))
-        n = max(n, -DAY_STOP)
+        n = max(n, -A["day_stop"])
         start = start or d
         bal += n
         r["real"].append((d, n))
         if n:
             days.append(n)
         peak = max(peak, bal)
-        floor = floor_of(peak)
-        prof = bal - START_BALANCE
+        floor = peak - A["dd"]
+        prof = bal - A["start"]
         ev = ""
         if bal <= floor:
             ev = "blown"
-        elif prof >= PROFIT_TARGET and len(days) >= 3 and max(days) <= CONSISTENCY * prof:
+        elif prof >= A["target"] and len(days) >= 3 and max(days) <= A["cons"] * prof:
             ev = "passed"
         r["path"].append((d, bal, floor, ev))
         if ev:
             r["passes" if ev == "passed" else "blows"] += 1
             r["evals"].append((ev, start, d, len(days)))
-            bal = peak = START_BALANCE
+            bal = peak = A["start"]
             days, start = [], None
     if start:
         r["evals"].append(("going", start, days_net[-1][0] if days_net else "", len(days)))
@@ -3794,12 +3795,13 @@ def eval_sim(days_net):
     return r
 
 
-def lab_combos(stops, since):
+def lab_combos(stops, since, acct=None):
+    A = acct or ACCT50
     out = []
     for si, (label, days) in enumerate(stops.items()):
         base = [(d, n) for d, n in days if d >= since]
-        for c in LAB_CONTRACTS:
-            sim = eval_sim([(d, n * c / 6) for d, n in base])
+        for c in A["contracts"]:
+            sim = eval_sim([(d, n * c / 6) for d, n in base], A)
             daily = [n for _, n in sim["real"]]
             run = top = dd = 0.0
             for n in daily:
@@ -3813,18 +3815,20 @@ def lab_combos(stops, since):
     return out
 
 
-def account_svg(x, color):
+def account_svg(x, color, acct=None):
     """The evaluation balance day by day with its trailing floor; resets after a pass or a blown account."""
+    A = acct or ACCT50
+    START, TGT = A["start"], A["start"] + A["target"]
     path = x["sim"]["path"]
     if not path:
         return ""
     W, H = 900, 320
-    vals = [b for _, b, _, _ in path] + [f for _, _, f, _ in path] + [START_BALANCE + PROFIT_TARGET]
+    vals = [b for _, b, _, _ in path] + [f for _, _, f, _ in path] + [TGT]
     lo, hi = min(vals) - 100, max(vals) + 100
     fx = lambda i: 80 + i * (W - 110) / max(len(path) - 1, 1)
     fy = lambda v: 25 + (H - 65) * (1 - (v - lo) / (hi - lo))
     out = ""
-    for v, lab, col in ((START_BALANCE + PROFIT_TARGET, "target $53,000", "#16a34a"), (START_BALANCE, "$50,000", "#8a8782")):
+    for v, lab, col in ((TGT, f"target ${TGT:,}", "#16a34a"), (START, f"${START:,}", "#8a8782")):
         out += (f'<line x1="80" x2="{W - 30}" y1="{fy(v):.1f}" y2="{fy(v):.1f}" stroke="{col}" stroke-dasharray="6 6"/>'
                 f'<text x="74" y="{fy(v) + 6:.1f}" font-size="17" fill="{col}" text-anchor="end">{lab.split()[-1]}</text>')
     segs, cur = [], []
@@ -3865,13 +3869,15 @@ def _k(v):
     return (("+" if v > 0 else "−" if v < 0 else "") + (f"${abs(v) / 1000:.1f}K" if abs(v) >= 1000 else f"${abs(v):,.0f}"))
 
 
-def lab_block(market, stops, since, label_days):
-    combos = lab_combos(stops, since)
+def lab_block(market, stops, since, label_days, acct=None):
+    A = acct or ACCT50
+    DD, NAME = A["dd"], A["name"]
+    combos = lab_combos(stops, since, A)
     if not combos:
         return '<p class="note">No data yet.</p>'
     names = list(stops)
-    cur = next((x for x in combos if x["stop"] == LAB_BASE[market] and x["c"] == 6), combos[0])
-    safe = [x for x in combos if x["blows"] == 0 and x["dd"] < DRAWDOWN * 0.8]
+    cur = next((x for x in combos if x["stop"] == LAB_BASE[market] and x["c"] == A["cur_c"]), combos[0])
+    safe = [x for x in combos if x["blows"] == 0 and x["dd"] < DD * 0.8]
     best = max(safe, key=lambda x: x["net"]) if safe else None
     wild = max(combos, key=lambda x: x["net"])
     top_abs = max(abs(x["net"]) for x in combos) or 1
@@ -3882,14 +3888,14 @@ def lab_block(market, stops, since, label_days):
             bg = f"rgba(22,163,74,{.1 + k * .55:.2f})" if x["net"] >= 0 else f"rgba(220,38,38,{.1 + k * .55:.2f})"
             txt = _k(x["net"]) + (f'<i class="bl">✕{x["blows"]}</i>' if x["blows"] else "")
         else:
-            bg = ("rgba(220,38,38,.55)" if x["dd"] >= DRAWDOWN else "rgba(217,119,6,.4)" if x["dd"] >= DRAWDOWN * .75
+            bg = ("rgba(220,38,38,.55)" if x["dd"] >= DD else "rgba(217,119,6,.4)" if x["dd"] >= DD * .75
                   else "rgba(22,163,74,.3)")
             txt = f"${x['dd']:,.0f}"
         mark = " cur" if x is cur else " best" if x is best else ""
         return f'<td class="hc{mark}" style="background:{bg}">{txt}</td>'
 
     def grid(kind):
-        head = "<tr><th>Stop rule ↓ · contracts →</th>" + "".join(f"<th>{c}</th>" for c in LAB_CONTRACTS) + "</tr>"
+        head = "<tr><th>Stop rule ↓ · contracts →</th>" + "".join(f"<th>{c}</th>" for c in A["contracts"]) + "</tr>"
         rows = ""
         for s in names:
             rows += f"<tr><th>{esc(s)}</th>" + "".join(cell(x, kind) for x in combos if x["stop"] == s) + "</tr>"
@@ -3897,7 +3903,7 @@ def lab_block(market, stops, since, label_days):
 
     # scatter: worst drawdown vs result
     W, H = 900, 380
-    mx = max(max(x["dd"] for x in combos), DRAWDOWN * 1.2)
+    mx = max(max(x["dd"] for x in combos), DD * 1.2)
     lo, hi = min(min(x["net"] for x in combos), 0), max(max(x["net"] for x in combos), 1)
     sx = lambda v: 70 + v / mx * (W - 100)
     sy = lambda v: 20 + (H - 70) * (1 - (v - lo) / (hi - lo))
@@ -3909,9 +3915,9 @@ def lab_block(market, stops, since, label_days):
                    f'stroke="#111" stroke-width="2.5"/><text x="{sx(x["dd"]) + 14 + x["c"]:.1f}" y="{sy(x["net"]) - 8:.1f}" '
                    f'font-size="20" font-weight="700" fill="#111">{t}</text>'
                    for x, t in ((cur, "now"), (best, "best safe")) if x)
-    scatter = (f'<svg viewBox="0 0 {W} {H}"><line x1="{sx(DRAWDOWN):.1f}" x2="{sx(DRAWDOWN):.1f}" y1="15" y2="{H - 45}" '
-               f'stroke="#dc2626" stroke-dasharray="8 6" stroke-width="2"/><text x="{sx(DRAWDOWN) + 6:.1f}" y="34" '
-               f'font-size="19" fill="#dc2626">$2,000 = account blown</text>'
+    scatter = (f'<svg viewBox="0 0 {W} {H}"><line x1="{sx(DD):.1f}" x2="{sx(DD):.1f}" y1="15" y2="{H - 45}" '
+               f'stroke="#dc2626" stroke-dasharray="8 6" stroke-width="2"/><text x="{sx(DD) + 6:.1f}" y="34" '
+               f'font-size="19" fill="#dc2626">${DD:,} = account blown</text>'
                f'<line x1="70" x2="{W - 30}" y1="{sy(0):.1f}" y2="{sy(0):.1f}" stroke="#d6d3cd"/>'
                f'<text x="{W / 2:.0f}" y="{H - 10}" font-size="19" fill="#8a8782" text-anchor="middle">worst drawdown '
                f'from a high →</text><text x="62" y="{sy(hi):.1f}" font-size="18" fill="#8a8782" text-anchor="end">'
@@ -3953,7 +3959,7 @@ def lab_block(market, stops, since, label_days):
                     f'fill="{col}"/><text x="{104 + k * 290}" y="17" font-size="18" fill="#1b1a18">{esc(name)}</text>')
         return f'<svg viewBox="0 0 {W2} {H2}">{out}<text x="{W2 / 2:.0f}" y="{H2 - 8}" font-size="18" fill="#8a8782" text-anchor="middle">trading days →</text></svg>'
 
-    sel = [(cur, "#2563eb", "Now: 6× Select script")]
+    sel = [(cur, "#2563eb", A["cur_label"])]
     if best and best is not cur:
         sel.append((best, "#16a34a", f"Best safe: {best['c']}× {best['stop'][:14]}"))
     if wild not in (cur, best):
@@ -3964,18 +3970,17 @@ def lab_block(market, stops, since, label_days):
                 f"worst day {_k(x['worst'])}, worst drawdown ${x['dd']:,.0f}, evals {x['passes']} passed / {x['blows']} blown"
                 f"<div class=\"ks2\">{esc(evals_text(x))}</div>")
     pick = f'<li class="good"><span>✅</span><div>Best safe pick: {line(best)}</div></li>' if best else \
-        '<li class="warn"><span>⚠️</span><div>No combination stayed safely inside the $2,000 drawdown.</div></li>'
-    return f"""<ul class="lessons"><li><span>📍</span><div>Right now: {line(cur)}</div></li>{pick}
+        f'<li class="warn"><span>⚠️</span><div>No combination stayed safely inside the ${DD:,} drawdown.</div></li>'
+    return f"""<ul class="lessons"><li><span>📍</span><div>{A['cur_word']}: {line(cur)}</div></li>{pick}
 <li class="{"warn" if wild["blows"] else "good"}"><span>{"⚠️" if wild["blows"] else "💰"}</span><div>Most profit: {line(wild)}</div></li></ul>
-<h3 class="wh">Select 50K account, as the script trades now</h3><div class="chart">{account_svg(cur, "#2563eb")}</div>
+<h3 class="wh">{NAME} account, {A['cur_desc']}</h3><div class="chart">{account_svg(cur, "#2563eb", A)}</div>
 <p class="fine">Blue = the evaluation balance at the end of each day; red dashed = the trailing drawdown floor (it rises with
-new highs and never locks during the evaluation). A fresh $50K evaluation starts after each PASS or BLOWN.</p>
-{f'<h3 class="wh">Select 50K account with the best safe pick ({best["c"]}×, {esc(best["stop"])})</h3><div class="chart">{account_svg(best, "#16a34a")}</div>' if best and best is not cur else ""}
+new highs and never locks during the evaluation). A fresh {NAME} evaluation starts after each PASS or BLOWN.</p>
+{f'<h3 class="wh">{NAME} account with the best safe pick ({best["c"]}×, {esc(best["stop"])})</h3><div class="chart">{account_svg(best, "#16a34a", A)}</div>' if best and best is not cur else ""}
 <h3 class="wh">Result by stop rule and contracts ({label_days})</h3>{grid("net")}
-<p class="fine">Green = made money, red = lost; ✕ = how many Select 50K evals that setting would have blown. Outlined blue = how
-the live Select script trades now (6 contracts, its own stop rule). Outlined green = best safe pick (no blown evals, drawdown under $1,600).</p>
+<p class="fine">Green = made money, red = lost; ✕ = how many {NAME} evals that setting would have blown. Outlined blue = {A['cur_note']}. Outlined green = best safe pick (no blown evals, drawdown under ${DD * .8:,.0f}).</p>
 <h3 class="wh">Worst drawdown from a high</h3>{grid("dd")}
-<p class="fine">Red = $2,000 or more (the Select 50K limit), amber = $1,500-2,000, green = under $1,500.</p>
+<p class="fine">Red = ${DD:,} or more (the {NAME} limit), amber = ${DD * .75:,.0f}-{DD:,}, green = under ${DD * .75:,.0f}.</p>
 <h3 class="wh">Risk vs reward</h3><div class="chart">{scatter}</div><div class="legend2">{legend}</div>
 <p class="fine">Each dot is one setting: further right = deeper drawdown, higher = more profit, bigger dot = more contracts.
 The best settings sit high and left of the red line.</p>
@@ -4883,12 +4888,12 @@ def build_trading():
     sync_repo()
     now = datetime.now(NY)
     parts = "".join(market_html(m, now) for m in list(TRADE_MARKETS.values()) + list(TRACKERS.values()))
-    parts += pnl_html(now) + week_html(now) + options_html(now) + whatif_html(now)
+    parts += pnl_html(now) + week_html(now) + options_html(now) + whatif_html(now) + whatif100_html(now)
     rp_html, rp_js = replay_html(now)
     parts += rp_html + calendar_html(now) + news_impact_html(now)
     page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{TRADING_CSS}{SAFETY_CSS}{WEEK_CSS}{LAB_CSS}</style></head><body>
 <nav class="seg">{"".join(f'<button data-m="{k}">{esc(n)}</button>' for k, n in
-                           [(k, m["name"]) for k, m in TRADE_MARKETS.items()] + [(k, m["name"]) for k, m in TRACKERS.items()] + [("pnl", "P&L"), ("week", "Both + week"), ("lab", "What-if"), ("replay", "Replay"), ("cal", "Calendar"),
+                           [(k, m["name"]) for k, m in TRADE_MARKETS.items()] + [(k, m["name"]) for k, m in TRACKERS.items()] + [("pnl", "P&L"), ("week", "Both + week"), ("lab", "What-if"), ("lab100", "100K what-if"), ("replay", "Replay"), ("cal", "Calendar"),
                             ("news", "News impact"), ("options", "Options")])}</nav>
 {parts}
 <footer>From ai-trading-agent: the paper and live CSVs, mamba logs and charts (synced from GitHub, never edited).</footer>
@@ -5059,44 +5064,46 @@ FUNDED_LOCK = START_BALANCE + 100      # funded floor stops trailing at $50,100
 PAYOUT_DAYS, PAYOUT_MIN_DAY, PAYOUT_SHARE, PAYOUT_MAX, TRADER_SPLIT = 5, 150, 0.5, 2500, 0.9
 
 
-def funded_sim(days_net):
+def funded_sim(days_net, acct=None):
     """A Select Flex funded account (rules from paper-trading/select50k-notes.md): $2,000 end-of-day trailing floor
     that locks at $50,100, a payout after every 5 winning days of $150+ (50% of the profit, at most $2,500, you keep
     90%), the scripts' $1,250 daily stop and $250 floor buffer. A blown account starts a fresh one."""
+    A = acct or ACCT50
     r = {"payouts": [], "blows": [], "path": [], "sat": 0}
-    bal = peak = START_BALANCE
+    bal = peak = A["start"]
     wins = 0
     for d, n in days_net:
-        floor = min(peak - DRAWDOWN, FUNDED_LOCK)
-        if bal - floor <= DD_BUFFER:
+        floor = min(peak - A["dd"], A["lock"])
+        if bal - floor <= A["buffer"]:
             r["sat"] += 1
             r["path"].append((d, bal, floor, ""))
             continue
-        n = max(n, -DAY_STOP)
+        n = max(n, -A["day_stop"])
         bal += n
         peak = max(peak, bal)
-        floor = min(peak - DRAWDOWN, FUNDED_LOCK)
+        floor = min(peak - A["dd"], A["lock"])
         ev = ""
         if bal <= floor:
             ev = "blown"
             r["blows"].append(d)
         else:
-            if n >= PAYOUT_MIN_DAY:
+            if n >= A["pay_min"]:
                 wins += 1
-            if wins >= PAYOUT_DAYS and bal > START_BALANCE:
-                amt = round(min(PAYOUT_SHARE * (bal - START_BALANCE), PAYOUT_MAX), 2)
+            if wins >= PAYOUT_DAYS and bal > A["start"]:
+                amt = round(min(PAYOUT_SHARE * (bal - A["start"]), A["pay_max"]), 2)
                 bal -= amt
                 r["payouts"].append((d, amt))
                 wins, ev = 0, "payout"
         r["path"].append((d, bal, floor, ev))
         if ev == "blown":
-            bal = peak = START_BALANCE
+            bal = peak = A["start"]
             wins = 0
     r["bal"], r["wins"] = bal, wins
     return r
 
 
-def funded_svg(r, color):
+def funded_svg(r, color, acct=None):
+    START = (acct or ACCT50)["start"]
     path = r["path"]
     if not path:
         return ""
@@ -5105,9 +5112,9 @@ def funded_svg(r, color):
     lo, hi = min(vals) - 150, max(vals) + 250
     fx = lambda i: 80 + i * (W - 110) / max(len(path) - 1, 1)
     fy = lambda v: 25 + (H - 65) * (1 - (v - lo) / (hi - lo))
-    out = (f'<line x1="80" x2="{W - 30}" y1="{fy(START_BALANCE):.1f}" y2="{fy(START_BALANCE):.1f}" stroke="#8a8782" '
-           f'stroke-dasharray="6 6"/><text x="74" y="{fy(START_BALANCE) + 6:.1f}" font-size="22" fill="#8a8782" '
-           f'text-anchor="end">$50,000</text>')
+    out = (f'<line x1="80" x2="{W - 30}" y1="{fy(START):.1f}" y2="{fy(START):.1f}" stroke="#8a8782" '
+           f'stroke-dasharray="6 6"/><text x="74" y="{fy(START) + 6:.1f}" font-size="22" fill="#8a8782" '
+           f'text-anchor="end">${START:,}</text>')
     out += (f'<polyline points="{" ".join(f"{fx(i):.1f},{fy(f):.1f}" for i, (_, _, f, _) in enumerate(path))}" fill="none" '
             f'stroke="#dc2626" stroke-width="2.5" stroke-dasharray="4 4"/>'
             f'<polyline points="{" ".join(f"{fx(i):.1f},{fy(b):.1f}" for i, (_, b, _, _) in enumerate(path))}" fill="none" '
@@ -5154,6 +5161,183 @@ $2,000 end-of-day trailing floor that locks at $50,100, a payout after every 5 w
 profit, at most $2,500, you keep 90%), plus the script's $1,250 daily stop and $250 floor buffer. Solid line = balance,
 red dashes = floor. Simplified: Tradeify's exact payout terms (minimums, buffers, review time) can differ, so check their
 site before counting on it. Contract counts other than 6 are scaled. Past results, not advice.</p></section>"""
+
+
+
+# ---------------------------------------------------------------- account settings for the what-if lab
+ACCT50 = dict(name="Select 50K", start=START_BALANCE, dd=DRAWDOWN, target=PROFIT_TARGET, cons=CONSISTENCY,
+              day_stop=DAY_STOP, buffer=DD_BUFFER, contracts=LAB_CONTRACTS, cur_c=6,
+              cur_word="Right now", cur_label="Now: 6× Select script", cur_desc="as the script trades now",
+              cur_note="how the live Select script trades now (6 contracts, its own stop rule)",
+              lock=FUNDED_LOCK, pay_min=PAYOUT_MIN_DAY, pay_max=PAYOUT_MAX)
+# Tradeify Select 100K (help.tradeify.co, checked Dec 21, 2026): $6,000 target, $3,000 end-of-day trailing drawdown
+# (no lock in the evaluation), best day at most 40% of profit, 3+ trading days, up to 80 micros. Funded Select Flex:
+# same $3,000 trailing floor that locks at $100,100, payout after 5 winning days of $200+, 50% of profit, at most
+# $3,500 per payout (accounts bought after Sep 1, 2026), 90/10 split. The script's own daily stop and floor buffer
+# are scaled 1.5x like the drawdown ($1,875 and $375): our assumption for a 100K version of the script.
+ACCT100 = dict(name="Select 100K", start=100_000, dd=3_000, target=6_000, cons=0.40,
+               day_stop=1_875, buffer=375, contracts=[6, 8, 10, 12, 15, 18, 20], cur_c=9,
+               cur_word="Same risk as the 50K, scaled to 100K", cur_label="9× (the 50K script × 1.5)",
+               cur_desc="with the 50K script scaled to 9 contracts (1.5× like the drawdown)",
+               cur_note="9 contracts, the 50K script scaled 1.5× like the drawdown", lock=100_100, pay_min=200, pay_max=3_500)
+
+
+def journey_sim(days_net, A):
+    """The whole path on one account size: buy an evaluation, pass it, trade the funded account and take payouts;
+    if an evaluation or a funded account blows, buy a new evaluation the next day."""
+    r = {"evals": 0, "passed": 0, "eval_blown": 0, "funded_blown": 0, "payouts": [], "path": []}
+    stage, bal, peak, days, wins = "eval", A["start"], A["start"], [], 0
+    r["evals"] = 1
+    for d, n in days_net:
+        lock = A["lock"] if stage == "funded" else None
+        floor = peak - A["dd"] if lock is None else min(peak - A["dd"], lock)
+        if bal - floor <= A["buffer"]:
+            r["path"].append((d, stage, bal, ""))
+            continue
+        n = max(n, -A["day_stop"])
+        bal += n
+        peak = max(peak, bal)
+        floor = peak - A["dd"] if lock is None else min(peak - A["dd"], lock)
+        ev = ""
+        if stage == "eval":
+            if n:
+                days.append(n)
+            prof = bal - A["start"]
+            if bal <= floor:
+                ev, r["eval_blown"], r["evals"] = "eval blown", r["eval_blown"] + 1, r["evals"] + 1
+            elif prof >= A["target"] and len(days) >= 3 and max(days) <= A["cons"] * prof:
+                ev, r["passed"], stage = "passed", r["passed"] + 1, "funded"
+                r["path"].append((d, "eval", bal, ev))
+                bal = peak = A["start"]
+                days, wins = [], 0
+                continue
+        else:
+            if bal <= floor:
+                ev, r["funded_blown"], r["evals"] = "funded blown", r["funded_blown"] + 1, r["evals"] + 1
+            else:
+                if n >= A["pay_min"]:
+                    wins += 1
+                if wins >= PAYOUT_DAYS and bal > A["start"]:
+                    amt = round(min(PAYOUT_SHARE * (bal - A["start"]), A["pay_max"]), 2)
+                    bal -= amt
+                    r["payouts"].append((d, amt))
+                    wins, ev = 0, "payout"
+        r["path"].append((d, stage, bal, ev))
+        if ev in ("eval blown", "funded blown"):
+            stage, bal, peak, days, wins = "eval", A["start"], A["start"], [], 0
+    r["stage"], r["bal"], r["wins"] = stage, bal, wins
+    return r
+
+
+def lab100_summary(base, since, A):
+    """One row per contract count: evaluations passed / blown, then the full journey with payouts."""
+    days = [(d, n) for d, n in base if d >= since]
+    rows, best = "", None
+    for c in A["contracts"]:
+        sc = [(d, n * c / 6) for d, n in days]
+        ev = eval_sim(sc, A)
+        j = journey_sim(sc, A)
+        paid = sum(a for _, a in j["payouts"])
+        net = sum(n for _, n in ev["real"])
+        if best is None or (paid, -ev["blows"]) > (best[1], -best[2]):
+            best = (c, paid, ev["blows"])
+        rows += (f'<tr><td><b>{c}</b></td><td class="{"good" if net >= 0 else "bad"}">{_k(net)}</td>'
+                 f'<td><b class="good">{ev["passes"]}</b> / <b class="{"bad" if ev["blows"] else ""}">{ev["blows"]}</b></td>'
+                 f'<td><b>{len(j["payouts"])}</b>{f" · {money(paid, False)}" if paid else ""}'
+                 f'{f"<div class=ks2>keep {money(paid * TRADER_SPLIT, False)}</div>" if paid else ""}</td>'
+                 f'<td class="{"bad" if j["funded_blown"] else ""}">{j["funded_blown"]}</td></tr>')
+    table = (f'<div class="hscroll"><table class="mtab"><tr><th>Micros</th><th>Result</th><th>Evals passed / blown</th>'
+             f'<th>Payouts · paid out (you keep 90%)</th><th>Funded blown</th></tr>{rows}</table></div>')
+    return table, best
+
+
+def lab100_journey_html(base, since, A, c, color):
+    days = [(d, n * c / 6) for d, n in base if d >= since]
+    j = journey_sim(days, A)
+    paid = sum(a for _, a in j["payouts"])
+    path = j["path"]
+    if not path:
+        return ""
+    W, H = 900, 360
+    vals = [b for _, _, b, _ in path] + [A["start"] - A["dd"], A["start"] + A["target"]]
+    lo, hi = min(vals) - 200, max(vals) + 300
+    fx = lambda i: 80 + i * (W - 110) / max(len(path) - 1, 1)
+    fy = lambda v: 25 + (H - 65) * (1 - (v - lo) / (hi - lo))
+    out = (f'<line x1="80" x2="{W - 30}" y1="{fy(A["start"]):.1f}" y2="{fy(A["start"]):.1f}" stroke="#8a8782" stroke-dasharray="6 6"/>'
+           f'<text x="74" y="{fy(A["start"]) + 6:.1f}" font-size="20" fill="#8a8782" text-anchor="end">${A["start"] / 1000:.0f}K</text>')
+    seg, cur = [], []
+    for i, (d, st, b, ev) in enumerate(path):
+        cur.append((i, st, b))
+        if ev in ("passed", "eval blown", "funded blown"):
+            seg.append(cur)
+            cur = []
+    if cur:
+        seg.append(cur)
+    for sg in seg:
+        col = "#9333ea" if sg[0][1] == "funded" else color
+        out += f'<polyline points="{" ".join(f"{fx(i):.1f},{fy(b):.1f}" for i, _, b in sg)}" fill="none" stroke="{col}" stroke-width="3.5"/>'
+    paid_on = dict(j["payouts"])
+    for i, (d, st, b, ev) in enumerate(path):
+        if ev:
+            c2 = "#dc2626" if "blown" in ev else "#16a34a"
+            lab = {"passed": "PASSED", "payout": f"PAYOUT ${paid_on.get(d, 0):,.0f}"}.get(ev, "BLOWN")
+            out += (f'<circle cx="{fx(i):.1f}" cy="{fy(b):.1f}" r="10" fill="{c2}" stroke="#fff" stroke-width="2"/>'
+                    f'<text x="{fx(i):.1f}" y="{fy(b) - 14:.1f}" font-size="20" font-weight="800" fill="{c2}" '
+                    f'text-anchor="{"end" if fx(i) > W - 160 else "start" if fx(i) < 160 else "middle"}">{lab}</text>')
+    out += (f'<text x="80" y="{H - 8}" font-size="20" fill="#8a8782">{path[0][0][5:]}</text><text x="{W - 30}" y="{H - 8}" '
+            f'font-size="20" fill="#8a8782" text-anchor="end">{path[-1][0][5:]}</text>')
+    pills = (f'<div class="pills"><span>{j["evals"]} evaluation{"s" if j["evals"] != 1 else ""} bought</span>'
+             f'<span class="good">{j["passed"]} passed</span><span class="{"bad" if j["eval_blown"] else ""}">{j["eval_blown"]} eval blown</span>'
+             f'<span class="good">{len(j["payouts"])} payout{"s" if len(j["payouts"]) != 1 else ""} · {money(paid, False)}</span>'
+             f'<span class="good">You keep {money(paid * TRADER_SPLIT, False)}</span>'
+             f'<span class="{"bad" if j["funded_blown"] else ""}">{j["funded_blown"]} funded blown</span>'
+             f'<span>Now: {"funded" if j["stage"] == "funded" else "in evaluation"} at {money(j["bal"], False)}</span></div>')
+    pays = ", ".join(f"{d[5:]} {money(a, False)}" for d, a in j["payouts"]) or "none"
+    return (pills + f'<div class="chart"><svg viewBox="0 0 {W} {H}">{out}</svg></div>'
+            f'<p class="fine">Blue = evaluation, purple = funded account, green dots = passed or payout, red = blown (a new '
+            f'evaluation starts the next day). Payouts: {esc(pays)}.</p>')
+
+
+def whatif100_html(now):
+    lab = lab_data(now)
+    A = ACCT100
+    views = []
+    for key, m in TRADE_MARKETS.items():
+        st = (lab or {}).get(key, {}).get("stops")
+        if not st:
+            continue
+        base = st.get(LAB_BASE[key]) or []
+        for n in (60, 30):
+            since = (now - timedelta(days=n)).strftime("%Y-%m-%d")
+            table, best = lab100_summary(base, since, A)
+            jc = best[0] if best else A["cur_c"]
+            body = (f'<h3 class="wh">Every contract size · evaluations and payouts ({esc(LAB_BASE[key])})</h3>{table}'
+                    f'<p class="fine">Result = profit in the evaluation(s). Evals passed / blown = how many Select 100K evaluations '
+                    f'that size would have passed or blown in a row. Payouts = the full path: pass, then trade the funded '
+                    f'Flex account and take every payout; a blown account means buying a new evaluation.</p>'
+                    f'<h3 class="wh">The full path at {jc} micros (most paid out)</h3>{lab100_journey_html(base, since, A, jc, "#2563eb")}'
+                    + lab_block(key, st, since, f"last {n} days", A))
+            views.append((f"{m['name']} · {n} days", body))
+    body = switcher(views, "lab100") if views else f'<p class="note">The what-if lab could not run: {esc((lab or {}).get("error", "no data"))}</p>'
+    built = (lab or {}).get("built", "")[:16].replace("T", " ")
+    rules = ('<div class="pills"><span>Target $6,000</span><span>Drawdown $3,000 trailing (end of day)</span>'
+             '<span>Best day ≤ 40% of profit</span><span>3+ days</span><span>Up to 80 micros</span>'
+             '<span>Funded: payout every 5 days of $200+</span><span>50% of profit, max $3,500</span><span>You keep 90%</span></div>')
+    return f"""<div class="mkt" id="m-lab100">
+<header><div><div class="kicker">WHAT-IF · SELECT 100K</div><h1>If we bought a 100K</h1></div>
+<div class="updated">Re-run {esc(built)} NY</div></header>
+<section class="card"><h2>The Select 100K rules used</h2>{rules}
+<p class="fine">From Tradeify's help center (checked Dec 21, 2026): evaluation $6,000 target, $3,000 end-of-day trailing drawdown that
+never locks in the evaluation, best day at most 40% of the profit, at least 3 trading days, up to 8 minis / 80 micros. Funded Select
+Flex: the same $3,000 trailing floor until it locks at $100,100, a payout after every 5 winning days of $200 or more, up to 50% of the
+profit and at most $3,500 per payout (accounts bought after Sep 1, 2026), 90/10 split. Rules change: check Tradeify before buying.</p></section>
+<section class="card">{body}
+<p class="fine">How it works: the same replay as the 50K what-if (the Select script's own entries and exits on the last 60 days of
+5-minute Yahoo prices, Nasdaq Mon-Thu and gold Sun-Thu nights), but every day goes through the Select 100K rules above. There is
+no 100K script yet, so we assumed one that scales the 50K script's safety 1.5× like the drawdown: its own $1,875 daily stop and no new
+trades within $375 of the floor. Other contract counts are scaled from 6 (2/2/1/1 split kept in proportion). Evaluation fees are not
+included. A short window can flatter a setting by luck; this is a research tool, not advice.</p></section>
+</div>"""
 
 
 def account_wrap(svg):
