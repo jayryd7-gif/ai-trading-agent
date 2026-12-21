@@ -3352,6 +3352,7 @@ LINKS = [
     ("Personal", [
         ("📅", "Google Calendar", "your day", "https://calendar.google.com/"),
         ("✉️", "Gmail", "inbox", "https://mail.google.com/"),
+        ("💬", "Discord", "servers + messages", "https://discord.com/app"),
     ]),
     ("Claude + code", [
         ("✳️", "Claude", "chat", "https://claude.ai/new"),
@@ -3363,7 +3364,7 @@ LINKS = [
     ("Business", [
         ("▶️", "YouTube Studio", "channels + views", "https://studio.youtube.com/"),
         ("📚", "Amazon KDP", "books", "https://kdp.amazon.com/en_US/bookshelf"),
-        ("🧾", "Seller Central", "cancel the subscription!", "https://sellercentral.amazon.com/"),
+        ("🧾", "Seller Central", "subscription cancelled", "https://sellercentral.amazon.com/"),
         ("🛍️", "Etsy shop", "shop manager", "https://www.etsy.com/your/shops/me/dashboard"),
     ]),
 ]
