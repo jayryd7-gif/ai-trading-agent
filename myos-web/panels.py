@@ -173,7 +173,8 @@ def badge(chg):
 
 # ---- chart links: coins open on Coinbase, everything else on TradingView
 TV_SYMBOLS = {"^GSPC": "SP:SPX", "^IXIC": "NASDAQ:IXIC", "^DJI": "DJ:DJI", "^RUT": "TVC:RUT", "NQ=F": "CME_MINI:NQ1!",
-              "^VIX": "CBOE:VIX", "^TNX": "TVC:US10Y", "DX-Y.NYB": "TVC:DXY", "GC=F": "COMEX:GC1!", "CL=F": "NYMEX:CL1!",
+              "^VIX": "CBOE:VIX", "^TNX": "TVC:US10Y", "DX-Y.NYB": "TVC:DXY", "GC=F": "COMEX:GC1!", "CL=F": "NYMEX:CL1!", "SI=F": "COMEX:SI1!", "HG=F": "COMEX:HG1!",
+              "PL=F": "NYMEX:PL1!", "PA=F": "NYMEX:PA1!",
               "^GSPTSE": "TSX:TSX", "^MXX": "BMV:ME", "^BVSP": "BMFBOVESPA:IBOV", "^FTSE": "TVC:UKX", "^FCHI": "EURONEXT:PX1",
               "^GDAXI": "XETR:DAX", "^BSESN": "BSE:SENSEX", "000001.SS": "SSE:000001", "^HSI": "TVC:HSI",
               "^KS11": "TVC:KOSPI", "^N225": "TVC:NI225", "^AXJO": "ASX:XJO", "BRK-B": "NYSE:BRK.B"}
@@ -941,7 +942,7 @@ BRIEF5_CSS = """
 
 
 # ---------------------------------------------------------------- search across every page
-SEARCH_PAGES = [("brief", "Brief"), ("daily", "Daily"), ("crypto", "Crypto"), ("world", "World"),
+SEARCH_PAGES = [("brief", "Brief"), ("daily", "Daily"), ("crypto", "Crypto"), ("metals", "Metals"), ("world", "World"),
                 ("trading", "Trading"), ("business", "Business"), ("links", "Links")]
 CARD_RE = re.compile(r'<(section|div|article)( class="(?:card|story)(?:\s[^"]*)?")(\s+id=["\'][^"\']*["\'])?')
 HASH_JS = """<script id="hashgo">(() => {
@@ -1671,6 +1672,279 @@ def build_crypto():
 </body></html>"""
     (OUT / "crypto.html").write_text(page)
     save_state("snap-crypto", {"fng": fv, "cap": total})
+
+
+# ====================================================================== METALS PAGE
+METALS = [  # (Yahoo future, name, unit, colour) - silver, gold and copper first
+    ("SI=F", "Silver", "oz", "#d7dde4"), ("GC=F", "Gold", "oz", "#f9b862"), ("HG=F", "Copper", "lb", "#e0875a"),
+    ("PL=F", "Platinum", "oz", "#a9c4d8"), ("PA=F", "Palladium", "oz", "#c8b7e6")]
+METAL_FUNDS = [("SLV", "Silver fund"), ("GLD", "Gold fund"), ("CPER", "Copper fund"),
+               ("SIL", "Silver miners"), ("GDX", "Gold miners"), ("COPX", "Copper miners")]
+
+# Key points: well-known, slow-changing facts (no prices, so they don't go stale). One per metal is
+# picked each day for "Today's key points"; the full lists sit under "Know the basics".
+METAL_FACTS = {
+    "Silver": [
+        "Silver conducts electricity and heat better than any other metal, which is why it is in almost every electronic device.",
+        "More than half of all silver is used by industry (electronics, solar panels, cars, medicine), not jewelry or coins. That makes it part precious metal, part industrial metal.",
+        "Solar panels are one of the fastest-growing uses of silver: nearly every panel uses a silver paste to carry the electricity out of the cells.",
+        "Most silver is mined as a by-product of lead, zinc, copper and gold mines. So a higher silver price does not quickly bring more silver out of the ground.",
+        "The Silver Institute has reported a market deficit (more silver used than mined and recycled) every year since 2021, covered by drawing down stockpiles.",
+        "Mexico mines the most silver in the world, followed by China and Peru.",
+        "The US added silver to its official list of critical minerals in 2025, alongside copper.",
+        "Silver moves more than gold: on big days it often rises or falls about twice as much in percent.",
+        "The gold/silver ratio (how many ounces of silver one ounce of gold buys) has mostly moved between about 40 and 100 over recent decades. A high ratio means silver is cheap next to gold.",
+        "Precious metals are priced per troy ounce, which is 31.1 grams (a bit heavier than a normal ounce of 28.3 grams).",
+    ],
+    "Gold": [
+        "Central banks bought more than 1,000 tonnes of gold a year in 2022, 2023 and 2024 (World Gold Council), about twice their usual pace, led by China, Poland, Turkey and India.",
+        "All the gold ever mined is roughly 216,000 tonnes. Melted into one cube, it would be only about 22 metres on each side.",
+        "Jewelry is the biggest single use of gold; investment (bars, coins, funds) and central banks make up most of the rest.",
+        "Gold pays no interest, so it tends to do better when real interest rates (rates minus inflation) fall and worse when they rise.",
+        "Gold is priced in US dollars, so a weaker dollar usually helps the gold price and a stronger dollar usually hurts it.",
+        "The United States holds the most gold of any country, about 8,100 tonnes, mostly at Fort Knox and the New York Fed.",
+        "China mines the most gold in the world; Russia and Australia are next.",
+        "People buy gold as a 'safe haven' in wars, crises and market crashes, so it can rise when stocks fall.",
+        "Gold does not rust or tarnish, which is why it is used for electrical contacts in phones and computers.",
+        "A gold futures contract (GC) is 100 ounces; the micro (MGC) is 10 ounces, which is what the MAMBA gold script trades.",
+    ],
+    "Copper": [
+        "Copper is nicknamed 'Dr. Copper' because its price is watched as a sign of how healthy the world economy is: it goes into buildings, power lines, cars and factories.",
+        "China uses about half of the world's copper, so news about China's economy moves the copper price.",
+        "Chile mines the most copper; Congo (DRC) and Peru are next.",
+        "An electric car uses several times as much copper as a gasoline car, and wind and solar farms need far more copper per unit of power than gas or coal plants.",
+        "Power grids and data centers for AI need huge amounts of copper wire, one reason many analysts expect demand to grow for years.",
+        "New copper mines usually take well over a decade to go from discovery to production, so supply is slow to catch up with demand.",
+        "In the US, copper futures (HG) are priced in dollars per pound; in London (LME) they are priced per tonne.",
+        "The US added copper to its critical minerals list in 2025 and put a 50% tariff on many imported semi-finished copper products from August 2025.",
+        "Copper is one of the few metals that can be recycled again and again without losing quality; a large share of supply comes from scrap.",
+    ],
+    "Platinum": [
+        "About 70% of the world's platinum is mined in South Africa; Russia is second.",
+        "Platinum's biggest use is catalytic converters, mainly in diesel cars and trucks, which clean exhaust gases.",
+        "Platinum is also used in jewelry, glass and chemical plants, and in hydrogen fuel cells and electrolysers.",
+        "The World Platinum Investment Council has reported a market deficit every year since 2023.",
+        "Platinum is rarer than gold; far less of it is mined each year.",
+    ],
+    "Palladium": [
+        "Russia (mainly the company Nornickel) mines about 40% of the world's palladium; South Africa is next.",
+        "Roughly 80% of palladium goes into catalytic converters for gasoline cars, so the switch to electric cars is a long-term risk for its demand.",
+        "Palladium is very sensitive to car sales and to any news about sanctions on Russian metals.",
+    ],
+}
+
+
+def metal_hist(sym, rng="1y", interval="1d"):
+    """(timestamps, closes) for one Yahoo symbol; empty lists if it fails."""
+    try:
+        url = (f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}"
+               f"?range={rng}&interval={interval}")
+        res = json.loads(get(url))["chart"]["result"][0]
+        pairs = [(t, c) for t, c in zip(res.get("timestamp") or [], res["indicators"]["quote"][0]["close"]) if c]
+        return [t for t, _ in pairs], [c for _, c in pairs]
+    except Exception:
+        return [], []
+
+
+def metal_price(p, unit):
+    return f"${p:,.2f}" if p < 100 or unit == "lb" else f"${p:,.0f}" if p >= 1000 else f"${p:,.2f}"
+
+
+def chg_from(closes, n):
+    return (closes[-1] - closes[-1 - n]) / closes[-1 - n] * 100 if len(closes) > n else None
+
+
+def heat_td(v):
+    if v is None:
+        return '<td class="dim">—</td>'
+    a = min(abs(v) / 12, 1) * .55 + .08
+    col = f"rgba(74,222,128,{a:.2f})" if v >= 0 else f"rgba(248,113,113,{a:.2f})"
+    return f'<td style="background:{col}">{v:+.1f}%</td>'
+
+
+def build_metals():
+    from concurrent.futures import ThreadPoolExecutor
+    now = datetime.now(NY)
+    jobs = [(m[0], "1y", "1d") for m in METALS] + [(m[0], "5y", "1wk") for m in METALS] + [(f[0], "1y", "1d") for f in METAL_FUNDS]
+    with ThreadPoolExecutor(max_workers=10) as ex:
+        got = dict(zip(jobs, ex.map(lambda j: metal_hist(*j), jobs)))
+    d1 = {m[0]: got[(m[0], "1y", "1d")][1] for m in METALS}
+    w5 = {m[0]: got[(m[0], "5y", "1wk")][1] for m in METALS}
+
+    # ---- price tiles: silver, gold, copper big; platinum and palladium after
+    tiles_html = ""
+    for sym, name, unit, col in METALS:
+        c = d1[sym]
+        if len(c) < 2:
+            tiles_html += f'<div class="tile"><div class="tname">{esc(name)}</div><div class="tprice dim">n/a</div></div>'
+            continue
+        day = chg_from(c, 1)
+        yr = (c[-1] - c[0]) / c[0] * 100
+        tiles_html += (f'<a class="tile mt" href="{esc(chart_url(sym, name))}"><div class="trow"><div class="tname">{esc(name)}</div>'
+                       f'{badge(day)}</div><div class="tprice">{metal_price(c[-1], unit)}<span class="unit"> /{unit}</span></div>'
+                       f'{sparkline(c[-66:], (c[-1] >= c[-66]) if len(c) > 66 else day >= 0)}'
+                       f'<div class="ks">1 year: <b class="{"up" if yr >= 0 else "down"}">{yr:+.1f}%</b></div></a>')
+
+    # ---- a chart card per metal, switch 1M / 3M / 1Y / 5Y
+    def chart_card(sym, name, unit, col):
+        c, w = d1[sym], w5[sym]
+        fmt = "${:,.2f}" if unit == "lb" or (c and c[-1] < 100) else "${:,.0f}"
+        views = [("1 month", line_svg(c[-22:], col, fmt=fmt)), ("3 months", line_svg(c[-66:], col, fmt=fmt)),
+                 ("1 year", line_svg(c, col, fmt=fmt)), ("5 years", line_svg(w, col, fmt=fmt))]
+        return card(f"{name} chart", switcher(views, "ch-" + name.lower()) + chart_link(chart_url(sym, name)),
+                    f"{name} futures price (COMEX/NYMEX front month, US dollars per {'pound' if unit == 'lb' else 'troy ounce'}). "
+                    "Tap the switches for 1 month to 5 years.", cid="mt-" + name.lower())
+    charts = "".join(chart_card(*m) for m in METALS)
+
+    # ---- gold/silver ratio
+    g, si = d1["GC=F"], d1["SI=F"]
+    n = min(len(g), len(si))
+    ratio = [a / b for a, b in zip(g[-n:], si[-n:]) if b]
+    gw, sw = w5["GC=F"], w5["SI=F"]
+    n5 = min(len(gw), len(sw))
+    ratio5 = [a / b for a, b in zip(gw[-n5:], sw[-n5:]) if b]
+    rnow = ratio[-1] if ratio else None
+    rnote = ("" if rnow is None else
+             f'<div class="fine">Now <b>{rnow:.1f}</b>: one ounce of gold buys {rnow:.0f} ounces of silver. '
+             + ("That is high by history, so silver is cheap next to gold." if rnow > 80 else
+                "That is low by history, so silver is expensive next to gold." if rnow < 50 else
+                "That is in the middle of its usual range.") + "</div>")
+    ratio_html = switcher([("1 year", line_svg(ratio, "#e8e2d6", fmt="{:.1f}")),
+                           ("5 years", line_svg(ratio5, "#e8e2d6", fmt="{:.1f}"))], "gsr") + rnote
+
+    # ---- performance grid
+    rows = ""
+    for sym, name, unit, col in METALS:
+        c = d1[sym]
+        if len(c) < 2:
+            continue
+        ytd = [x for t, x in zip(*got[(sym, "1y", "1d")]) if datetime.fromtimestamp(t, NY).year == now.year]
+        ytd_v = (c[-1] - ytd[0]) / ytd[0] * 100 if ytd else None
+        rows += (f'<tr><td><b>{esc(name)}</b></td>{heat_td(chg_from(c, 1))}{heat_td(chg_from(c, 5))}'
+                 f'{heat_td(chg_from(c, 21))}{heat_td(chg_from(c, 63))}{heat_td(ytd_v)}'
+                 f'{heat_td((c[-1] - c[0]) / c[0] * 100)}</tr>')
+    grid = (f'<div class="hscroll"><table class="tbl mheat"><tr><th></th><th>Day</th><th>Week</th><th>Month</th>'
+            f'<th>3 mo</th><th>This year</th><th>1 yr</th></tr>{rows}</table></div>')
+
+    # ---- funds and miners
+    funds = ""
+    for sym, name in METAL_FUNDS:
+        t, c = got[(sym, "1y", "1d")]
+        if len(c) < 2:
+            continue
+        day = chg_from(c, 1)
+        funds += (f'<a class="tile" href="{esc(chart_url(sym, name))}"><div class="trow"><div class="tname"><b>{esc(sym)}</b></div>'
+                  f'{badge(day)}</div><div class="ks">{esc(name)}</div><div class="tprice">${c[-1]:,.2f}</div>'
+                  f'{sparkline(c[-66:], c[-1] >= c[-66] if len(c) > 66 else day >= 0)}</a>')
+
+    # ---- daily log: one dated row per day (kept between builds), newest first
+    log = load_state("metals", {}) or {}
+    today = now.strftime("%Y-%m-%d")
+    if now.weekday() < 5 or today not in log:
+        log[today] = {m[1]: [round(d1[m[0]][-1], 4), round(chg_from(d1[m[0]], 1) or 0, 2)] for m in METALS if len(d1[m[0]]) > 1}
+    log = dict(sorted(log.items())[-60:])
+    save_state("metals", log)
+    lrows = ""
+    for day in sorted(log, reverse=True)[:30]:
+        cells = ""
+        for sym, name, unit, col in METALS[:3]:
+            v = log[day].get(name)
+            cells += (f'<td>{metal_price(v[0], unit)}<br><span class="{"up" if v[1] >= 0 else "down"}">{v[1]:+.1f}%</span></td>'
+                      if v else '<td class="dim">—</td>')
+        lrows += f'<tr><td>{datetime.strptime(day, "%Y-%m-%d"):%a %b %-d}</td>{cells}</tr>'
+    log_html = (f'<div class="hscroll"><table class="tbl mlog"><tr><th>Day</th><th>Silver</th><th>Gold</th><th>Copper</th></tr>'
+                f'{lrows}</table></div>')
+
+    # ---- today's key points (rotate daily) + all the basics
+    doy = now.timetuple().tm_yday
+    today_pts = "".join(f'<div class="fact"><span class="fdot" style="background:{col}"></span><div><b>{esc(name)}</b> · '
+                        f'{esc(METAL_FACTS[name][(doy + i) % len(METAL_FACTS[name])])}</div></div>'
+                        for i, (sym, name, unit, col) in enumerate(METALS[:3]))
+    moves = []
+    for sym, name, unit, col in METALS[:3]:
+        v = chg_from(d1[sym], 1)
+        if v is not None:
+            moves.append(f"{name} {'rose' if v >= 0 else 'fell'} {abs(v):.1f}%")
+    today_pts = (f'<p class="lead">{esc(", ".join(moves))} on the last trading day.</p>' if moves else "") + today_pts
+    basics = "".join(f'<details class="hot"><summary><span class="fdot" style="background:{col}"></span>{esc(name)}'
+                     f'<span class="n">{len(METAL_FACTS[name])} key points</span></summary><ul class="facts">'
+                     + "".join(f"<li>{esc(f)}</li>" for f in METAL_FACTS[name]) + "</ul></details>"
+                     for sym, name, unit, col in METALS)
+
+    # ---- news: shortages, laws, each metal (free Google News search, last 7 days)
+    queries = [("Shortages", '(silver OR gold OR copper OR platinum) (shortage OR deficit OR "supply squeeze" OR "tight supply" OR stockpile OR inventories)'),
+               ("Laws & policy", '(silver OR gold OR copper) (law OR bill OR tariff OR "critical mineral" OR "legal tender" OR sanctions OR "export ban" OR "central bank")'),
+               ("Silver", "silver price"), ("Gold", "gold price"), ("Copper", "copper price"),
+               ("Platinum & palladium", "platinum OR palladium price")]
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        res = list(ex.map(lambda q: dedupe(gnews(q[1], days=7, count=30)), queries))
+    noise = re.compile(r"medal|olympic|golden|gold star|gold card|gold standard of|silver screen|silver lining|award", re.I)
+    res = [[i for i in items if not noise.search(i["title"])] for items in res]
+    news_views = []
+    for (name, _), items in zip(queries, res):
+        items = sorted(items, key=lambda i: i["when"] or now - timedelta(days=30), reverse=True)
+        news_views.append((name, news_rows(items, now, n=8) or '<div class="dim">No stories in the last 7 days.</div>'))
+    alert_words = re.compile(r"shortage|deficit|squeeze|tariff|\bban\b|\blaw\b|\bbill\b|critical mineral|sanction", re.I)
+    flagged = [i for i in dedupe(res[0] + res[1]) if alert_words.search(i["title"])]
+    flagged = sorted(flagged, key=lambda i: i["when"] or now - timedelta(days=30), reverse=True)[:4]
+
+    chips = "".join(f'<a href="#{a}" target="_self">{t}</a>' for a, t in
+                    (("mt-prices", "Prices"), ("mt-today", "Today"), ("mt-news", "News"), ("mt-silver", "Silver"),
+                     ("mt-gold", "Gold"), ("mt-copper", "Copper"), ("mt-ratio", "Ratio"), ("mt-grid", "Grid"),
+                     ("mt-log", "Daily log"), ("mt-basics", "Basics")))
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{CRYPTO_NEW_CSS}{METALS_CSS}</style></head><body>
+<header><div><div class="kicker">PRECIOUS METALS</div><h1>Silver, gold and copper</h1></div>
+<div class="updated">Updated {now:%-I:%M %p} NY</div></header>
+<nav class="chips">{chips}</nav>
+<div class="dash">
+{card("Prices", f'<div class="grid mgrid">{tiles_html}</div>',
+      "Futures prices: silver, gold, platinum and palladium per troy ounce, copper per pound. The line is the last 3 "
+      "months. Tap a metal to open its chart on TradingView.", "wide", "mt-prices")}
+{card("Today's key points", today_pts + (('<h3 class="sub">Watch: shortages and laws</h3>' + news_rows(flagged, now, n=4)) if flagged else ""),
+      "Yesterday's moves, plus one key point each for silver, gold and copper. They change every day; the full list is "
+      "under Know the basics.", "wide", "mt-today")}
+{card("Metals news · last 7 days", switcher(news_views, "mnews"),
+      "Free Google News searches. Shortages = supply deficits, low stockpiles and squeezes. Laws & policy = tariffs, "
+      "bills, critical-mineral lists, sanctions, export bans and central-bank buying.", "wide", "mt-news")}
+{charts}
+{card("Gold/silver ratio", ratio_html,
+      "How many ounces of silver one ounce of gold buys. Rising = gold beating silver; falling = silver catching up. "
+      "Over recent decades it has mostly stayed between about 40 and 100.", cid="mt-ratio")}
+{card("Performance grid", grid,
+      "Each metal over the last day, week, month, 3 months, this calendar year and 1 year. Greener = bigger gain, "
+      "redder = bigger drop.", "wide", "mt-grid")}
+{card("Metal funds and miners", f'<div class="grid">{funds}</div>',
+      "Funds that hold the metal (SLV, GLD, CPER) and funds of mining companies (SIL, GDX, COPX). Miners usually move "
+      "more than the metal itself, both up and down.", "wide", "mt-funds")}
+{card("Daily log", log_html,
+      "One dated row for each day the app built this page: the closing price and that day's move for silver, gold "
+      "and copper. It keeps the last 60 days.", "wide", "mt-log")}
+{card("Know the basics", basics,
+      "The main facts about each market: who mines it, what it is used for and what moves the price.", "wide", "mt-basics")}
+</div>
+<footer>Data: Yahoo Finance futures and funds, Google News. Prices can be 10-20 minutes late. Nothing here is investment advice.</footer>
+{SWITCH_JS}{POP_JS}
+</body></html>"""
+    (OUT / "metals.html").write_text(page)
+
+
+METALS_CSS = """
+.dash > .card { min-width: 0; } .hscroll { max-width: 100%; }
+.mgrid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.tile .unit { font-size: 11px; font-weight: 500; color: rgba(255,255,255,.5); }
+.tile .ks { margin: 2px 0 4px; }
+.fact { display: flex; gap: 9px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.07); font-size: 13px; line-height: 1.45; }
+.fact:first-of-type { border-top: 0; }
+.fdot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 4px; display: inline-block; }
+.hot summary .fdot { margin-top: 0; }
+.lead { margin: 0 0 4px; font-size: 13px; color: rgba(255,255,255,.8); }
+h3.sub { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #f9b862; margin: 12px 0 2px; }
+ul.facts { margin: 6px 0 2px; padding-left: 20px; font-size: 12.5px; line-height: 1.45; color: rgba(255,255,255,.85); }
+ul.facts li { margin: 4px 0; }
+table.mheat td { border-radius: 4px; }
+.card > .pchart, .swp + .pchart { display: block; color: #f9b862; text-decoration: none; font-weight: 600; font-size: 12.5px; margin-top: 6px; }
+.mlog td { vertical-align: top; line-height: 1.3; } .mlog td span { font-size: 11px; }
+"""
 
 
 # ====================================================================== WORLD PAGE
@@ -4844,12 +5118,14 @@ if __name__ == "__main__":
         build_crypto()
     if what in ("world", "all"):
         build_world()
+    if what in ("metals", "all"):
+        build_metals()
     if what == "business":
         build_business()
     if what in ("daily", "all"):
         build_daily()
     if what == "all":
         build_brief()
-    if what in ("search", "brief", "trading", "crypto", "world", "links", "daily", "business", "all"):
+    if what in ("search", "brief", "trading", "crypto", "metals", "world", "links", "daily", "business", "all"):
         build_search()
     print("ok", what)

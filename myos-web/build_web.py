@@ -85,6 +85,7 @@ nav a { padding: 9px 14px; border-radius: 999px; font: 600 13px -apple-system, B
   <iframe id="brief" src="brief.html?v=__V__" class="on" title="Daily brief"></iframe>
   <iframe id="daily" src="daily.html?v=__V__" title="Daily"></iframe>
   <iframe id="crypto" src="crypto.html?v=__V__" title="Crypto"></iframe>
+  <iframe id="metals" src="metals.html?v=__V__" title="Metals"></iframe>
   <iframe id="world" src="world.html?v=__V__" title="World"></iframe>
   <iframe id="trading" src="trading.html?v=__V__" title="Trading"></iframe>
   <iframe id="business" src="business.html?v=__V__" title="Business"></iframe>
@@ -95,6 +96,7 @@ nav a { padding: 9px 14px; border-radius: 999px; font: 600 13px -apple-system, B
   <button data-p="brief" class="on">Brief</button>
   <button data-p="daily">Daily</button>
   <button data-p="crypto">Crypto</button>
+  <button data-p="metals">Metals</button>
   <button data-p="world">World</button>
   <button data-p="trading">Trading</button>
   <button data-p="business">Business</button>
@@ -213,6 +215,7 @@ def main():
     P.OUT.mkdir(parents=True, exist_ok=True)
     P.build_trading()
     P.build_crypto()
+    P.build_metals()
     P.build_world()
     P.build_daily()
     P.build_brief()          # last, so "since you last looked" sees the other pages' numbers
@@ -220,6 +223,7 @@ def main():
     phone("brief.html")
     phone("trading.html")
     phone("crypto.html")
+    phone("metals.html")
     phone("world.html")
     phone("daily.html")
     phone("business.html")
