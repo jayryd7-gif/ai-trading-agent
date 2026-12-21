@@ -3709,6 +3709,7 @@ def lab_data(now):
     lab = load_state("lab4", None)
     try:
         if lab and (now - datetime.fromisoformat(lab["built"])).total_seconds() < 3 * 3600:
+            save_state("lab4", lab)  # keep it on the live site so the next run can reuse it
             return lab
     except Exception:
         pass
@@ -5404,9 +5405,229 @@ def shuffle_html(stops, since, A, market):
             f'(500 orders). Passing usually takes most of the 60 days, which is why payouts inside the same 60 days are rare.</p>')
 
 
+PICK_SIZES = [3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 18, 20]
+PICK_COLORS = ["#64748b", "#0891b2", "#16a34a", "#2563eb", "#7c3aed", "#9333ea", "#db2777", "#dc2626", "#ea580c",
+               "#d97706", "#a16207", "#1b1a18"]
+SNAP_SHUFFLES = 500
+
+
+def pick_snapshot(days, A, seed):
+    """What every size would have done over these days: real order + shuffled orders."""
+    import random
+    rng = random.Random(seed)
+    raw = [n for _, n in days]
+    orders = [rng.sample(raw, len(raw)) for _ in range(SNAP_SHUFFLES)]
+    out, safe = {}, 0
+    for c in range(1, 21):
+        res = [first_eval([x * c / 6 for x in o], A) for o in orders]
+        blow = sum(r[0] == "blown" for r in res) / SNAP_SHUFFLES * 100
+        if blow == 0 and safe == c - 1:
+            safe = c
+        if c in PICK_SIZES:
+            sc = [(d, n * c / 6) for d, n in days]
+            ev = eval_sim(sc, A)
+            real = [n for _, n in ev["real"]]
+            run = top = dd = 0.0
+            for n in real:
+                run += n
+                top = max(top, run)
+                dd = max(dd, top - run)
+            out[c] = [round(sum(real)), round(blow, 1), round(sum(r[0] == "passed" for r in res) / SNAP_SHUFFLES * 100, 1),
+                      ev["passes"], ev["blows"], round(dd), round(min(real) if real else 0)]
+    return {"n": len(days), "safe": safe, "sizes": out}
+
+
+def lab100_history(now, lab, A):
+    """Keeps every trading day's script result (6-contract base, the live stop rule) forever, and one snapshot per
+    trading day of the 60 days before it. Missing snapshots are backfilled from the days we have."""
+    hist = load_state("lab100hist", None)
+    for _ in range(3):  # the daily history only lives on the site: try hard before starting over
+        if hist is not None or not SITE_URL:
+            break
+        import time
+        time.sleep(5)
+        hist = load_state("lab100hist", None)
+    hist = hist or {}
+    days, snaps = hist.setdefault("days", {}), hist.setdefault("snaps", {})
+    for key in TRADE_MARKETS:
+        base = (((lab or {}).get(key) or {}).get("stops") or {}).get(LAB_BASE[key]) or []
+        dm = days.setdefault(key, {})
+        for d, n in base:
+            dm[d] = round(n, 2)
+        sm = snaps.setdefault(key, {})
+        dates = sorted(dm)
+        for D in dates:
+            if D in sm and D != dates[-1]:
+                continue
+            lo = (datetime.strptime(D, "%Y-%m-%d") - timedelta(days=60)).strftime("%Y-%m-%d")
+            win = [(d, dm[d]) for d in dates if lo < d <= D]
+            if len(win) < 15:
+                sm.pop(D, None)
+                continue
+            sm[D] = pick_snapshot(win, A, int(D.replace("-", "")))
+    hist["built"] = now.isoformat()
+    save_state("lab100hist", hist)
+    return hist
+
+
+def pnl_size_svg(dm, c, A, color):
+    """Daily P&L bars (bottom) and running profit (top) for one size, every day we have."""
+    ds = sorted(dm)[-90:]
+    vals = [max(dm[d] * c / 6, -A["day_stop"]) for d in ds]
+    if not vals:
+        return ""
+    W, H, L = 900, 430, 74
+    top_h, gap = 210, 30
+    run, cum = 0.0, []
+    for v in vals:
+        run += v
+        cum.append(run)
+    lo, hi = min(cum + [0]), max(cum + [0]) or 1
+    fx = lambda i: L + (i + .5) * (W - L - 20) / len(vals)
+    fy = lambda v: 20 + top_h * (1 - (v - lo) / ((hi - lo) or 1))
+    bmax = max(abs(v) for v in vals) or 1
+    mid = 20 + top_h + gap + (H - 20 - top_h - gap - 34) / 2
+    bh = (H - 20 - top_h - gap - 34) / 2
+    bw = max((W - L - 20) / len(vals) * .7, 2)
+    svg = (f'<line x1="{L}" x2="{W - 20}" y1="{fy(0):.1f}" y2="{fy(0):.1f}" stroke="#d6d3cd"/>'
+           f'<text x="{L - 8}" y="{fy(hi) + 6:.1f}" font-size="17" fill="#8a8782" text-anchor="end">{_k(hi)}</text>'
+           f'<text x="{L - 8}" y="{fy(0) + 6:.1f}" font-size="17" fill="#8a8782" text-anchor="end">$0</text>'
+           + (f'<text x="{L - 8}" y="{fy(lo) + 6:.1f}" font-size="17" fill="#8a8782" text-anchor="end">{_k(lo)}</text>' if lo < 0 else "")
+           + f'<polygon points="{fx(0):.1f},{fy(0):.1f} ' + " ".join(f"{fx(i):.1f},{fy(v):.1f}" for i, v in enumerate(cum))
+           + f' {fx(len(cum) - 1):.1f},{fy(0):.1f}" fill="{color}" opacity=".10"/>'
+           f'<polyline points="{" ".join(f"{fx(i):.1f},{fy(v):.1f}" for i, v in enumerate(cum))}" fill="none" stroke="{color}" stroke-width="3.5"/>'
+           f'<text x="{L}" y="14" font-size="16" fill="#8a8782">running profit</text>'
+           f'<line x1="{L}" x2="{W - 20}" y1="{mid:.1f}" y2="{mid:.1f}" stroke="#d6d3cd"/>'
+           f'<text x="{L}" y="{20 + top_h + gap - 6}" font-size="16" fill="#8a8782">each trading day (best {_k(max(vals))}, worst {_k(min(vals))})</text>')
+    for i, v in enumerate(vals):
+        h = abs(v) / bmax * bh
+        svg += (f'<rect x="{fx(i) - bw / 2:.1f}" y="{(mid - h) if v >= 0 else mid:.1f}" width="{bw:.1f}" height="{max(h, 1.5):.1f}" '
+                f'rx="2" fill="{"#16a34a" if v >= 0 else "#dc2626"}"><title>{ds[i]}: {_k(v)}</title></rect>')
+    step = max(1, len(ds) // 6)
+    svg += "".join(f'<text x="{fx(i):.1f}" y="{H - 8}" font-size="16" fill="#8a8782" text-anchor="middle">{ds[i][5:]}</text>'
+                   for i in range(0, len(ds), step))
+    return f'<svg viewBox="0 0 {W} {H}">{svg}</svg>'
+
+
+def all_sizes_svg(dm, A):
+    ds = sorted(dm)[-90:]
+    if not ds:
+        return ""
+    W, H, L = 900, 380, 74
+    lines, allv = [], [0.0]
+    for c in PICK_SIZES:
+        run, pts = 0.0, []
+        for d in ds:
+            run += max(dm[d] * c / 6, -A["day_stop"])
+            pts.append(run)
+        lines.append((c, pts))
+        allv += pts
+    lo, hi = min(allv), max(allv) or 1
+    fx = lambda i: L + i * (W - L - 70) / max(len(ds) - 1, 1)
+    fy = lambda v: 20 + (H - 60) * (1 - (v - lo) / ((hi - lo) or 1))
+    svg = (f'<line x1="{L}" x2="{W - 70}" y1="{fy(0):.1f}" y2="{fy(0):.1f}" stroke="#d6d3cd"/>'
+           f'<text x="{L - 8}" y="{fy(hi) + 6:.1f}" font-size="17" fill="#8a8782" text-anchor="end">{_k(hi)}</text>'
+           f'<text x="{L - 8}" y="{fy(0) + 6:.1f}" font-size="17" fill="#8a8782" text-anchor="end">$0</text>')
+    used = []
+    for k, (c, pts) in enumerate(lines):
+        col = PICK_COLORS[k % len(PICK_COLORS)]
+        svg += f'<polyline points="{" ".join(f"{fx(i):.1f},{fy(v):.1f}" for i, v in enumerate(pts))}" fill="none" stroke="{col}" stroke-width="2.5"/>'
+        y = fy(pts[-1]) + 6
+        while any(abs(y - u) < 17 for u in used):
+            y += 17
+        used.append(y)
+        svg += f'<text x="{W - 64}" y="{y:.1f}" font-size="16" font-weight="700" fill="{col}">{c}×</text>'
+    svg += (f'<text x="{L}" y="{H - 10}" font-size="16" fill="#8a8782">{ds[0][5:]}</text>'
+            f'<text x="{W - 70}" y="{H - 10}" font-size="16" fill="#8a8782" text-anchor="end">{ds[-1][5:]}</text>')
+    return f'<svg viewBox="0 0 {W} {H}">{svg}</svg>'
+
+
+def safe_history_svg(sm):
+    ds = sorted(sm)[-90:]
+    if len(ds) < 2:
+        return ""
+    W, H, L = 900, 240, 50
+    vals = [sm[d]["safe"] for d in ds]
+    mx = max(vals + [6]) + 1
+    fx = lambda i: L + i * (W - L - 20) / (len(ds) - 1)
+    fy = lambda v: 15 + (H - 50) * (1 - v / mx)
+    pts = []
+    for i, v in enumerate(vals):
+        if i:
+            pts.append(f"{fx(i):.1f},{fy(vals[i - 1]):.1f}")
+        pts.append(f"{fx(i):.1f},{fy(v):.1f}")
+    svg = "".join(f'<line x1="{L}" x2="{W - 20}" y1="{fy(v):.1f}" y2="{fy(v):.1f}" stroke="#eeebe5"/>'
+                  f'<text x="{L - 8}" y="{fy(v) + 6:.1f}" font-size="16" fill="#8a8782" text-anchor="end">{v}</text>'
+                  for v in range(0, mx + 1, 2))
+    svg += f'<polyline points="{" ".join(pts)}" fill="none" stroke="#16a34a" stroke-width="3.5"/>'
+    svg += (f'<text x="{L}" y="{H - 8}" font-size="16" fill="#8a8782">{ds[0][5:]}</text>'
+            f'<text x="{W - 20}" y="{H - 8}" font-size="16" fill="#8a8782" text-anchor="end">{ds[-1][5:]}</text>')
+    return f'<svg viewBox="0 0 {W} {H}">{svg}</svg>'
+
+
+def picker_html(hist, A):
+    views = []
+    for key, m in TRADE_MARKETS.items():
+        dm = (hist.get("days") or {}).get(key) or {}
+        sm = (hist.get("snaps") or {}).get(key) or {}
+        if not dm or not sm:
+            continue
+        last = sm[max(sm)]
+        tally = {}
+        recent = sorted(sm)[-10:]
+        for d in recent:
+            tally[sm[d]["safe"]] = tally.get(sm[d]["safe"], 0) + 1
+        common = max(tally.items(), key=lambda kv: (kv[1], kv[0])) if tally else (0, 0)
+        ok = [(c, v) for c, v in last["sizes"].items() if v[1] <= 1.0]
+        prof = max(ok, key=lambda cv: cv[1][0]) if ok else None
+        head = (f'<div class="pills"><span class="good">Safe size today: {last["safe"]} micros</span>'
+                f'<span>Most often safe (last {len(recent)} days): {common[0]} micros ({common[1]}×)</span>'
+                + (f'<span>Most profit with ≤1% blow risk: {prof[0]} micros ({_k(prof[1][0])})</span>' if prof else "")
+                + f'<span>{len(dm)} trading days saved</span></div>')
+        size_views = [("All sizes", f'<div class="chart">{all_sizes_svg(dm, A)}</div>'
+                       f'<p class="fine">Running profit for every size over every saved day (last 90 at most). Tap a size above for its own chart.</p>')]
+        for k, c in enumerate(PICK_SIZES):
+            v = last["sizes"].get(c) or last["sizes"].get(str(c))
+            if not v:
+                continue
+            net, blow, passp, rp, rb, dd, worst = v
+            pills = (f'<div class="pills"><span class="{"good" if net >= 0 else "bad"}">Last 60 days {_k(net)}</span>'
+                     f'<span>Worst day {_k(worst)}</span><span>Worst drawdown ${dd:,.0f}</span>'
+                     f'<span class="{"bad" if rb else "good"}">Real order: {rp} passed / {rb} blown</span>'
+                     f'<span class="{"bad" if blow > 1 else "good"}">Shuffled: blew {blow:.1f}% · passed {passp:.0f}%</span></div>')
+            size_views.append((f"{c}×", pills + f'<div class="chart">{pnl_size_svg(dm, c, A, PICK_COLORS[k % len(PICK_COLORS)])}</div>'))
+        rows = ""
+        for d in sorted(sm, reverse=True)[:30]:
+            sn = sm[d]
+            sz = {int(c): v for c, v in sn["sizes"].items()}
+            sv = sz.get(sn["safe"]) or [0, 0, 0, 0, 0, 0, 0]
+            best = max(sz.items(), key=lambda cv: cv[1][0])
+            rows += (f'<tr><td>{datetime.strptime(d, "%Y-%m-%d"):%a %b %-d}</td><td><b>{sn["safe"]}</b></td>'
+                     f'<td>{_k(sv[0]) if sn["safe"] in sz else "—"}</td>'
+                     f'<td>{best[0]}× {_k(best[1][0])}<div class="ks2">blew {best[1][1]:.0f}%</div></td></tr>')
+        body = (head + switcher(size_views, "pk-" + key)
+                + f'<h3 class="wh">Safe size each day (never blew in {SNAP_SHUFFLES} shuffles of the 60 days before)</h3>'
+                f'<div class="chart">{safe_history_svg(sm)}</div>'
+                f'<h3 class="wh">Daily log · newest first</h3><div class="hscroll"><table class="mtab"><tr><th>Day</th><th>Safe</th>'
+                f'<th>Safe 60d</th><th>Most profit (blow risk)</th></tr>{rows}</table></div>')
+        views.append((m["name"], body))
+    if not views:
+        return ""
+    return (f'<section class="card"><h2>Pick a size · updated every day</h2>{switcher(views, "pick100")}'
+            f'<p class="fine">Every trading day the app saves the script\'s result (live stop rule) and re-checks every size from 3 to 20 '
+            f'micros on the 60 days before it, under the Select 100K rules. Days older than the 60 Yahoo keeps stay saved here, so the '
+            f'history grows. Safe = the most micros that never blew an evaluation in {SNAP_SHUFFLES} shuffled orders. When the same safe '
+            f'size keeps showing up for a couple of weeks, that is the size to build the 100K TradingView script around. Daily results are '
+            f'capped at the assumed $1,875 daily stop. Past results, not advice.</p></section>')
+
+
 def whatif100_html(now):
     lab = lab_data(now)
     A = ACCT100
+    try:
+        picker = picker_html(lab100_history(now, lab, A), A)
+    except Exception as e:
+        picker = f'<section class="card"><p class="note">Size picker failed: {esc(e)}</p></section>'
     views, shuf = [], []
     for key, m in TRADE_MARKETS.items():
         st = (lab or {}).get(key, {}).get("stops")
@@ -5441,6 +5662,7 @@ def whatif100_html(now):
 never locks in the evaluation, best day at most 40% of the profit, at least 3 trading days, up to 8 minis / 80 micros. Funded Select
 Flex: the same $3,000 trailing floor until it locks at $100,100, a payout after every 5 winning days of $200 or more, up to 50% of the
 profit and at most $3,500 per payout (accounts bought after Sep 1, 2026), 90/10 split. Rules change: check Tradeify before buying.</p></section>
+{picker}
 {f'<section class="card"><h2>Shuffle test · sizes that never blew an evaluation</h2>{switcher(shuf, "shuf100")}</section>' if shuf else ""}
 <section class="card"><h2>In the real order the days happened</h2>{body}
 <p class="fine">How it works: the same replay as the 50K what-if (the Select script's own entries and exits on the last 60 days of
