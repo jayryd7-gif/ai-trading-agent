@@ -726,8 +726,38 @@ def glance_card(now, ncards, cal):
                 "Fear and Greed score. The headline is the first story in today's news below.", "wide hero", "glance")
 
 
+# The biggest companies in each sector fund (approximate, they change slowly), shown when you tap a sector.
+SECTOR_LEADERS = {
+    "XLK": ("Chips, software and computers", [("NVDA", "Nvidia"), ("AAPL", "Apple"), ("MSFT", "Microsoft"), ("AVGO", "Broadcom"), ("ORCL", "Oracle")]),
+    "XLC": ("Internet, social media, TV and phone companies", [("META", "Meta"), ("GOOGL", "Alphabet (Google)"), ("NFLX", "Netflix"), ("DIS", "Disney"), ("TMUS", "T-Mobile")]),
+    "XLY": ("Things people want but can skip: shopping, cars, travel, eating out", [("AMZN", "Amazon"), ("TSLA", "Tesla"), ("HD", "Home Depot"), ("MCD", "McDonald's"), ("BKNG", "Booking")]),
+    "XLP": ("Things people buy no matter what: food, drinks, cleaning", [("WMT", "Walmart"), ("COST", "Costco"), ("PG", "Procter & Gamble"), ("KO", "Coca-Cola"), ("PEP", "PepsiCo")]),
+    "XLF": ("Banks, card networks, insurers and investment firms", [("BRK-B", "Berkshire Hathaway"), ("JPM", "JPMorgan"), ("V", "Visa"), ("MA", "Mastercard"), ("BAC", "Bank of America")]),
+    "XLV": ("Drug makers, health insurers and medical devices", [("LLY", "Eli Lilly"), ("JNJ", "Johnson & Johnson"), ("ABBV", "AbbVie"), ("UNH", "UnitedHealth"), ("MRK", "Merck")]),
+    "XLI": ("Planes, machines, railroads, defense and transport", [("GE", "GE Aerospace"), ("CAT", "Caterpillar"), ("RTX", "RTX (Raytheon)"), ("UBER", "Uber"), ("HON", "Honeywell")]),
+    "XLE": ("Oil and gas producers and oil services", [("XOM", "Exxon Mobil"), ("CVX", "Chevron"), ("COP", "ConocoPhillips"), ("EOG", "EOG Resources"), ("SLB", "SLB")]),
+    "XLB": ("Chemicals, paint, mining and packaging", [("LIN", "Linde"), ("SHW", "Sherwin-Williams"), ("ECL", "Ecolab"), ("FCX", "Freeport-McMoRan (copper)"), ("NEM", "Newmont (gold)")]),
+    "XLU": ("Power and water companies", [("NEE", "NextEra Energy"), ("SO", "Southern Co"), ("DUK", "Duke Energy"), ("CEG", "Constellation"), ("VST", "Vistra")]),
+    "XLRE": ("Landlords: warehouses, cell towers, data centers, malls", [("PLD", "Prologis"), ("AMT", "American Tower"), ("WELL", "Welltower"), ("EQIX", "Equinix"), ("SPG", "Simon Property")]),
+}
+
+
+def sector_pop(sym, name, mo, wk, quad):
+    """Popup for one sector: what it is, how it did vs the S&P, and its biggest companies (tap to chart)."""
+    what, cos = SECTOR_LEADERS.get(sym, ("", []))
+    rows = ""
+    for t, n in cos:
+        q = q_or_none(t)
+        ch = f'<b class="{"up" if q["change"] >= 0 else "down"}">{q["change"]:+.2f}%</b> today · ' if q else ""
+        rows += f'<a class="pn" href="{esc(chart_url(t, n))}"><b>{esc(t)}</b> {esc(n)}<span>{ch}open chart ↗</span></a>'
+    return (f'<div class="ph">{esc(name)} <span class="tag">{esc(quad)}</span></div>'
+            f'<div class="pm">{esc(what)}. vs the S&amp;P: {wk:+.1f}% this week, {mo:+.1f}% this month. Biggest companies:</div>'
+            + rows + chart_link(chart_url(sym, name)).replace("Open the chart", f"Open the {esc(sym)} fund chart"))
+
+
 def rotation_card():
     """Each sector's move vs the S&P 500 over 1 week (up/down) and 1 month (left/right): a simple rotation map."""
+    prefetch([t for _, cos in SECTOR_LEADERS.values() for t, _ in cos])
     spx = q_or_none("^GSPC")
     if not spx or len(spx["closes"]) < 23:
         raise ValueError("no S&P data")
@@ -743,6 +773,7 @@ def rotation_card():
         pts.append((name, mo, wk))
     if not pts:
         raise ValueError("no sector data")
+    sym_of = {n: s for s, n in SECTORS}
     W, H, L, R, T, B = 640, 560, 20, 20, 30, 44
     mx = max(1.0, max(abs(m) for _, m, _ in pts)) * 1.12
     my = max(1.0, max(abs(w) for _, _, w in pts)) * 1.12
@@ -775,16 +806,19 @@ def rotation_card():
         placed.append((x0, x0 + wid, ly))
         if abs(ly - (y + 7)) > 3:
             labels += f'<line x1="{x:.1f}" y1="{y:.1f}" x2="{lx - (4 if right else -4):.1f}" y2="{ly - 7:.1f}" stroke="rgba(255,255,255,.3)"/>'
-        dots += f'<circle cx="{x:.1f}" cy="{y:.1f}" r="8" fill="{col}"/>'
-        labels += (f'<text x="{lx:.1f}" y="{ly:.1f}" font-size="20" fill="#f3efe7" text-anchor="{"start" if right else "end"}">'
-                   f'{esc(name)}</text>')
+        pop = esc(sector_pop(sym_of[name], name, mo, wk, quad(mo, wk)))
+        dots += (f'<g class="pin" data-pop="{pop}"><circle cx="{x:.1f}" cy="{y:.1f}" r="20" fill="transparent"/>'
+                 f'<circle cx="{x:.1f}" cy="{y:.1f}" r="8" fill="{col}"/></g>')
+        labels += (f'<text class="pin" data-pop="{pop}" x="{lx:.1f}" y="{ly:.1f}" font-size="20" fill="#f3efe7" '
+                   f'text-anchor="{"start" if right else "end"}">{esc(name)}</text>')
     svg += labels + dots
     svg += (f'<text x="{W - R}" y="{H - 12}" font-size="17" fill="rgba(255,255,255,.55)" text-anchor="end">1 month vs S&amp;P →</text>'
             f'<text x="{L}" y="{H - 12}" font-size="17" fill="rgba(255,255,255,.55)">↑ 1 week vs S&amp;P</text>')
     groups = {}
     for name, mo, wk in pts:
-        groups.setdefault(quad(mo, wk), []).append(name)
-    glist = "".join(f'<div class="rq"><b style="color:{colors[g]}">{g}</b> {esc(", ".join(groups[g]))}</div>'
+        groups.setdefault(quad(mo, wk), []).append(
+            f'<span class="pin rqn" data-pop="{esc(sector_pop(sym_of[name], name, mo, wk, quad(mo, wk)))}">{esc(name)}</span>')
+    glist = "".join(f'<div class="rq"><b style="color:{colors[g]}">{g}</b> {", ".join(groups[g])}</div>'
                     for g in ("Leading", "Improving", "Weakening", "Lagging") if g in groups)
     into = [n for n, _, w in sorted(pts, key=lambda p: -p[2]) if w > 0][:3]
     out = [n for n, _, w in sorted(pts, key=lambda p: p[2]) if w < 0][:3]
@@ -798,7 +832,8 @@ def rotation_card():
                 "Where money is moving between the 11 parts of the S&P 500. Right = beat the S&P over the last month; "
                 "up = beat it over the last week. Leading (top right) = strong and still getting stronger. Weakening "
                 "(bottom right) = strong month but cooling this week. Lagging (bottom left) = weak. Improving (top left) = "
-                "weak month but picking up. Sectors usually travel round the map clockwise.", "wide", "rotation")
+                "weak month but picking up. Sectors usually travel round the map clockwise. Tap a sector to see its biggest "
+                "companies and how they did today.", "wide", "rotation")
 
 
 EARN_EXTRA = ["ASML", "ADBE", "CSCO", "QCOM", "PEP", "TXN", "AMAT", "LRCX", "KLAC", "INTU", "ISRG", "BKNG", "PANW",
@@ -1346,6 +1381,8 @@ a.tile:active, a.mv:active, tr.pin:active, div.pin:active { opacity: .7; }
 #pop .pn span { display: block; color: rgba(255,255,255,.5); font-size: 11px; margin-top: 2px; }
 #pop .pall { display: block; color: #f9b862; text-decoration: none; font-weight: 600; font-size: 12px; padding-top: 6px;
              border-top: 1px solid rgba(255,255,255,.08); }
+.rqn { text-decoration: underline dotted rgba(255,255,255,.35); text-underline-offset: 3px; }
+text.pin { cursor: pointer; }
 .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: rgba(255,255,255,.55); margin-top: 6px; }
 """
 
