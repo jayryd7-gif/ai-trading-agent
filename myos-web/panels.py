@@ -171,6 +171,32 @@ def badge(chg):
     return f'<span class="badge {"up" if up else "down"}">{"▲" if up else "▼"} {abs(chg):.2f}%</span>'
 
 
+# ---- chart links: coins open on Coinbase, everything else on TradingView
+TV_SYMBOLS = {"^GSPC": "SP:SPX", "^IXIC": "NASDAQ:IXIC", "^DJI": "DJ:DJI", "^RUT": "TVC:RUT", "NQ=F": "CME_MINI:NQ1!",
+              "^VIX": "CBOE:VIX", "^TNX": "TVC:US10Y", "DX-Y.NYB": "TVC:DXY", "GC=F": "COMEX:GC1!", "CL=F": "NYMEX:CL1!",
+              "^GSPTSE": "TSX:TSX", "^MXX": "BMV:ME", "^BVSP": "BMFBOVESPA:IBOV", "^FTSE": "TVC:UKX", "^FCHI": "EURONEXT:PX1",
+              "^GDAXI": "XETR:DAX", "^BSESN": "BSE:SENSEX", "000001.SS": "SSE:000001", "^HSI": "TVC:HSI",
+              "^KS11": "TVC:KOSPI", "^N225": "TVC:NI225", "^AXJO": "ASX:XJO", "BRK-B": "NYSE:BRK.B"}
+
+
+def coin_url(name):
+    slug = re.sub(r"[^a-z0-9]+", "-", (name or "").lower()).strip("-")
+    return f"https://www.coinbase.com/price/{slug}"
+
+
+def chart_url(sym, name=""):
+    """Yahoo-style symbol -> its chart: Coinbase for coins (BTC-USD), TradingView for everything else."""
+    if sym.endswith("-USD"):
+        return coin_url(name or sym[:-4])
+    tv = TV_SYMBOLS.get(sym) or sym.replace("^", "").replace("-", ".")
+    return "https://www.tradingview.com/chart/?symbol=" + urllib.parse.quote(tv, safe=":!")
+
+
+def chart_link(url):
+    where = "Coinbase" if "coinbase.com" in url else "CoinGecko" if "coingecko.com" in url else "TradingView"
+    return f'<a class="pchart" href="{esc(url)}">Open the chart on {where} ↗</a>'
+
+
 def tiles(symbols):
     out = []
     for sym, name in symbols:
@@ -179,9 +205,9 @@ def tiles(symbols):
             out.append(f'<div class="tile"><div class="tname">{esc(name)}</div><div class="tprice dim">n/a</div></div>')
             continue
         out.append(
-            f'<div class="tile"><div class="trow"><div class="tname">{esc(name)}</div>{badge(q["change"])}</div>'
+            f'<a class="tile" href="{esc(chart_url(sym, name))}"><div class="trow"><div class="tname">{esc(name)}</div>{badge(q["change"])}</div>'
             f'<div class="tprice">{fmt_price(sym, q["price"])}</div>'
-            f'{sparkline(q["closes"][-22:], q["change"] >= 0)}</div>')
+            f'{sparkline(q["closes"][-22:], q["change"] >= 0)}</a>')
     return "".join(out)
 
 
@@ -274,7 +300,7 @@ def world_map_svg(rows):
         x, y = px(r["lon"]), py(r["lat"])
         pop = (f'<div class="ph"><i class="dot" style="background:{col}"></i>{esc(r["name"])}</div>'
                f'<div class="pm">{esc(r["city"])} · today <b class="{"up" if chg >= 0 else "down"}">{chg:+.2f}%</b> · '
-               f'{r["q"]["price"]:,.2f}</div>')
+               f'{r["q"]["price"]:,.2f}</div>' + chart_link(chart_url(r["sym"])))
         marks += (f'<g class="pin" data-pop="{esc(pop)}"><circle cx="{x:.1f}" cy="{y:.1f}" r="9" fill="transparent"/>'
                   f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad * 2.6:.1f}" fill="{col}" opacity=".18" filter="url(#blur)"/>'
                   f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad:.1f}" fill="{col}" opacity=".9"/></g>')
@@ -288,7 +314,10 @@ def bar_list(rows):
     out = ""
     for r in sorted([r for r in rows if r["q"]], key=lambda r: -r["q"]["change"]):
         chg = r["q"]["change"]
-        out += (f'<div class="bl"><span class="bln">{esc(r["name"])}<i>{esc(r["city"])}</i></span>'
+        pop = (f'<div class="ph"><i class="dot {"up" if chg >= 0 else "down"}"></i>{esc(r["name"])}</div>'
+               f'<div class="pm">{esc(r["city"])} · today <b class="{"up" if chg >= 0 else "down"}">{chg:+.2f}%</b> · '
+               f'{r["q"]["price"]:,.2f}</div>' + chart_link(chart_url(r["sym"])))
+        out += (f'<div class="bl pin" data-pop="{esc(pop)}"><span class="bln">{esc(r["name"])}<i>{esc(r["city"])}</i></span>'
                 f'<span class="blbar"><b class="{"up" if chg >= 0 else "down"}" style="width:{abs(chg) / top * 100:.0f}%">'
                 f'</b></span><span class="blv {"up" if chg >= 0 else "down"}">{chg:+.2f}%</span></div>')
     return out
@@ -312,15 +341,20 @@ def sector_svg(rows, w=360):
     mid = lw + (w - lw - 44) / 2
     half = (w - lw - 44) / 2
     out = f'<line x1="{mid}" x2="{mid}" y1="0" y2="{h}" stroke="rgba(255,255,255,.2)"/>'
-    for i, (_, name, chg) in enumerate(rows):
+    for i, (sym, name, chg) in enumerate(rows):
         y = 4 + i * rh
         bw = abs(chg) / top * half
         col = "#4ade80" if chg >= 0 else "#f87171"
         x = mid if chg >= 0 else mid - bw
-        out += (f'<text x="0" y="{y + 14}" font-size="11" fill="rgba(255,255,255,.75)">{esc(name)}</text>'
+        url = chart_url(sym) if sym.isupper() else f"https://www.coingecko.com/en/categories/{sym}"
+        pop = (f'<div class="ph"><i class="dot {"up" if chg >= 0 else "down"}"></i>{esc(name)}</div>'
+               f'<div class="pm">{esc(sym if sym.isupper() else "Crypto sector")} · <b class="{"up" if chg >= 0 else "down"}">'
+               f'{chg:+.2f}%</b> today</div>' + chart_link(url))
+        out += (f'<g class="pin" data-pop="{esc(pop)}"><rect x="0" y="{y}" width="{w}" height="{rh}" fill="transparent"/>'
+                f'<text x="0" y="{y + 14}" font-size="11" fill="rgba(255,255,255,.75)">{esc(name)}</text>'
                 f'<rect x="{x:.1f}" y="{y + 4}" width="{max(bw, 1.5):.1f}" height="13" rx="4" fill="{col}" opacity=".85"/>'
                 f'<text x="{w}" y="{y + 14}" font-size="11" text-anchor="end" fill="{col}" '
-                f'font-weight="600">{chg:+.2f}%</text>')
+                f'font-weight="600">{chg:+.2f}%</text></g>')
     return f'<svg class="chart" viewBox="0 0 {w} {h}">{out}</svg>'
 
 
@@ -354,7 +388,11 @@ def heat_grid(rows):
             k = min(abs(chg) / 2.5, 1)
             col = f"rgba(74,222,128,{.12 + k * .7:.2f})" if chg >= 0 else f"rgba(248,113,113,{.12 + k * .7:.2f})"
             cells += f'<td style="background:{col}">{chg:+.1f}</td>'
-        body += f"<tr><th>{esc(name)}</th>{cells}</tr>"
+        moves = [(b - a) / a * 100 for a, b in zip(cl, cl[1:])]
+        pop = (f'<div class="ph"><i class="dot {"up" if sum(moves) >= 0 else "down"}"></i>{esc(name)}</div>'
+               f'<div class="pm">Last 5 days: <b class="{"up" if sum(moves) >= 0 else "down"}">{sum(moves):+.2f}%</b> in all · '
+               f'now {fmt_price(sym, q["price"])}</div>' + chart_link(chart_url(sym, name)))
+        body += f'<tr class="pin" data-pop="{esc(pop)}"><th>{esc(name)}</th>{cells}</tr>'
     return f'<table class="heat">{head}{body}</table>' if body else '<div class="dim">Unavailable right now.</div>'
 
 
@@ -811,7 +849,10 @@ def earnings_card(now):
         days = (dt.date() - now.date()).days
         when = {"pre-market": "before the open", "post-market": "after the close"}.get(r["when"], "")
         star = "★ " if r["sym"] in NQ_HEAVY else ""
-        rows += (f'<div class="ev"><span class="evtime">{dt:%a %b %-d}</span><span class="evtitle">'
+        pop = (f'<div class="ph">{star}{esc(r["sym"])} · {esc(short_co(r["name"]))}</div>'
+               f'<div class="pm">Reports {dt:%A %b %-d}{" " + when if when else ""}'
+               f'{" · expected earnings " + esc(r["est"]) + " a share" if r["est"] else ""}</div>' + chart_link(chart_url(r["sym"])))
+        rows += (f'<div class="ev pin" data-pop="{esc(pop)}"><span class="evtime">{dt:%a %b %-d}</span><span class="evtitle">'
                  f'<b>{star}{esc(r["sym"])}</b> {esc(short_co(r["name"]))}</span><span class="evnum">'
                  f'{"today" if days == 0 else f"in {days}d"}{" · " + when if when else ""}'
                  f'{" · est " + esc(r["est"]) if r["est"] else ""}</span></div>')
@@ -866,11 +907,15 @@ def insiders_card(now):
             if x["date"] >= since and k not in seen:
                 seen.add(k)
                 keep.append(x)
+        def ipop(x):
+            return esc(f'<div class="ph">{esc(x["sym"])} · {esc(x["co"][:40])}</div>'
+                       f'<div class="pm">{esc(x["who"][:40])} ({esc(x["title"][:30])}) {"bought" if cls == "up" else "sold"} '
+                       f'${x["value"]:,.0f} on {esc(x["date"])} at {esc(x["price"])}</div>' + chart_link(chart_url(x["sym"])))
         return "".join(
-            f'<div class="ins"><div><b>{esc(x["sym"])}</b> <span class="dim">{esc(x["co"][:30])}</span>'
+            f'<div class="ins pin" data-pop="{ipop(x)}"><div><b>{esc(x["sym"])}</b> <span class="dim">{esc(x["co"][:30])}</span>'
             f'<div class="fine" style="margin:1px 0 0">{esc(x["who"][:34])} · {esc(x["title"][:22])} · {esc(x["date"][5:])} at {esc(x["price"])}</div></div>'
             f'<b class="{cls}">${x["value"] / 1e6:,.1f}M</b></div>' if x["value"] >= 1e6 else
-            f'<div class="ins"><div><b>{esc(x["sym"])}</b> <span class="dim">{esc(x["co"][:30])}</span>'
+            f'<div class="ins pin" data-pop="{ipop(x)}"><div><b>{esc(x["sym"])}</b> <span class="dim">{esc(x["co"][:30])}</span>'
             f'<div class="fine" style="margin:1px 0 0">{esc(x["who"][:34])} · {esc(x["title"][:22])} · {esc(x["date"][5:])} at {esc(x["price"])}</div></div>'
             f'<b class="{cls}">${x["value"] / 1e3:,.0f}K</b></div>' for x in keep[:n]) or '<div class="dim">None in the last 14 days.</div>'
     body = switcher([("Biggest buys", block(st["buys"], 8, "up")), ("Biggest sells", block(st["sells"], 8, "down"))], "ins")
@@ -1172,10 +1217,10 @@ def pack_bubbles(items, W=360, H=230, fill=0.56):
     return placed
 
 
-def pop_text(tip, chg):
+def pop_text(tip, chg, url=None):
     name, _, rest = tip.partition(": ")
     return (f'<div class="ph"><i class="dot {"up" if chg >= 0 else "down"}"></i>{esc(name)}</div>'
-            f'<div class="pm">{esc(rest)}</div>')
+            f'<div class="pm">{esc(rest)}</div>' + (chart_link(url) if url else ""))
 
 
 def pop_news(name, items, now, color, note, anchor):
@@ -1189,13 +1234,14 @@ def pop_news(name, items, now, color, note, anchor):
 
 
 def bubble_svg(items, W=360, H=230):
-    """items: [(weight, label, change %, tooltip)] -> green/red bubbles, bigger = bigger weight."""
+    """items: [(weight, label, change %, tooltip[, chart url])] -> green/red bubbles, bigger = bigger weight."""
     out = ""
-    for x, y, r, (label, chg, tip) in pack_bubbles([(w, (l, c, t)) for w, l, c, t in items], W, H):
+    for x, y, r, (label, chg, tip, url) in pack_bubbles([(it[0], (it[1], it[2], it[3], it[4] if len(it) > 4 else None))
+                                                          for it in items], W, H):
         up = chg >= 0
         col = "74,222,128" if up else "248,113,113"
         k = min(abs(chg) / 8, 1)
-        out += (f'<g class="pin" data-pop="{esc(pop_text(tip, chg))}"><circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" '
+        out += (f'<g class="pin" data-pop="{esc(pop_text(tip, chg, url))}"><circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" '
                 f'fill="rgba({col},{.16 + k * .45:.2f})" stroke="rgb({col})" stroke-opacity=".75" stroke-width="1"/>')
         if r >= 11:
             fs = max(7, min(r * .42, 17))
@@ -1279,6 +1325,11 @@ EXTRA_CSS = """
 .tag { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: rgba(255,255,255,.1);
        color: rgba(255,255,255,.7); margin-right: 5px; }
 .pin { cursor: pointer; }
+a.tile, a.mv { color: inherit; text-decoration: none; cursor: pointer; }
+a.tile { display: block; }
+a.tile:active, a.mv:active, tr.pin:active, div.pin:active { opacity: .7; }
+#pop .pchart { display: block; color: #f9b862; text-decoration: none; font-weight: 600; font-size: 12.5px; padding: 7px 0 1px;
+               border-top: 1px solid rgba(255,255,255,.08); margin-top: 4px; }
 .pin:hover circle:not([fill="transparent"]) { stroke: #fff; stroke-width: .8; }
 #pop { position: fixed; z-index: 50; width: min(300px, calc(100vw - 24px)); background: rgba(24,20,16,.96);
        border: 1px solid rgba(249,184,98,.45); border-radius: 14px; padding: 11px 13px 9px; color: #fff;
@@ -1312,7 +1363,8 @@ def stock_bubbles():
         q = q_or_none(s)
         if q and q.get("volume"):
             dv = q["volume"] * q["price"]
-            items.append((dv ** 0.7, s.replace("-B", ""), q["change"], f"{s}: {q['change']:+.2f}% · ${dv / 1e9:.1f}B traded"))
+            items.append((dv ** 0.7, s.replace("-B", ""), q["change"], f"{s}: {q['change']:+.2f}% · ${dv / 1e9:.1f}B traded",
+                          chart_url(s)))
     return bubble_svg(items, 360, 240) if items else '<div class="dim">Unavailable right now.</div>'
 
 
@@ -1427,7 +1479,7 @@ def coin_bubbles(rows, k, n=50):
     rows = real_coins(rows)[:n]
     # size on a softer scale (market value ^ 0.6) so Bitcoin doesn't swallow every other coin
     return bubble_svg([((c["market_cap"] or 0) ** 0.6, c["symbol"].upper(), pct(c, k),
-                        f"{c['name']}: {pct(c, k):+.2f}% ({k}) · cap {big(c['market_cap'] or 0)}") for c in rows])
+                        f"{c['name']}: {pct(c, k):+.2f}% ({k}) · cap {big(c['market_cap'] or 0)}", coin_url(c["name"])) for c in rows])
 
 
 def fng_gauge(v, label):
@@ -1511,9 +1563,9 @@ def build_crypto():
     for c in coins[:16]:
         ch = pct(c, "24h")
         spark = (c.get("sparkline_in_7d") or {}).get("price") or []
-        tiles_html += (f'<div class="tile"><div class="trow"><div class="tname">{esc(c["name"])}</div>{badge(ch)}</div>'
+        tiles_html += (f'<a class="tile" href="{esc(coin_url(c["name"]))}"><div class="trow"><div class="tname">{esc(c["name"])}</div>{badge(ch)}</div>'
                        f'<div class="tprice">${coin_price(c["current_price"])}</div>'
-                       f'{sparkline(spark[::4], ch >= 0)}</div>')
+                       f'{sparkline(spark[::4], ch >= 0)}</a>')
 
     bubble_views = [("Top 50 · 24h", coin_bubbles(top, "24h")), ("Top 50 · 7d", coin_bubbles(top, "7d")),
                     ("Altcoins", coin_bubbles([c for c in top if c.get("symbol") != "btc"], "24h", 45)),
@@ -1530,13 +1582,16 @@ def build_crypto():
             kk = min(abs(v) / (2 if k == "1h" else 6 if k == "24h" else 15), 1)
             col = f"rgba(74,222,128,{.12 + kk * .7:.2f})" if v >= 0 else f"rgba(248,113,113,{.12 + kk * .7:.2f})"
             cells += f'<td style="background:{col}">{v:+.1f}</td>'
-        grid += f'<tr><th>{esc(c["symbol"].upper())}</th>{cells}</tr>'
+        pop = (f'<div class="ph"><i class="dot {"up" if pct(c, "24h") >= 0 else "down"}"></i>{esc(c["name"])}</div>'
+               f'<div class="pm">${coin_price(c["current_price"])} · 1h {pct(c, "1h"):+.1f}% · 24h {pct(c, "24h"):+.1f}% · '
+               f'7d {pct(c, "7d"):+.1f}% · 30d {pct(c, "30d"):+.1f}%</div>' + chart_link(coin_url(c["name"])))
+        grid += f'<tr class="pin" data-pop="{esc(pop)}"><th>{esc(c["symbol"].upper())}</th>{cells}</tr>'
 
     movers = sorted(coins, key=lambda c: pct(c, "24h"))
     def mv(c):
         v = pct(c, "24h")
-        return (f'<div class="mv"><span>{esc(c["symbol"].upper())}<i>{esc(c["name"])}</i></span>'
-                f'<b class="{"up" if v >= 0 else "down"}">{v:+.2f}%</b></div>')
+        return (f'<a class="mv" href="{esc(coin_url(c["name"]))}"><span>{esc(c["symbol"].upper())}<i>{esc(c["name"])}</i></span>'
+                f'<b class="{"up" if v >= 0 else "down"}">{v:+.2f}%</b></a>')
     movers_html = (f'<div class="movers"><div><h2>Biggest gains</h2>{"".join(mv(c) for c in movers[::-1][:6])}</div>'
                    f'<div><h2>Biggest drops</h2>{"".join(mv(c) for c in movers[:6])}</div></div>')
 
@@ -2190,7 +2245,7 @@ def watch_universe():
     for s, n in MARKETS + CRYPTO + SECTORS + [(b, b.replace("-B", "")) for b in BIG_STOCKS]:
         q = q_or_none(s)
         if q:
-            u["s:" + s] = {"n": n, "s": s.replace("^", "").replace("=F", "").replace("-USD", ""),
+            u["s:" + s] = {"n": n, "s": s.replace("^", "").replace("=F", "").replace("-USD", ""), "u": chart_url(s, n),
                            "p": round(q["price"], 4), "c": round(q["change"], 2), "k": [round(x, 4) for x in q["closes"][-22:]]}
     try:
         coins = cg("coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&sparkline=true"
@@ -2199,7 +2254,7 @@ def watch_universe():
         coins = []
     for c in real_coins(coins):
         sp = (c.get("sparkline_in_7d") or {}).get("price") or []
-        u["c:" + c["symbol"].upper()] = {"n": c["name"], "s": c["symbol"].upper(), "p": c["current_price"],
+        u["c:" + c["symbol"].upper()] = {"n": c["name"], "s": c["symbol"].upper(), "p": c["current_price"], "u": coin_url(c["name"]),
                                          "c": round(pct(c, "24h"), 2), "k": [round(x, 6) for x in sp[::8]]}
     return u
 
@@ -2280,7 +2335,7 @@ const badgeH = c => '<span class="badge ' + (c >= 0 ? 'up' : 'down') + '">' + (c
   const wl = document.getElementById('wl'), res = document.getElementById('wlres'), q = document.getElementById('wlq');
   const draw = () => {
     wl.innerHTML = list.filter(k => UNI[k]).map(k => { const u = UNI[k];
-      return '<div class="tile"><div class="trow"><div class="tname">' + u.n + (u.s !== u.n ? ' <i class="dim">' + u.s + '</i>' : '') + '</div>' + badgeH(u.c) + '</div><div class="tprice">' + fmtP(u.p) + '</div>' + spark(u.k, u.c >= 0) + '</div>'; }).join('')
+      return '<a class="tile" href="' + (u.u || '#') + '"><div class="trow"><div class="tname">' + u.n + (u.s !== u.n ? ' <i class="dim">' + u.s + '</i>' : '') + '</div>' + badgeH(u.c) + '</div><div class="tprice">' + fmtP(u.p) + '</div>' + spark(u.k, u.c >= 0) + '</a>'; }).join('')
       || '<div class="dim">Your watchlist is empty. Tap Edit to add something.</div>';
   };
   const search = () => {
