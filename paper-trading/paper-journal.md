@@ -4,6 +4,31 @@ Written automatically by paper_trader.py as each paper trade closes. Nothing her
 
 ---
 
+### ✅ 2026-12-21 | Nasdaq (MNQ) | Short | $237
+- **Session start (New York):** 2026-12-21 09:30
+- **Why:** two 5-minute candles closed beyond the key low (28186.75)
+- **Entry:** Sold short **3 contracts** at **28130.0** at **09:40** (sell plan 1/1/1)
+- **Stop:** 28282.0
+- **Small size:** less than $1,500 was left before the $4,000 max drawdown, so it traded 1 contract per target.
+
+| Time | What | Contracts | Price | Profit |
+|---|---|---|---|---|
+| 09:45 | Target 1 | 1 | 28100.0 | $60 |
+| 09:45 | Target 2 | 1 | 28070.0 | $120 |
+| 09:50 | Stop | 1 | 28100.0 | $60 |
+
+- **Exit:** last contract out at **09:50**, average 28090.0
+- **Result:** $240 before fees, **$237 after fees**
+- **What could have gone better:**
+  - The last contracts were stopped at Target 1, then price reached Target 3 by 10:05. A looser stop after Target 2 would have caught it.
+  - Biggest move against you while in the trade: 23.25 points ($140 on paper). Best move for you: 75.75 points.
+
+![Chart of this trade](charts/2026-12-21-nasdaq.svg)
+
+[Open Nasdaq (MNQ) on TradingView](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5) (add tradingview/breakout_strategy.pine to see this trade marked)
+
+---
+
 ### ❌ 2026-12-18 | Nasdaq (MNQ) | Long | -$398
 - **Session start (New York):** 2026-12-18 09:30
 - **Why:** two 5-minute candles closed beyond the key high (27644.0)
@@ -1351,8 +1376,8 @@ Written automatically by paper_trader.py as each paper trade closes. Nothing her
 
 ## Total
 
-- **Total profit / loss after fees:** **-$3,020** over 55 trades
-- **Winners:** 26 (47%), **losers:** 29
-- **Before fees:** -$2,784, fees paid: $235
-- **Nasdaq (MNQ):** -$4,974 over 24 trades
+- **Total profit / loss after fees:** **-$2,782** over 56 trades
+- **Winners:** 27 (48%), **losers:** 29
+- **Before fees:** -$2,544, fees paid: $238
+- **Nasdaq (MNQ):** -$4,736 over 25 trades
 - **Gold (MGC):** $1,954 over 31 trades
