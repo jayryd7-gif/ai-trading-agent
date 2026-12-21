@@ -3672,5 +3672,54 @@
    "Short: price broke the last 30 minutes' low (3697.70) after the 20:00 open.",
    "Stop at the breakout candle's far end (3708.00, 11.80 points of risk)."
   ]
+ },
+ "2026-12-21|nasdaq": {
+  "chart": "paper-trading/charts/mamba/2026-12-21-nasdaq.svg",
+  "fills": [
+   {
+    "contracts": 2,
+    "price": 28100.0,
+    "profit": 120.0,
+    "time": "09:45",
+    "what": "T1"
+   },
+   {
+    "contracts": 2,
+    "price": 28070.0,
+    "profit": 240.0,
+    "time": "09:45",
+    "what": "T2"
+   },
+   {
+    "contracts": 1,
+    "price": 28040.0,
+    "profit": 180.0,
+    "time": "09:55",
+    "what": "T3"
+   },
+   {
+    "contracts": 1,
+    "price": 28083.25,
+    "profit": 93.5,
+    "time": "10:00",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "The last contracts were stopped at 28083.25, then price reached +157.50 points by 10:05. A looser stop after the targets would have caught more.",
+   "The entry was 70.25 points past the breakout level (28200.25), chasing a stretched move. A smaller breakout candle would have meant a tighter stop."
+  ],
+  "targets": [
+   28100.0,
+   28070.0,
+   28040.0
+  ],
+  "why": [
+   "Short: price broke the last 30 minutes' low (28200.25) after the 09:30 open.",
+   "The 09:35 breakout candle closed at 28140.75 with a body 9.9x the average of the 6 candles before it (strong push).",
+   "The next candle (09:40) also closed past the line, confirming it was not a fakeout, so it entered there.",
+   "It closed +83.00 points past the 7:30-9:30 low (28213.00); closes under 10 points past it are skipped.",
+   "Stop at the breakout candle's far end (28199.75, 69.75 points of risk)."
+  ]
  }
 }
