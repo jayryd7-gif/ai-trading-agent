@@ -1,6 +1,6 @@
 # Agent dashboard
 
-Last updated 2026-12-20 09:39 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
+Last updated 2026-12-20 19:54 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
 
 **[📓 Open the Automated Trading Journal (Nasdaq + gold, TradersPost paper) →](AUTOMATED-TRADING-JOURNAL.md)** · **[🪙 Open the Crypto Dashboard →](CRYPTO-DASHBOARD.md)** · **[𝕏 Open the X Brief Dashboard →](X-DASHBOARD.md)**
 
@@ -17,12 +17,12 @@ Last updated 2026-12-20 09:39 New York time. Everything here is written by softw
 | | Agent | What it does | Last ran | Runs |
 |---|---|---|---|---|
 | 🔴 | Market brief: nasdaq | Writes the brief before the New York session | 32 days ago | weekdays about 7-8 AM New York time |
-| 🔴 | Market brief: gold | Writes the brief before the Asia session | 33 days ago | Sun-Thu evenings about 6-7 PM New York time |
+| 🔴 | Market brief: gold | Writes the brief before the Asia session | 34 days ago | Sun-Thu evenings about 6-7 PM New York time |
 | 🔴 | World news brief | Overnight news and today's events: politics, economy, war, trade | 32 days ago | daily about 5-6 AM New York time |
 | 🔴 | Crypto research brief | Pumping coins, whales, government and adoption news | 32 days ago | daily about 5:30-6:30 AM New York time |
 | 🔴 | Stock research brief | Movers, AI, nuclear, minerals, earnings dates and estimates | 32 days ago | Mon, Wed, Fri about 6-7 AM New York time |
-| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | 41 hours ago | after each session ends |
-| 🟢 | Scorer | Checks each lean against what price did | 38 hours ago | after each session ends |
+| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | 2 days ago | after each session ends |
+| 🟢 | Scorer | Checks each lean against what price did | 2 days ago | after each session ends |
 
 🟢 ran recently  🟡 a bit late  🔴 check it  ⚪ never ran
 
@@ -161,12 +161,27 @@ Newest first. Times are New York time. Each sale shows contracts @ price, time. 
 
 #### The week in one look
 
-- **Futures paper:** $0 this week
+- **Futures paper:** +$832 this week
+- **Rotation bot:** $0.00 this week
+- **Buy-and-hold bot:** +$19.96 this week
 - **AI costs:** $0.00 this week
 
 #### Futures paper trading
 
-No sessions recorded this week.
+- **This week:** +$832 after fees, 7 trades (4 wins, 3 losses), 3 sessions with no trade
+- **Since paper trading began:** -$3,020 over 55 trades
+- Nasdaq (MNQ): +$43 over 4 trades
+- Gold (MGC): +$789 over 3 trades
+
+| Day | Market | Side | Entry | Result |
+|---|---|---|---|---|
+| 2026-12-14 | gold | short | 3749.1 at 20:20 | +$655 |
+| 2026-12-15 | nasdaq | short | 26404.25 at 09:50 | +$655 |
+| 2026-12-16 | gold | short | 3707.2 at 20:30 | +$415 |
+| 2026-12-16 | nasdaq | short | 26237.25 at 09:45 | -$571 |
+| 2026-12-17 | nasdaq | long | 27151.0 at 09:35 | +$357 |
+| 2026-12-18 | gold | long | 3724.1 at 20:20 | -$281 |
+| 2026-12-18 | nasdaq | long | 27716.25 at 09:45 | -$398 |
 
 #### TradingView strategy
 
@@ -179,7 +194,12 @@ Export the List of trades from each chart and say "update TradingView" to refres
 
 #### Crypto paper bots
 
-No crypto values for this week.
+| Bot | Start of week | End of week | Change | Since it started ($1,000) |
+|---|---|---|---|---|
+| Rotation bot | $979.35 | $979.35 | $0.00 (+0.0%) | -$20.65 |
+| Buy-and-hold bot | $581.42 | $601.38 | +$19.96 (+3.4%) | -$398.62 |
+
+**Alpaca copy:** 0 order(s) this week.
 
 #### Market briefs (Nasdaq and gold)
 
@@ -187,7 +207,7 @@ No briefs scored this week.
 
 #### CEO check
 
-**❌ Rules were broken this week.** 1 checks ran. [Latest CEO check](../ceo/latest.md)
+**❌ Rules were broken this week.** 19 checks ran. [Latest CEO check](../ceo/latest.md)
 
 #### AI costs this week
 
