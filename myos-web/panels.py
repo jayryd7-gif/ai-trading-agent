@@ -2168,6 +2168,158 @@ def sig_words(title):
     return {w for w in re.findall(r"[a-z]{4,}", title.lower()) if w not in stop}
 
 
+# ---------------------------------------------------------------- World: speeches that move markets
+SPEECH_WORDS = re.compile(r"remarks|speech|address|rally|deliver|press conference|news conference|signs?|signing|"
+                          r"roundtable|bilateral|meets? with|meeting with|visit with|prime minister|president of|interview|announce|summit|"
+                          r"press briefing|press gaggle|executive order", re.I)
+WATCH_LINKS = [("White House live (YouTube)", "https://www.youtube.com/@WhiteHouse/streams", "Trump speeches, signings and briefings, live and replays"),
+               ("C-SPAN live", "https://www.c-span.org/networks/", "Every speech, hearing and rally, live"),
+               ("Trump's full schedule (Factba.se)", "https://rollcall.com/factbase/trump/calendar/", "Every event, with times and press access"),
+               ("Trump's speech videos and transcripts (Factba.se)", "https://rollcall.com/factbase/trump/search/", "Search anything he said"),
+               ("SEC speeches and statements", "https://www.sec.gov/newsroom/speeches-statements", "The SEC chair and commissioners"),
+               ("SEC on YouTube", "https://www.youtube.com/@SECViews/videos", "Open meetings and speeches"),
+               ("Federal Reserve on YouTube", "https://www.youtube.com/@federalreserve/streams", "Fed chair press conferences, live"),
+               ("Fed speeches and testimony", "https://www.federalreserve.gov/newsevents/speeches.htm", "Every Fed official's speech")]
+
+
+def trump_schedule(now):
+    """Trump's public schedule from Factba.se (free JSON, newest first): (upcoming, recent with video)."""
+    try:
+        rows = json.loads(get("https://media-cdn.factba.se/rss/json/trump/calendar-full.json", timeout=20))
+    except Exception:
+        return [], []
+    up, past = [], []
+    for r in rows:
+        try:
+            when = datetime.strptime(f'{r["date"]} {r.get("time") or "00:00:00"}', "%Y-%m-%d %H:%M:%S").replace(tzinfo=NY)
+        except Exception:
+            continue
+        det = (r.get("details") or "").strip()
+        if (not det or "Executive Time" in det or "no public events" in det.lower()
+                or re.search(r"call time|gather|\blid\b|pool report", det, re.I)):
+            continue
+        item = {"when": when, "time": r.get("time_formatted") or "", "what": det, "where": r.get("location") or "",
+                "press": r.get("coverage") or "", "video": r.get("video_url") or r.get("url"),
+                "rally": bool((r.get("day_summary") or {}).get("political_rally")) or "rally" in det.lower(),
+                "key": bool(SPEECH_WORDS.search(det))}
+        if when >= now - timedelta(hours=2):
+            up.append(item)
+        elif when >= now - timedelta(days=4) and item["key"] and item["press"] != "Closed Press":
+            past.append(item)
+    return sorted(up, key=lambda i: i["when"])[:14], past[:8]
+
+
+def youtube_feed(channel_id, n=6):
+    try:
+        root = ET.fromstring(get(f"https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}"))
+    except Exception:
+        return []
+    ns = {"a": "http://www.w3.org/2005/Atom"}
+    out = []
+    for e in root.findall("a:entry", ns)[:n]:
+        try:
+            when = datetime.fromisoformat(e.findtext("a:published", "", ns)).astimezone(NY)
+        except Exception:
+            when = None
+        link = e.find("a:link", ns)
+        out.append({"title": e.findtext("a:title", "", ns), "link": link.get("href") if link is not None else "#",
+                    "source": "White House · YouTube", "when": when})
+    return out
+
+
+def speeches_card(now):
+    from concurrent.futures import ThreadPoolExecutor
+    jobs = {
+        "sched": lambda: trump_schedule(now),
+        "wh": lambda: youtube_feed("UCYxRlFDqcWM4y7FfpiAN3KQ", 8),
+        "ahead": lambda: dedupe(gnews('Trump ("will speak" OR "to speak" OR "will deliver" OR "to deliver" OR "will address" OR '
+                                      '"to address" OR rally OR "prime-time address" OR "set to sign")', days=4, count=30)),
+        "talks": lambda: dedupe(gnews('Trump (talks OR call OR summit OR meets OR negotiations) (Russia OR Ukraine OR China OR Xi OR '
+                                      'Putin OR Iran OR Israel OR Gaza OR Venezuela OR "trade deal" OR tariffs OR ceasefire OR war)',
+                                      days=3, count=40)),
+        "sec": lambda: rss_items("https://www.sec.gov/news/speeches-statements.rss", 10),
+        "secnews": lambda: dedupe(gnews('SEC (Atkins OR chairman OR commissioner) (speech OR remarks OR says OR testimony OR rule OR crypto)',
+                                        days=7, count=20)),
+        "fed": lambda: rss_items("https://www.federalreserve.gov/feeds/speeches.xml", 8),
+    }
+    with ThreadPoolExecutor(max_workers=7) as ex:
+        futs = {k: ex.submit(f) for k, f in jobs.items()}
+        got = {}
+        for k, f in futs.items():
+            try:
+                got[k] = f.result()
+            except Exception:
+                got[k] = [] if k != "sched" else ([], [])
+    up, past = got["sched"]
+    for i in got["sec"] + got["fed"]:
+        if not i.get("source"):
+            i["source"] = "SEC" if "sec.gov" in i["link"] else "Federal Reserve"
+    by_recent = lambda items: sorted(items, key=lambda i: i["when"] or now - timedelta(days=60), reverse=True)
+
+    # the calendar's speech events this week (Fed chair, Treasury, Trump when listed): times are New York
+    ff = [e for e in ff_events(now) if re.search(r"speak|testif|press conference|remarks|president", e["title"], re.I)
+          and e["dt"] >= now - timedelta(hours=1)]
+
+    def sched_row(i):
+        badges = ("<span class=\"tag hot\">RALLY</span>" if i["rally"] else "") + \
+                 ("<span class=\"tag key\">SPEECH / PUBLIC</span>" if i["key"] and i["press"] not in ("Closed Press",) else "")
+        watch = (f' · <a href="{esc(i["video"])}">watch ↗</a>' if i.get("video") and str(i["video"]).startswith("http") else "")
+        day = "Today" if i["when"].date() == now.date() else "Tomorrow" if i["when"].date() == (now + timedelta(days=1)).date() \
+            else f'{i["when"]:%a %b %-d}'
+        return (f'<div class="sp{" spk" if i["key"] else ""}"><div class="spt">{day}<b>{esc(i["time"])}</b></div><div>'
+                f'{badges}{esc(i["what"])}<div class="nmeta">{esc(i["where"])}{" · " + esc(i["press"]) if i["press"] else ""}{watch}</div></div></div>')
+
+    nxt = next((i for i in up if i["key"] and i["press"] != "Closed Press" and i["when"] >= now - timedelta(minutes=30)), None)
+    nff = ff[0] if ff else None
+    top = ""
+    if nxt:
+        top += (f'<div class="spnext"><span>NEXT TRUMP PUBLIC EVENT</span><b>{nxt["when"]:%a %-I:%M %p} NY</b> {esc(nxt["what"])}'
+                f' <i>({esc(nxt["where"])})</i></div>')
+    if nff:
+        top += (f'<div class="spnext"><span>NEXT MARKET SPEECH ON THE CALENDAR</span><b>{nff["dt"]:%a} {esc(nff["time"])} NY</b> '
+                f'{esc(nff["title"])} <i>({esc(nff["impact"])} impact)</i></div>')
+
+    sched_html = ("".join(sched_row(i) for i in up) or '<div class="dim">The next schedule is usually posted the evening before.</div>')
+    if past:
+        sched_html += '<h3 class="sub">Last few days</h3>' + "".join(sched_row(i) for i in past)
+    sched_html += ('<p class="fine">Official schedule from the White House press office via Factba.se. "Closed Press" = no cameras; '
+                   'Open Press, pool or pre-credentialed = it will be on video.</p>')
+    ff_html = "".join(f'<div class="sp spk"><div class="spt">{e["dt"]:%a}<b>{esc(e["time"])}</b></div><div>{esc(e["title"])}'
+                      f'<div class="nmeta">{esc(e["impact"])} impact · Forex Factory</div></div></div>' for e in ff)
+    views = [
+        ("Trump schedule", sched_html),
+        ("Speeches & rallies ahead", news_rows(by_recent(got["ahead"]), now, 10) or '<div class="dim">Nothing announced in the news right now.</div>'),
+        ("Talks & wars", news_rows(by_recent(got["talks"]), now, 10) or '<div class="dim">Nothing in the last 3 days.</div>'),
+        ("Watch: White House", news_rows(got["wh"], now, 8) or '<div class="dim">Unavailable right now.</div>'),
+        ("SEC", (news_rows(by_recent(got["sec"]), now, 6) or "") + '<h3 class="sub">SEC in the news · 7 days</h3>'
+         + (news_rows(by_recent(got["secnews"]), now, 6) or '<div class="dim">Nothing this week.</div>')),
+        ("Fed", ('<h3 class="sub" style="margin-top:0">Coming up this week</h3>' + ff_html if ff_html else "")
+         + '<h3 class="sub">Latest Fed speeches</h3>' + (news_rows(by_recent(got["fed"]), now, 6) or '<div class="dim">Unavailable right now.</div>')),
+        ("Watch live", "".join(f'<a class="news" href="{esc(u)}"><div class="ntitle">{esc(n)} ↗</div><div class="nmeta">{esc(d)}</div></a>'
+                               for n, u, d in WATCH_LINKS)),
+    ]
+    return card("Speeches that move markets", top + switcher(views, "spk"),
+                "Trump's official schedule (speeches, signings, rallies, meetings), upcoming speeches and rallies in the "
+                "news, his talks with other countries and on wars, the SEC chair and commissioners, and Fed speeches. "
+                "Big words from any of them can move the Nasdaq, gold and crypto in minutes. 'Watch live' has the streams.",
+                "wide", "w-speech")
+
+
+SPEECH_CSS = """
+.spnext { background: rgba(249,184,98,.12); border: 1px solid rgba(249,184,98,.35); border-radius: 12px; padding: 8px 11px;
+          margin: 0 0 8px; font-size: 13px; line-height: 1.4; }
+.spnext span { display: block; font-size: 10px; font-weight: 800; letter-spacing: .1em; color: #f9b862; }
+.spnext b { margin-right: 4px; } .spnext i { color: rgba(255,255,255,.55); font-style: normal; }
+.sp { display: grid; grid-template-columns: 74px 1fr; gap: 8px; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.07);
+      font-size: 12.5px; line-height: 1.35; color: rgba(255,255,255,.62); }
+.sp.spk { color: #fff; }
+.spt { font-size: 11px; color: rgba(255,255,255,.5); } .spt b { display: block; color: #f3efe7; font-size: 12.5px; }
+.sp a { color: #f9b862; text-decoration: none; font-weight: 600; }
+.tag.hot { background: #dc2626; color: #fff; } .tag.key { background: rgba(249,184,98,.2); color: #f9b862; }
+h3.sub { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #f9b862; margin: 12px 0 2px; }
+"""
+
+
 def build_world():
     now = datetime.now(NY)
     # ---- war and conflict
@@ -2271,15 +2423,20 @@ def build_world():
                      f'</i>{esc(label)}<span class="n">{len(picks)} stories</span></summary>{news_rows(picks, now, 4)}</details>')
 
     odds = odds_card(now)
+    try:
+        speech = speeches_card(now)
+    except Exception:
+        speech = card("Speeches that move markets", '<div class="dim">Unavailable right now.</div>', cid="w-speech")
     dis_html, dis_n = disasters(now)
     cong = congress(now)
     chips = "".join(f'<a href="#{a}" target="_self">{t}</a>' for a, t in
-                    (("w-follow", "Following"), ("w-odds", "Odds"), ("w-elect", "Elections"), ("w-choke", "Chokepoints"), ("w-dis", "Disasters"), ("w-cong", "Congress"), ("w-war", "War"), ("w-pol", "Politics"), ("w-us", "US states"), ("w-less", "Less covered")))
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{FOLLOW_CSS}{WORLD_MORE_CSS}{WORLD_NEW_CSS}</style></head><body>
+                    (("w-speech", "Speeches"), ("w-follow", "Following"), ("w-odds", "Odds"), ("w-elect", "Elections"), ("w-choke", "Chokepoints"), ("w-dis", "Disasters"), ("w-cong", "Congress"), ("w-war", "War"), ("w-pol", "Politics"), ("w-us", "US states"), ("w-less", "Less covered")))
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{FOLLOW_CSS}{WORLD_MORE_CSS}{WORLD_NEW_CSS}{SPEECH_CSS}</style></head><body>
 <header><div><div class="kicker">WORLD</div><h1>What's happening</h1></div>
 <div class="updated">Updated {now:%-I:%M %p} NY</div></header>
 <nav class="chips">{chips}</nav>
 <div class="dash">
+{speech}
 <section class="card wide" id="w-follow"><div class="chead"><h2>Places you follow</h2></div><div id="folbox"></div></section>
 {card("War and conflict · last 24h", hist_row + f'<div class="mapwrap">{war_map}<div>{hotspot_list(war_hits, now, war_color, 60, "war")}</div></div>'
       '<div class="legend"><span><i class="dot down"></i>fighting reported</span><span><i class="dot" style="background:#f9b862">'
@@ -2321,7 +2478,7 @@ def build_world():
       "It means 'leading abroad, not leading here', not that anyone is hiding it.", "wide", "w-less")}
 </div>
 <footer>Headlines: Google News (US and international editions). Maps: dots are placed by the countries and states named in headlines.</footer>
-{POP_JS}{FOLLOW_JS}
+{POP_JS}{FOLLOW_JS}{SWITCH_JS}
 </body></html>"""
     (OUT / "world.html").write_text(page)
 
