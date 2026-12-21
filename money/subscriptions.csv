@@ -1,0 +1,8 @@
+name,category,cost_usd,billing,status,since,renews,note
+Anthropic API (Claude for the agents),AI,auto,monthly,active,2026-10,,"Pay as you go; this month's real spend comes from reports/costs (cap ~$21, hard stop $25)"
+TradersPost,Trading,0,trial,trial,,2026-12-23,"Free trial ends ~Dec 23; Starter is about $49/mo if you upgrade"
+TradingView,Trading,,monthly,active,,,"Price not filled in yet (webhook alerts need a paid plan)"
+Claude app plan,AI,,monthly,active,,,"Price not filled in yet (Pro or Max)"
+Tradeify Select 50K evaluation (…2363),Trading,,one-time,ended,2026-12-15,,"Blown Dec 16 by duplicate exit alerts; fee not filled in yet"
+GitHub (repos + Actions + Pages),Tools,0,monthly,active,,,"Free while the trading repo is public"
+Amazon seller subscription (accidental),Other,,monthly,cancelled,2026-10-25,,"Cancelled and card removed Dec 21"

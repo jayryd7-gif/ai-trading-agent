@@ -4220,14 +4220,193 @@ BIZ_CSS = """
 .bz .pn { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 3px 0; color: #1b1a18; text-decoration: none; }
 .bz .pn span { color: #8a8782; white-space: nowrap; }
 .kgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.subs td { vertical-align: top; } .subs td:first-child { width: 62%; } .subs tr.off td { opacity: .55; } .nw { white-space: nowrap; }
+.sbadge { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #f1efea; color: #6b6862; white-space: nowrap; }
+.sbadge.good { background: #dcfce7; color: #15803d; } .sbadge.warnb { background: #fef3c7; color: #b45309; }
 """
+
+
+# ---------------------------------------------------------------- Business > Subscriptions
+def subscriptions_html(now):
+    """Every subscription and purchase from money/subscriptions.csv, with the monthly total and what renews next."""
+    rows = read_csv("money/subscriptions.csv") if (REPO / "money" / "subscriptions.csv").exists() else []
+    month, by, _ = ai_spend()
+    api = sum(by.get(month, {}).values())
+    lines, monthly, unknown, soon, one_off = [], 0.0, [], [], []
+    for r in rows:
+        cost = r.get("cost_usd", "").strip()
+        val = api if cost == "auto" else (float(cost) if cost not in ("", "?") else None)
+        bill, status = r.get("billing", ""), r.get("status", "")
+        per_month = None
+        if val is not None and status in ("active", "trial"):
+            per_month = val if bill in ("monthly", "trial") else val / 12 if bill == "yearly" else 0.0
+        if per_month:
+            monthly += per_month
+        if val is None and status in ("active", "trial") and bill != "one-time":
+            unknown.append(r["name"])
+        if r.get("renews"):
+            try:
+                d = datetime.strptime(r["renews"], "%Y-%m-%d").date()
+                days = (d - now.date()).days
+                if -1 <= days <= 30:
+                    soon.append((d, days, r))
+            except ValueError:
+                pass
+        if bill == "one-time" and r.get("since", "")[:7] == now.strftime("%Y-%m"):
+            one_off.append((r, val))
+        lines.append((r, val, per_month))
+    order = {"active": 0, "trial": 1, "ended": 2, "cancelled": 3}
+    lines.sort(key=lambda x: (order.get(x[0].get("status"), 9), -(x[2] or 0)))
+    badge = {"active": ("Active", "good"), "trial": ("Free trial", "warnb"), "ended": ("Ended", ""), "cancelled": ("Cancelled", "")}
+
+    def price(r, val):
+        if val is None:
+            return '<span class="dim">add price</span>'
+        if r.get("cost_usd") == "auto":
+            return f'${val:,.2f} <span class="dim">this month</span>'
+        tail = {"monthly": "/mo", "yearly": "/yr", "one-time": " once", "trial": " (trial)"}.get(r.get("billing"), "")
+        return f'${val:,.2f}{tail}'
+    table = "".join(
+        f'<tr class="{"off" if r.get("status") in ("cancelled", "ended") else ""}"><td><b>{esc(r["name"])}</b>'
+        f'<div class="fine" style="margin:1px 0 0">{esc(r.get("category", ""))} · {esc(r.get("note", ""))}</div></td>'
+        f'<td class="nw">{price(r, val)}</td>'
+        f'<td><span class="sbadge {badge.get(r.get("status"), ("", ""))[1]}">{badge.get(r.get("status"), (r.get("status", ""), ""))[0]}</span></td></tr>'
+        for r, val, _ in lines)
+    soon_html = "".join(
+        f'<li class="{"warn" if days <= 3 else "info"}"><span>{"⏰" if days <= 3 else "📅"}</span><div><b>{esc(r["name"])}</b> '
+        f'{"trial ends" if r.get("billing") == "trial" else "renews"} {d:%a %b %-d} '
+        f'({"today" if days == 0 else "tomorrow" if days == 1 else "ended" if days < 0 else f"in {days} days"}). '
+        f'{esc(r.get("note", ""))}</div></li>' for d, days, r in sorted(soon, key=lambda x: x[0]))
+    by_cat = {}
+    for r, val, pm in lines:
+        if pm:
+            by_cat[r.get("category", "Other")] = by_cat.get(r.get("category", "Other"), 0) + pm
+    mx = max(by_cat.values() or [1])
+    cats = "".join(f'<div class="tb"><span class="tbl">{esc(c)}</span><span class="tbb"><b style="width:{v / mx * 100:.0f}%;'
+                   f'background:#2563eb"></b></span><span class="tbv">${v:,.2f}</span></div>'
+                   for c, v in sorted(by_cat.items(), key=lambda x: -x[1]))
+    kpis = (f'<div class="kgrid"><div class="kpi"><div class="klabel">Per month now</div><div class="kval">${monthly:,.2f}</div>'
+            f'<div class="ksub">{"+ " + str(len(unknown)) + " without a price yet" if unknown else "all priced"}</div></div>'
+            f'<div class="kpi"><div class="klabel">Per year at this rate</div><div class="kval">${monthly * 12:,.0f}</div>'
+            f'<div class="ksub">monthly × 12</div></div>'
+            f'<div class="kpi"><div class="klabel">Active</div><div class="kval">{sum(1 for r, _, _ in lines if r.get("status") in ("active", "trial"))}</div>'
+            f'<div class="ksub">{sum(1 for r, _, _ in lines if r.get("status") == "cancelled")} cancelled</div></div>'
+            f'<div class="kpi"><div class="klabel">One-time this month</div><div class="kval">'
+            f'${sum(v or 0 for _, v in one_off):,.2f}</div><div class="ksub">{len(one_off)} purchase{"s" if len(one_off) != 1 else ""}'
+            f'{" (" + str(sum(1 for _, v in one_off if v is None)) + " without a price)" if any(v is None for _, v in one_off) else ""}</div></div></div>')
+    unknown += [r["name"] for r, v in one_off if v is None]
+    missing = (f'<p class="note">No price yet for: {esc(", ".join(unknown))}. Tell Claude the price (or edit '
+               f'money/subscriptions.csv) and the totals update.</p>' if unknown else "")
+    return f"""<div class="mkt" id="m-subs">
+<header><div><div class="kicker">MONEY OUT</div><h1>Subscriptions</h1></div><div class="updated">{now:%b %-d, %-I:%M %p} NY</div></header>
+<section class="card">{kpis}{missing}</section>
+{f'<section class="card"><h2>Coming up</h2><ul class="lessons">{soon_html}</ul></section>' if soon_html else ""}
+<section class="card"><h2>Every subscription and purchase</h2><table class="subs"><tr><th>What</th><th>Cost</th><th>Status</th></tr>{table}</table></section>
+{f'<section class="card"><h2>Per month by type</h2>{cats}</section>' if cats else ""}
+<p class="fine" style="margin:0 4px">From money/subscriptions.csv (names and prices only, no card details). The Anthropic API
+line uses the real spend logged by the agents this month. Yearly plans count as 1/12 a month.</p>
+</div>"""
+
+
+# ---------------------------------------------------------------- Trading > P&L
+def pnl_html(now):
+    """Real paper results by day, week and month for each account, plus win rate by weekday."""
+    books = [("Nasdaq", [t for t in trades(TRADE_MARKETS["nasdaq"]) if t["kind"] == "Paper"]),
+             ("Gold", [t for t in trades(TRADE_MARKETS["gold"]) if t["kind"] == "Paper"]),
+             ("Tracker 8", [t for t in trades(TRACKERS["nq8"]) if t["kind"] == "Paper"])]
+    days = sorted({t["day"] for _, ts in books for t in ts})
+    if not days:
+        return '<div class="mkt" id="m-pnl"><section class="card"><p class="note">No paper trades yet.</p></section></div>'
+
+    def table(keyf, labelf, n):
+        groups = {}
+        for i, (_, ts) in enumerate(books):
+            for t in ts:
+                g = groups.setdefault(keyf(t["day"]), [0.0, 0.0, 0.0, [0, 0, 0]])
+                g[i] += t["net"]
+                g[3][i] += 1
+        out = ""
+        for k in sorted(groups, reverse=True)[:n]:
+            g = groups[k]
+            real = g[0] + g[1]
+            cells = "".join(f'<td class="{"good" if g[i] >= 0 else "bad"}">{money(g[i]) if g[3][i] else "—"}</td>' for i in range(3))
+            out += (f'<tr><td class="nw">{labelf(k)}</td>{cells}<td class="{"good" if real >= 0 else "bad"}"><b>{money(real)}</b></td></tr>')
+        return (f'<table class="pnl"><tr><th></th><th>Nasdaq</th><th>Gold</th><th>Tracker 8</th><th>Real total</th></tr>{out}</table>')
+
+    # trading weeks start on Sunday (gold's Sunday night is the first session of the week)
+    wk = lambda d: (datetime.strptime(d, "%Y-%m-%d") - timedelta(days=(datetime.strptime(d, "%Y-%m-%d").weekday() + 1) % 7)).strftime("%Y-%m-%d")
+    views = [("Days", table(lambda d: d, lambda d: f"{datetime.strptime(d, '%Y-%m-%d'):%a %b %-d}", 30)),
+             ("Weeks", table(wk, lambda d: f"Week of {datetime.strptime(d, '%Y-%m-%d'):%b %-d}", 26)),
+             ("Months", table(lambda d: d[:7], lambda d: f"{datetime.strptime(d, '%Y-%m'):%B %Y}", 12))]
+
+    real = [(t["day"], t["net"]) for name, ts in books[:2] for t in ts]
+    today = now.strftime("%Y-%m-%d")
+    monday = (now - timedelta(days=(now.weekday() + 1) % 7)).strftime("%Y-%m-%d")   # this trading week's Sunday
+    mon = now.strftime("%Y-%m")
+    tot = lambda f: sum(n for d, n in real if f(d))
+    k = [("Today", tot(lambda d: d == today)), ("This week", tot(lambda d: d >= monday)),
+         ("This month", tot(lambda d: d[:7] == mon)), ("All time", tot(lambda d: True))]
+    kpis = "".join(f'<div class="kpi"><div class="klabel">{a}</div><div class="kval {"good" if v >= 0 else "bad"}">{money(v)}</div>'
+                   f'<div class="ksub">Nasdaq + gold paper</div></div>' for a, v in k)
+
+    per = {}
+    for d, n in real:
+        per[d] = per.get(d, 0) + n
+    W, H, L, B = 900, 260, 60, 34
+    vals = [per[d] for d in sorted(per)][-30:]
+    labs = sorted(per)[-30:]
+    mx = max([abs(v) for v in vals] + [1])
+    bw = (W - L - 20) / max(len(vals), 1)
+    zero = 20 + (H - 20 - B) / 2
+    bars = "".join(f'<rect x="{L + i * bw + bw * .15:.1f}" y="{min(zero, zero - v / mx * (zero - 20)):.1f}" width="{bw * .7:.1f}" '
+                   f'height="{max(abs(v) / mx * (zero - 20), 2):.1f}" rx="4" fill="{"#16a34a" if v >= 0 else "#dc2626"}"/>'
+                   f'<text x="{L + i * bw + bw / 2:.1f}" y="{H - 10}" font-size="17" fill="#8a8782" text-anchor="middle">{labs[i][5:]}</text>'
+                   for i, v in enumerate(vals))
+    chart = (f'<svg viewBox="0 0 {W} {H}"><line x1="{L}" x2="{W - 20}" y1="{zero}" y2="{zero}" stroke="#d6d3cd"/>'
+             f'<text x="{L - 8}" y="{26}" font-size="17" fill="#8a8782" text-anchor="end">{money(mx)}</text>'
+             f'<text x="{L - 8}" y="{zero + 6}" font-size="17" fill="#8a8782" text-anchor="end">$0</text>{bars}</svg>')
+
+    wd = {}
+    for name, ts in books:
+        for t in ts:
+            k2 = datetime.strptime(t["day"], "%Y-%m-%d").weekday()
+            w = wd.setdefault(k2, [0, 0, 0.0])
+            w[0] += 1
+            w[1] += t["net"] > 0
+            w[2] += t["net"]
+    wrows = "".join(f'<tr><td>{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][d]}</td><td>{w[1]}/{w[0]}</td>'
+                    f'<td>{w[1] / w[0] * 100:.0f}%</td><td class="{"good" if w[2] >= 0 else "bad"}">{money(w[2])}</td></tr>'
+                    for d, w in sorted(wd.items()))
+    return f"""<div class="mkt" id="m-pnl">
+<header><div><div class="kicker">PROFIT AND LOSS</div><h1>P&amp;L</h1></div><div class="updated">Updated {now:%-I:%M %p} NY</div></header>
+<div class="kpis">{kpis}</div>
+<section class="card"><h2>Each trading day · Nasdaq + gold paper</h2><div class="chart">{chart}</div></section>
+<section class="card"><h2>By day, week and month</h2>{switcher(views, "pnl")}
+<p class="fine">Real TradersPost paper fills only (no estimates). "Real total" = Nasdaq + gold, the two accounts that send
+orders. The 8-contract tracker is TradingView-only, so it is shown but left out of the total. Gold nights count on the
+day they start (Sunday night = Sunday), and trading weeks run Sunday to Friday.</p></section>
+<section class="card"><h2>Win rate by weekday</h2><table><tr><th>Day</th><th>Won</th><th>Win rate</th><th>Net</th></tr>{wrows}</table>
+<p class="fine">All three books together. A handful of trades says very little yet; it gets useful after a few weeks.</p></section>
+</div>"""
 
 
 def build_business(now=None):
     now = now or datetime.now(NY)
     page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{TRADING_CSS}{LAB_CSS}{BIZ_CSS}</style></head><body>
-{business_html(now).replace('<div class="mkt" id="m-biz">', '<div class="mkt" id="m-biz">', 1)}
-<footer>Business numbers from the free trackers and cost logs (no AI used to build this page).</footer></body></html>"""
+<nav class="seg"><button data-m="subs">Subscriptions</button><button data-m="biz">Projects</button></nav>
+{subscriptions_html(now)}
+{business_html(now)}
+<footer>Business numbers from the free trackers and cost logs (no AI used to build this page).</footer>
+<script>
+function pick(k) {{
+  document.querySelectorAll('.mkt').forEach(e => e.hidden = e.id !== 'm-' + k);
+  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.m === k));
+  try {{ localStorage.setItem('myos-biz', k); }} catch (e) {{}}
+}}
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => pick(b.dataset.m));
+let k0 = 'subs'; try {{ k0 = localStorage.getItem('myos-biz') || k0; }} catch (e) {{}}
+pick(document.getElementById('m-' + k0) ? k0 : 'subs');
+</script>{SWITCH_JS}</body></html>"""
     (OUT / "business.html").write_text(page)
 
 
@@ -4235,12 +4414,12 @@ def build_trading():
     sync_repo()
     now = datetime.now(NY)
     parts = "".join(market_html(m, now) for m in list(TRADE_MARKETS.values()) + list(TRACKERS.values()))
-    parts += week_html(now) + options_html(now) + whatif_html(now)
+    parts += pnl_html(now) + week_html(now) + options_html(now) + whatif_html(now)
     rp_html, rp_js = replay_html(now)
     parts += rp_html + calendar_html(now) + news_impact_html(now)
     page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{TRADING_CSS}{SAFETY_CSS}{WEEK_CSS}{LAB_CSS}</style></head><body>
 <nav class="seg">{"".join(f'<button data-m="{k}">{esc(n)}</button>' for k, n in
-                           [(k, m["name"]) for k, m in TRADE_MARKETS.items()] + [(k, m["name"]) for k, m in TRACKERS.items()] + [("week", "Both + week"), ("lab", "What-if"), ("replay", "Replay"), ("cal", "Calendar"),
+                           [(k, m["name"]) for k, m in TRADE_MARKETS.items()] + [(k, m["name"]) for k, m in TRACKERS.items()] + [("pnl", "P&L"), ("week", "Both + week"), ("lab", "What-if"), ("replay", "Replay"), ("cal", "Calendar"),
                             ("news", "News impact"), ("options", "Options")])}</nav>
 {parts}
 <footer>From ai-trading-agent: the paper and live CSVs, mamba logs and charts (synced from GitHub, never edited).</footer>
@@ -4611,6 +4790,7 @@ TRADING_CSS = """
 * { box-sizing: border-box; }
 .sb td:first-child, .sb td:nth-child(5) { white-space: nowrap; }
 .mtab td:first-child, .mtab td:nth-child(2) { white-space: nowrap; }
+.pnl td, .pnl th { text-align: right; } .pnl td:first-child, .pnl th:first-child { text-align: left; }
 .sbbar { height: 8px; border-radius: 4px; background: #eceae6; overflow: hidden; margin: 8px 0 2px; }
 .sbbar i { display: block; height: 100%; background: #f9b862; border-radius: 4px; }
 body { margin: 0; padding: 14px 14px 20px; background: transparent; color: #1b1a18;
