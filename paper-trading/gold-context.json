@@ -14,5 +14,20 @@
   "mfe": 48.8,
   "mae": -0.7,
   "ran_after": null
+ },
+ "2026-12-20": {
+  "day": "2026-12-20",
+  "news": "",
+  "open": 3703.39990234375,
+  "vix": null,
+  "pre_high": 3705.5,
+  "pre_low": 3682.5,
+  "pre_range": 23.0,
+  "first15_range": 18.4,
+  "window_range": 46.4,
+  "traded": true,
+  "mfe": 34.6,
+  "mae": -1.2,
+  "ran_after": 38.7
  }
 }

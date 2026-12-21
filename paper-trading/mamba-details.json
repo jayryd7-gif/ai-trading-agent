@@ -3627,5 +3627,50 @@
    "It closed +72.25 points past the 7:30-9:30 high (27644.00); closes under 10 points past it are skipped.",
    "Stop at the breakout candle's far end (27667.25, 49.00 points of risk)."
   ]
+ },
+ "2026-12-20|gold": {
+  "chart": "paper-trading/charts/mamba/2026-12-20-gold.svg",
+  "fills": [
+   {
+    "contracts": 2,
+    "price": 3690.2,
+    "profit": 120.0,
+    "time": "20:10",
+    "what": "T1"
+   },
+   {
+    "contracts": 2,
+    "price": 3684.2,
+    "profit": 240.0,
+    "time": "21:00",
+    "what": "T2"
+   },
+   {
+    "contracts": 1,
+    "price": 3678.2,
+    "profit": 180.0,
+    "time": "21:10",
+    "what": "T3"
+   },
+   {
+    "contracts": 1,
+    "price": 3683.7,
+    "profit": 125.0,
+    "time": "23:40",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "The last contracts were stopped at 3683.7, then price reached +38.70 points by 03:40. A looser stop after the targets would have caught more."
+  ],
+  "targets": [
+   3690.2,
+   3684.2,
+   3678.2
+  ],
+  "why": [
+   "Short: price broke the last 30 minutes' low (3697.70) after the 20:00 open.",
+   "Stop at the breakout candle's far end (3708.00, 11.80 points of risk)."
+  ]
  }
 }
