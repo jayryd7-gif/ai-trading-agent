@@ -984,12 +984,13 @@ HASH_JS = """<script id="hashgo">(() => {
   const go = () => {
     const id = decodeURIComponent(location.hash.slice(1)); if (!id) return;
     const el = document.getElementById(id); if (!el) return;
+    if (el.tagName === 'DETAILS') el.open = true;
     for (let p = el; p && p !== document.body; p = p.parentElement) {
       if (p.classList && p.classList.contains('mkt') && p.id && p.id.startsWith('m-') && typeof pick === 'function') pick(p.id.slice(2));
       if (p.classList && p.classList.contains('swp') && p.hidden) {
         const b = document.querySelector('.sw[data-k="' + p.dataset.k + '"][data-i="' + p.dataset.i + '"]'); if (b) b.click(); }
     }
-    setTimeout(() => { el.scrollIntoView({block: 'start'}); el.style.outline = '2px solid #f9b862'; el.style.outlineOffset = '3px';
+    setTimeout(() => { el.style.scrollMarginTop = '64px'; el.scrollIntoView({block: 'start'}); el.style.outline = '2px solid #f9b862'; el.style.outlineOffset = '3px';
       setTimeout(() => { el.style.outline = ''; }, 2500); }, 80);
   };
   addEventListener('hashchange', go);
@@ -2733,6 +2734,7 @@ def brief_snapshot():
         q = q_or_none(s)
         if q and s not in ("^VIX", "^TNX"):
             snap["prices"][n] = q["price"]
+            snap.setdefault("urls", {})[n] = chart_url(s, n)
     snap.update(load_state("snap-trading", {}) or {})
     snap.update(load_state("snap-crypto", {}) or {})
     snap.update(load_state("snap-world", {}) or {})
@@ -2774,7 +2776,8 @@ const spark = (k, up) => { if (!k || k.length < 2) return ''; const lo = Math.mi
   const pts = k.map((v, i) => (i * 110 / (k.length - 1)).toFixed(1) + ',' + (30 - (v - lo) / sp * 28).toFixed(1)).join(' ');
   return '<svg class="spark" viewBox="0 0 110 32"><polyline points="' + pts + '" fill="none" stroke="' + (up ? '#4ade80' : '#f87171') + '" stroke-width="1.6"/></svg>'; };
 const badgeH = c => '<span class="badge ' + (c >= 0 ? 'up' : 'down') + '">' + (c >= 0 ? '▲' : '▼') + ' ' + Math.abs(c).toFixed(2) + '%</span>';
-// ---- since you last looked
+// ---- since you last looked (every item opens where its news is)
+const goTo = (p, id) => { if (window.parent !== window && parent.myosGo) parent.myosGo(p, id); else location.href = p + '.html#' + id; };
 (() => {
   const box = document.getElementById('sincebox');
   let seen = null; try { seen = JSON.parse(localStorage.getItem('myos-seen') || 'null'); } catch (e) {}
@@ -2785,13 +2788,14 @@ const badgeH = c => '<span class="badge ' + (c >= 0 ? 'up' : 'down') + '">' + (c
     const when = new Date(base.t);
     Object.keys(SNAP.prices).map(k => [k, base.prices && base.prices[k] ? (SNAP.prices[k] / base.prices[k] - 1) * 100 : null])
       .filter(([, c]) => c !== null && Math.abs(c) >= 0.3).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 6)
-      .forEach(([k, c]) => out.push('<span class="sc">' + k + ' ' + badgeH(c) + '</span>'));
+      .forEach(([k, c]) => out.push('<a class="sc" href="' + ((SNAP.urls || {})[k] || '#') + '">' + k + ' ' + badgeH(c) + ' ›</a>'));
     ['nasdaq', 'gold'].forEach(m => { const a = (SNAP.trades || {})[m], b = (base.trades || {})[m];
-      if (a && (!b || a.n > b.n)) out.push('<span class="sc">New ' + (m === 'nasdaq' ? 'Nasdaq' : 'gold') + ' paper trade: <b class="' + (a.last[1] >= 0 ? 'up' : 'down') + '">' + (a.last[1] >= 0 ? '+' : '−') + '$' + Math.abs(a.last[1]).toLocaleString() + '</b></span>'); });
-    (SNAP.hot || []).filter(h => !(base.hot || []).includes(h)).forEach(h => out.push('<span class="sc">🔴 New in war news: ' + h + '</span>'));
-    if (SNAP.fng != null && base.fng != null && SNAP.fng !== base.fng) out.push('<span class="sc">Crypto mood ' + base.fng + ' → <b>' + SNAP.fng + '</b></span>');
+      if (a && (!b || a.n > b.n)) out.push('<button class="sc" data-go="trading|m-' + m + '">New ' + (m === 'nasdaq' ? 'Nasdaq' : 'gold') + ' paper trade: <b class="' + (a.last[1] >= 0 ? 'up' : 'down') + '">' + (a.last[1] >= 0 ? '+' : '−') + '$' + Math.abs(a.last[1]).toLocaleString() + '</b> ›</button>'); });
+    (SNAP.hot || []).filter(h => !(base.hot || []).includes(h)).forEach(h => out.push('<button class="sc" data-go="world|war-' + h.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') + '">🔴 New in war news: ' + h + ' ›</button>'));
+    if (SNAP.fng != null && base.fng != null && SNAP.fng !== base.fng) out.push('<button class="sc" data-go="crypto|c-mood">Crypto mood ' + base.fng + ' → <b>' + SNAP.fng + '</b> ›</button>');
     box.innerHTML = '<div class="fine">Since ' + when.toLocaleString(undefined, {weekday: 'short', hour: 'numeric', minute: '2-digit'}) + '</div>' +
       (out.length ? '<div class="scs">' + out.join('') + '</div>' : '<div class="dim">Nothing big changed.</div>');
+    box.onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; const [p, id] = b.dataset.go.split('|'); goTo(p, id); };
   }
   setTimeout(() => { try { localStorage.setItem('myos-seen', JSON.stringify({cur: SNAP, before: base})); } catch (e) {} }, 8000);
 })();
@@ -2853,7 +2857,9 @@ const badgeH = c => '<span class="badge ' + (c >= 0 ? 'up' : 'down') + '">' + (c
 
 BRIEF_MORE_CSS = """
 .scs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.sc { background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.08); border-radius: 999px; padding: 4px 10px; font-size: 12.5px; }
+.sc { background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.08); border-radius: 999px; padding: 4px 10px; font-size: 12.5px;
+  color: inherit; font-family: inherit; text-decoration: none; cursor: pointer; display: inline-block; }
+.sc:hover, .sc:active { background: rgba(249,184,98,.18); border-color: rgba(249,184,98,.45); }
 .sc .badge { margin-left: 4px; }
 .wled { margin-top: 10px; }
 #wlq { width: 100%; margin: 8px 0 6px; padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18);
@@ -3704,12 +3710,16 @@ def replay_item(t):
             "bars": bars[:170]}
 
 
+# The micro contracts the scripts actually trade (checked Dec 21: full-size gold made a 0.2-pt fake break on Dec 17).
+LAB_YAHOO = {"nasdaq": "MNQ=F", "gold": "MGC=F"}
+
+
 def lab_data(now):
     """Re-runs the MAMBA rules on the last 60 days of 5-minute prices with several stop rules (cached 3 hours)."""
-    lab = load_state("lab4", None)
+    lab = load_state("lab5", None)
     try:
         if lab and (now - datetime.fromisoformat(lab["built"])).total_seconds() < 3 * 3600:
-            save_state("lab4", lab)  # keep it on the live site so the next run can reuse it
+            save_state("lab5", lab)  # keep it on the live site so the next run can reuse it
             return lab
     except Exception:
         pass
@@ -3720,7 +3730,7 @@ def lab_data(now):
     out = {"built": now.isoformat()}
     for market in ("nasdaq", "gold"):
         try:
-            data = {market: load(SYMBOLS[market], "5m", "60d")}
+            data = {market: load(LAB_YAHOO.get(market, SYMBOLS[market]), "5m", "60d")}
             cfg = L.configs(market)[-1][2]
         except Exception:
             continue
@@ -3746,7 +3756,7 @@ def lab_data(now):
         out["nasdaq"] = lab["nasdaq"]
     if (lab or {}).get("gold") and "gold" not in out:
         out["gold"] = lab["gold"]
-    save_state("lab4", out)
+    save_state("lab5", out)
     return out
 
 
@@ -5440,13 +5450,13 @@ def pick_snapshot(days, A, seed):
 def lab100_history(now, lab, A):
     """Keeps every trading day's script result (6-contract base, the live stop rule) forever, and one snapshot per
     trading day of the 60 days before it. Missing snapshots are backfilled from the days we have."""
-    hist = load_state("lab100hist", None)
+    hist = load_state("lab100hist2", None)
     for _ in range(3):  # the daily history only lives on the site: try hard before starting over
         if hist is not None or not SITE_URL:
             break
         import time
         time.sleep(5)
-        hist = load_state("lab100hist", None)
+        hist = load_state("lab100hist2", None)
     hist = hist or {}
     days, snaps = hist.setdefault("days", {}), hist.setdefault("snaps", {})
     for key in TRADE_MARKETS:
@@ -5466,7 +5476,7 @@ def lab100_history(now, lab, A):
                 continue
             sm[D] = pick_snapshot(win, A, int(D.replace("-", "")))
     hist["built"] = now.isoformat()
-    save_state("lab100hist", hist)
+    save_state("lab100hist2", hist)
     return hist
 
 
