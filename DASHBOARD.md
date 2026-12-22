@@ -1,6 +1,6 @@
 # Agent dashboard
 
-Last updated 2026-12-21 22:40 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
+Last updated 2026-12-22 01:58 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
 
 **[📓 Open the Automated Trading Journal (Nasdaq + gold, TradersPost paper) →](AUTOMATED-TRADING-JOURNAL.md)** · **[🪙 Open the Crypto Dashboard →](CRYPTO-DASHBOARD.md)** · **[𝕏 Open the X Brief Dashboard →](X-DASHBOARD.md)**
 
@@ -18,11 +18,11 @@ Last updated 2026-12-21 22:40 New York time. Everything here is written by softw
 |---|---|---|---|---|
 | 🔴 | Market brief: nasdaq | Writes the brief before the New York session | 33 days ago | weekdays about 7-8 AM New York time |
 | 🔴 | Market brief: gold | Writes the brief before the Asia session | 35 days ago | Sun-Thu evenings about 6-7 PM New York time |
-| 🔴 | World news brief | Overnight news and today's events: politics, economy, war, trade | 33 days ago | daily about 5-6 AM New York time |
-| 🔴 | Crypto research brief | Pumping coins, whales, government and adoption news | 33 days ago | daily about 5:30-6:30 AM New York time |
-| 🔴 | Stock research brief | Movers, AI, nuclear, minerals, earnings dates and estimates | 33 days ago | Mon, Wed, Fri about 6-7 AM New York time |
-| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | under an hour ago | after each session ends |
-| 🟢 | Scorer | Checks each lean against what price did | under an hour ago | after each session ends |
+| 🔴 | World news brief | Overnight news and today's events: politics, economy, war, trade | 34 days ago | daily about 5-6 AM New York time |
+| 🔴 | Crypto research brief | Pumping coins, whales, government and adoption news | 34 days ago | daily about 5:30-6:30 AM New York time |
+| 🔴 | Stock research brief | Movers, AI, nuclear, minerals, earnings dates and estimates | 34 days ago | Mon, Wed, Fri about 6-7 AM New York time |
+| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | 4 hours ago | after each session ends |
+| 🟢 | Scorer | Checks each lean against what price did | 4 hours ago | after each session ends |
 
 🟢 ran recently  🟡 a bit late  🔴 check it  ⚪ never ran
 
