@@ -1,6 +1,6 @@
 # 📓 Automated Trading Journal
 
-Last updated 2026-12-22 13:50 New York time. [← Back to the main dashboard](DASHBOARD.md)
+Last updated 2026-12-22 14:53 New York time. [← Back to the main dashboard](DASHBOARD.md)
 
 Every automated script, its account and every trade: why it was taken, every target, what could have gone better and advice. Both run on TradersPost paper with the Tradeify Select 50K rules until they prove themselves; then each gets its own real account (one MNQ only, one MGC only).
 
@@ -77,7 +77,7 @@ Total slippage so far: **$0** over 2 trade(s) (per leg: + points = filled worse 
 
 | Day | Result | Gap | 7:30-9:30 range | 9:30-9:45 range | VIX | News | Why no trade (likely) |
 |---|---|---|---|---|---|---|---|
-| Tue Dec 22 | no trade | — | — | — | — | – | waiting for market data |
+| Tue Dec 22 | no trade | -325 pts | 164 pts | 154 pts | 17.5 | – | Breakout down closed only 8.2 pts past the 7:30-9:30 low (needs 10+) |
 | Mon Dec 21 | +$635 | +134 pts | 88 pts | 220 pts | 17.7 | – |  |
 | Thu Dec 17 | +$1,140 | +494 pts | 155 pts | 200 pts | 22.8 | – |  |
 
