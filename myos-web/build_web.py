@@ -136,12 +136,21 @@ function checkNew() {
 }
 checkNew();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNew(); });
-// A different painting every time the app opens (or comes back after a minute away), in turn.
-const WALLS = ['background.jpg', 'bg-2.jpg', 'bg-3.jpg', 'bg-4.jpg', 'bg-5.jpg', 'bg-6.jpg'];
+// A different painting every time the app opens (or comes back after a minute away): a shuffled deck,
+// so every painting shows once before any repeats, reshuffled each round (never the same one twice in a row).
+const WALLS = ['background.jpg'].concat(Array.from({length: 12}, (_, k) => 'bg-' + (k + 2) + '.jpg'));
 function nextWall() {
-  let i = 0; try { i = (parseInt(localStorage.getItem('myos-wall') || '-1', 10) + 1) % WALLS.length; localStorage.setItem('myos-wall', i); } catch (e) {}
-  const img = new Image(); img.onload = () => { document.querySelector('.bg').style.backgroundImage = 'url(assets/' + WALLS[i] + ')'; };
-  img.src = 'assets/' + WALLS[i];
+  let deck = [], last = '';
+  try { deck = JSON.parse(localStorage.getItem('myos-walldeck') || '[]').filter(w => WALLS.includes(w)); last = localStorage.getItem('myos-walllast') || ''; } catch (e) {}
+  if (!deck.length) {
+    deck = WALLS.slice();
+    for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+    if (deck[0] === last && deck.length > 1) deck.push(deck.shift());
+  }
+  const w = deck.shift();
+  try { localStorage.setItem('myos-walldeck', JSON.stringify(deck)); localStorage.setItem('myos-walllast', w); } catch (e) {}
+  const img = new Image(); img.onload = () => { document.querySelector('.bg').style.backgroundImage = 'url(assets/' + w + ')'; };
+  img.src = 'assets/' + w;
 }
 nextWall();
 let awayAt = 0;
