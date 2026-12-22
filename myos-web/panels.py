@@ -977,7 +977,7 @@ BRIEF5_CSS = """
 
 
 # ---------------------------------------------------------------- search across every page
-SEARCH_PAGES = [("brief", "Brief"), ("daily", "Daily"), ("crypto", "Crypto"), ("metals", "Metals"), ("world", "World"),
+SEARCH_PAGES = [("brief", "Brief"), ("daily", "Daily"), ("weather", "Weather"), ("learn", "Learn"), ("crypto", "Crypto"), ("metals", "Metals"), ("world", "World"),
                 ("trading", "Trading"), ("business", "Business"), ("links", "Links")]
 CARD_RE = re.compile(r'<(section|div|article)( class="(?:card|story)(?:\s[^"]*)?")(\s+id=["\'][^"\']*["\'])?')
 HASH_JS = """<script id="hashgo">(() => {
@@ -4708,6 +4708,325 @@ def build_daily():
 <footer>Each morning's snapshot is saved and kept for 60 days, newest first. Tap a day to open it.</footer>
 </body></html>"""
     (OUT / "daily.html").write_text(page)
+
+
+
+# ---------------------------------------------------------------- weather (all live in the page, free, no keys)
+WEATHER_CSS = """
+.wx-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.wx-big { font: 300 54px/1 -apple-system, BlinkMacSystemFont, sans-serif; letter-spacing: -.02em; }
+.wx-ico { font-size: 46px; line-height: 1; }
+.wx-cond { font-size: 16px; font-weight: 650; } .wx-sub { font-size: 12.5px; color: rgba(255,255,255,.7); }
+.wx-wear { margin-top: 10px; padding: 9px 12px; border-radius: 12px; background: rgba(249,184,98,.14); border: 1px solid rgba(249,184,98,.3); font-size: 13px; }
+.wx-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin-top: 10px; }
+.wx-stats div { background: rgba(0,0,0,.22); border-radius: 10px; padding: 7px 9px; font-size: 11px; color: rgba(255,255,255,.65); }
+.wx-stats b { display: block; font-size: 15px; color: #fff; margin-top: 1px; }
+.wx-hours { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.wx-hours::-webkit-scrollbar { display: none; }
+.wx-h { flex: none; width: 52px; text-align: center; padding: 7px 0; border-radius: 12px; background: rgba(0,0,0,.2); font-size: 11.5px; }
+.wx-h .i { font-size: 20px; margin: 3px 0; } .wx-h b { font-size: 14px; } .wx-h .r { color: #7cc4ff; font-size: 10.5px; min-height: 13px; }
+.wx-days .d { display: grid; grid-template-columns: 52px 26px 38px 1fr 38px 42px; align-items: center; gap: 6px; padding: 7px 0;
+  border-bottom: 1px solid rgba(255,255,255,.07); font-size: 13px; }
+.wx-days .bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); position: relative; }
+.wx-days .bar i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, #7cc4ff, #f9b862); }
+.wx-days .r { color: #7cc4ff; font-size: 11.5px; text-align: right; }
+#wxmap { height: 380px; border-radius: 14px; overflow: hidden; margin-top: 8px; background: rgba(0,0,0,.3); }
+.wx-pin { background: rgba(16,12,9,.78); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 2px 7px;
+  font: 600 11px -apple-system, BlinkMacSystemFont, sans-serif; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.4); transform: translate(-50%, -50%); display: inline-block; }
+.wx-pin.me { background: #f9b862; color: #1b130b; border-color: #fff; }
+.wx-near .n { display: grid; grid-template-columns: 1fr auto auto auto; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.07); font-size: 13px; }
+.wx-near .n small { display: block; color: rgba(255,255,255,.55); font-size: 11px; }
+.wx-set { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.wx-set input { flex: 1; min-width: 150px; padding: 8px 11px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.3); color: #fff; font: 13px -apple-system, sans-serif; }
+#wxres button { display: block; width: 100%; text-align: left; margin-top: 4px; }
+.leaflet-container { background: #1b1a18; font: 12px -apple-system, sans-serif; }
+.leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.85) saturate(.6); }
+.dash > .card { min-width: 0; } .wx-wear, .wx-sub { overflow-wrap: anywhere; }
+"""
+
+WEATHER_JS = r"""<script>
+(() => {
+const KEY = 'myos-weather', ICON = (c, night) => night && c <= 1 ? '🌙' : night && c === 2 ? '☁️' : c === 0 ? '☀️' : c <= 2 ? '🌤️' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 57 ? '🌦️' : c <= 67 ? '🌧️' : c <= 77 ? '🌨️' : c <= 82 ? '🌧️' : c <= 86 ? '🌨️' : '⛈️';
+const WORD = c => ({0: 'Clear', 1: 'Mostly clear', 2: 'Partly cloudy', 3: 'Cloudy', 45: 'Fog', 48: 'Freezing fog', 51: 'Light drizzle', 53: 'Drizzle', 55: 'Heavy drizzle',
+  56: 'Freezing drizzle', 57: 'Freezing drizzle', 61: 'Light rain', 63: 'Rain', 65: 'Heavy rain', 66: 'Freezing rain', 67: 'Freezing rain', 71: 'Light snow',
+  73: 'Snow', 75: 'Heavy snow', 77: 'Snow grains', 80: 'Rain showers', 81: 'Rain showers', 82: 'Heavy showers', 85: 'Snow showers', 86: 'Heavy snow showers',
+  95: 'Thunderstorm', 96: 'Thunderstorm, hail', 99: 'Thunderstorm, hail'})[c] || 'Weather';
+let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+const unit = () => st.unit || 'C', T = v => Math.round(v) + '°';
+const $ = id => document.getElementById(id);
+const hm = s => new Date(s).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+const hr = s => new Date(s).toLocaleTimeString([], {hour: 'numeric'});
+function wear(d, i) {
+  const lo = d.daily.apparent_temperature_min[i], hi = d.daily.apparent_temperature_max[i], rain = d.daily.precipitation_probability_max[i] || 0,
+    snow = d.daily.snowfall_sum[i] || 0, rain2 = i === 0 ? laterRain(d) : rain, wind = d.daily.wind_speed_10m_max[i], c = unit() === 'C' ? lo : (lo - 32) * 5 / 9, ch = unit() === 'C' ? hi : (hi - 32) * 5 / 9;
+  const w = c < -10 ? 'Heavy winter coat, hat, gloves and a scarf' : c < 0 ? 'Winter coat, hat and gloves' : c < 8 ? 'A warm jacket' : c < 15 ? 'A light jacket or hoodie' : ch > 25 ? 'Shorts and a T-shirt weather' : 'A T-shirt with a layer for later';
+  const extra = [];
+  if (snow > 0.5) extra.push('boots for the snow'); else if (rain2 >= 50) extra.push('an umbrella'); else if (rain2 >= 25) extra.push('maybe an umbrella');
+  if (wind > (unit() === 'C' ? 35 : 22)) extra.push('it will be windy');
+  if (d.daily.uv_index_max[i] >= 6) extra.push('sunscreen');
+  return '👕 ' + w + (extra.length ? ', ' + extra.join(', ') : '') + '.';
+}
+const isNight = (d, t) => { const day = t.slice(0, 10), i = d.daily.time.indexOf(day); if (i < 0) return false;
+  return t < d.daily.sunrise[i] || t > d.daily.sunset[i]; };
+const laterRain = d => { const now = Date.now(), end = new Date(); end.setHours(23, 59); let m = 0;
+  d.hourly.time.forEach((t, i) => { const ms = new Date(t).getTime(); if (ms >= now - 3600e3 && ms <= end.getTime()) m = Math.max(m, d.hourly.precipitation_probability[i] || 0); }); return m; };
+function rainTime(d) {
+  const now = Date.now(), t = d.hourly.time, p = d.hourly.precipitation_probability;
+  for (let i = 0; i < t.length; i++) { const ms = new Date(t[i]).getTime(); if (ms < now - 3600e3) continue; if (ms > now + 18 * 3600e3) break;
+    if (p[i] >= 50) return 'Rain or snow likely from about ' + hr(t[i]) + '.'; }
+  return 'No rain or snow expected in the next 18 hours.';
+}
+async function forecast(lat, lon) {
+  const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&timezone=auto&forecast_days=7' +
+    '&temperature_unit=' + (unit() === 'C' ? 'celsius' : 'fahrenheit') + '&wind_speed_unit=' + (unit() === 'C' ? 'kmh' : 'mph') +
+    '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m,is_day' +
+    '&hourly=temperature_2m,precipitation_probability,weather_code' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,snowfall_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset';
+  return (await fetch(u)).json();
+}
+function draw(d) {
+  const c = d.current, dy = d.daily;
+  $('wxnow').innerHTML = '<div class="wx-top"><div class="wx-ico">' + ICON(c.weather_code, !c.is_day) + '</div><div class="wx-big">' + T(c.temperature_2m) + '</div>' +
+    '<div><div class="wx-cond">' + WORD(c.weather_code) + '</div><div class="wx-sub">Feels like ' + T(c.apparent_temperature) + ' · High ' + T(dy.temperature_2m_max[0]) +
+    ' · Low ' + T(dy.temperature_2m_min[0]) + '</div><div class="wx-sub">📍 ' + (st.name || 'Your location') + '</div></div></div>' +
+    '<div class="wx-wear">' + wear(d, 0) + ' ' + rainTime(d) + '</div>' +
+    '<div class="wx-stats"><div>Rain chance<b>' + (dy.precipitation_probability_max[0] || 0) + '%</b></div><div>Wind<b>' + Math.round(c.wind_speed_10m) + ' ' + (unit() === 'C' ? 'km/h' : 'mph') +
+    '</b></div><div>Humidity<b>' + c.relative_humidity_2m + '%</b></div><div>UV max<b>' + Math.round(dy.uv_index_max[0]) + '</b></div><div>Sunrise<b>' + hm(dy.sunrise[0]) +
+    '</b></div><div>Sunset<b>' + hm(dy.sunset[0]) + '</b></div></div>';
+  const now = Date.now(); let hs = '';
+  d.hourly.time.forEach((t, i) => { const ms = new Date(t).getTime(); if (ms < now - 3600e3 || ms > now + 24 * 3600e3) return;
+    const p = d.hourly.precipitation_probability[i]; hs += '<div class="wx-h">' + hr(t) + '<div class="i">' + ICON(d.hourly.weather_code[i], isNight(d, t)) + '</div><b>' + T(d.hourly.temperature_2m[i]) +
+      '</b><div class="r">' + (p >= 20 ? p + '%' : '') + '</div></div>'; });
+  $('wxhours').innerHTML = '<div class="wx-hours">' + hs + '</div>';
+  const lo = Math.min(...dy.temperature_2m_min), hi = Math.max(...dy.temperature_2m_max), sp = (hi - lo) || 1;
+  $('wxdays').innerHTML = dy.time.map((t, i) => '<div class="d"><b>' + (i ? new Date(t + 'T12:00').toLocaleDateString([], {weekday: 'short'}) : 'Today') + '</b><span>' + ICON(dy.weather_code[i]) +
+    '</span><span style="opacity:.7">' + T(dy.temperature_2m_min[i]) + '</span><div class="bar"><i style="left:' + ((dy.temperature_2m_min[i] - lo) / sp * 100) + '%;right:' +
+    ((hi - dy.temperature_2m_max[i]) / sp * 100) + '%"></i></div><b>' + T(dy.temperature_2m_max[i]) + '</b><span class="r">' + (dy.precipitation_probability_max[i] >= 20 ? '💧' + dy.precipitation_probability_max[i] + '%' : '') + '</span></div>').join('');
+}
+// ---- nearby areas: 8 directions × 2 distances around you, named by a free reverse-geocoder, cached on this device
+const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+function ring(lat, lon) { const pts = [];
+  [[25, 'near'], [55, 'far']].forEach(([km]) => DIRS.forEach((d, k) => { const a = k * Math.PI / 4;
+    pts.push({lat: +(lat + km / 111 * Math.cos(a)).toFixed(3), lon: +(lon + km / (111 * Math.cos(lat * Math.PI / 180)) * Math.sin(a)).toFixed(3), dir: d, km}); }));
+  return pts; }
+async function placeName(p) {
+  const k = 'wxn2:' + p.lat.toFixed(2) + ',' + p.lon.toFixed(2); const c = localStorage.getItem(k); if (c) return c;
+  try { const r = await (await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + p.lat + '&longitude=' + p.lon + '&localityLanguage=en')).json();
+    const water = ((r.localityInfo || {}).informative || []).find(x => /\b(lake|bay|river|ocean|sea|gulf|sound|strait)\b/i.test(x.name || '') && (x.order || 0) >= 7);
+    const n = r.city || (water && water.name) || r.locality || r.principalSubdivision || ''; if (n) localStorage.setItem(k, n); return n; } catch (e) { return ''; }
+}
+let map, radar, markers = [];
+async function nearby(lat, lon) {
+  const pts = ring(lat, lon);
+  const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + pts.map(p => p.lat).join(',') + '&longitude=' + pts.map(p => p.lon).join(',') +
+    '&timezone=auto&forecast_days=1&temperature_unit=' + (unit() === 'C' ? 'celsius' : 'fahrenheit') +
+    '&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max';
+  let r = []; try { r = await (await fetch(u)).json(); if (!Array.isArray(r)) r = [r]; } catch (e) {}
+  const names = await Promise.all(pts.map(placeName));
+  const rows = pts.map((p, i) => ({...p, name: names[i] || (p.dir + ' ' + p.km + ' km'), d: r[i]})).filter(x => x.d);
+  $('wxnear').innerHTML = rows.sort((a, b) => a.km - b.km).map(x => '<div class="n"><div>' + x.name + '<small>' + x.km + ' km ' + x.dir + '</small></div><span>' + ICON(x.d.current.weather_code, !x.d.current.is_day) +
+    '</span><b>' + T(x.d.current.temperature_2m) + '</b><span style="font-size:11.5px;opacity:.75">' + T(x.d.daily.temperature_2m_max[0]) + ' / ' + T(x.d.daily.temperature_2m_min[0]) +
+    (x.d.daily.precipitation_probability_max[0] >= 20 ? ' · 💧' + x.d.daily.precipitation_probability_max[0] + '%' : '') + '</span></div>').join('') || '<div class="dim">Could not load nearby areas.</div>';
+  if (!window.L) return;
+  if (!map) { map = L.map('wxmap', {zoomControl: true, attributionControl: true});
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 12, attribution: '© OpenStreetMap contributors · radar © RainViewer'}).addTo(map);
+    map.createPane('radar'); map.getPane('radar').style.zIndex = 450; map.getPane('radar').style.pointerEvents = 'none'; }
+  markers.forEach(m => m.remove()); markers = [];
+  const pin = (la, lo, html, cls, name) => markers.push(L.marker([la, lo], {icon: L.divIcon({className: '', html: '<span class="wx-pin ' + (cls || '') + '">' + html + '</span>', iconSize: [0, 0]})})
+    .bindPopup(name).addTo(map));
+  rows.forEach(x => pin(x.lat, x.lon, ICON(x.d.current.weather_code, !x.d.current.is_day) + ' ' + T(x.d.current.temperature_2m), '',
+    '<b>' + x.name + '</b><br>' + x.km + ' km ' + x.dir + ' · now ' + T(x.d.current.temperature_2m) + '<br>Today ' + T(x.d.daily.temperature_2m_max[0]) + ' / ' + T(x.d.daily.temperature_2m_min[0]) + ' · rain ' + (x.d.daily.precipitation_probability_max[0] || 0) + '%'));
+  pin(lat, lon, '📍 ' + (st.cur ? ICON(st.cur.weather_code, !st.cur.is_day) + ' ' + T(st.cur.temperature_2m) : 'You'), 'me', '<b>' + (st.name || 'You') + '</b>');
+  map.fitBounds(L.latLngBounds(rows.map(x => [x.lat, x.lon]).concat([[lat, lon]])).pad(0.12));
+  try { const rv = await (await fetch('https://api.rainviewer.com/public/weather-maps.json')).json(); const f = rv.radar.past[rv.radar.past.length - 1];
+    if (radar) radar.remove(); radar = L.tileLayer(rv.host + f.path + '/256/{z}/{x}/{y}/2/1_1.png', {opacity: .7, maxNativeZoom: 7, maxZoom: 12, pane: 'radar'}).addTo(map);
+    $('wxradar').textContent = 'Rain radar as of ' + new Date(f.time * 1000).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}) + ' (blue to red = light to heavy).'; } catch (e) {}
+}
+async function load() {
+  if (st.lat == null) { $('wxnow').innerHTML = '<div class="dim">Tap “Use my location” or search for your town below.</div>'; return; }
+  $('wxnow').innerHTML = '<div class="dim">Loading the forecast…</div>';
+  try { const d = await forecast(st.lat, st.lon); st.cur = d.current; save(); draw(d); } catch (e) { $('wxnow').innerHTML = '<div class="dim">Could not load the forecast. Check the connection.</div>'; }
+  nearby(st.lat, st.lon);
+}
+function locate() {
+  if (!navigator.geolocation) return;
+  $('wxnow').innerHTML = '<div class="dim">Finding you…</div>';
+  navigator.geolocation.getCurrentPosition(async p => { st.lat = +p.coords.latitude.toFixed(3); st.lon = +p.coords.longitude.toFixed(3);
+    st.name = await placeName({lat: st.lat, lon: st.lon}) || 'Your location'; save(); load(); },
+    () => { $('wxnow').innerHTML = '<div class="dim">Location is off for this app. Search for your town below instead.</div>'; }, {timeout: 12000, maximumAge: 1800e3});
+}
+$('wxme').onclick = locate;
+$('wxunit').textContent = unit() === 'C' ? 'Switch to °F' : 'Switch to °C';
+$('wxunit').onclick = () => { st.unit = unit() === 'C' ? 'F' : 'C'; save(); $('wxunit').textContent = unit() === 'C' ? 'Switch to °F' : 'Switch to °C'; load(); };
+let tq; $('wxq').oninput = () => { clearTimeout(tq); tq = setTimeout(async () => { const q = $('wxq').value.trim(); if (q.length < 2) { $('wxres').innerHTML = ''; return; }
+  try { const r = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&name=' + encodeURIComponent(q))).json();
+    $('wxres').innerHTML = (r.results || []).map(x => '<button class="sw" data-la="' + x.latitude + '" data-lo="' + x.longitude + '" data-n="' + x.name + '">' + x.name + ', ' + (x.admin1 || '') + ' ' + (x.country_code || '') + '</button>').join(''); } catch (e) {} }, 300); };
+$('wxres').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.lat = +b.dataset.la; st.lon = +b.dataset.lo; st.name = b.dataset.n; save(); $('wxres').innerHTML = ''; $('wxq').value = ''; load(); };
+if (st.lat == null && navigator.geolocation) locate(); else load();
+setInterval(load, 20 * 60e3);
+})();
+</script>"""
+
+
+def build_weather():
+    now = datetime.now(NY)
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>{BRIEF_CSS}{EXTRA_CSS}{WEATHER_CSS}</style></head><body>
+<header><div><div class="kicker">WEATHER</div><h1>Today's weather</h1></div><div class="updated">Live · refreshes every 20 minutes</div></header>
+<div class="dash">
+{card("Right now", '<div id="wxnow"><div class="dim">Loading…</div></div><div class="wx-set"><button class="sw" id="wxme">📍 Use my location</button>'
+      '<button class="sw" id="wxunit">Switch to °F</button><input id="wxq" placeholder="Or search a town…" autocomplete="off"></div><div id="wxres"></div>',
+      "Live from Open-Meteo (free, many national weather services). Your place is kept on this device only. What to wear "
+      "goes by the 'feels like' temperatures, rain chance, wind and UV for today.", "wide", "wx-now")}
+{card("Today, hour by hour", '<div id="wxhours"></div>', "The next 24 hours: temperature and, when 20% or more, the chance of rain or snow.", "wide", "wx-hours")}
+{card("Map · you and the areas around you", '<div id="wxmap"></div><p class="fine" id="wxradar">Rain radar loads with the map.</p>',
+      "Pins show the weather and temperature right now in towns about 25 km and 55 km around you in every direction (tap a pin for the town and today's high / low), with the live rain and "
+      "snow radar on top (RainViewer). Pinch or scroll to zoom.", "wide", "wx-map")}
+{card("Nearby areas today", '<div class="wx-near" id="wxnear"><div class="dim">Loading…</div></div>',
+      "Each town's temperature now, today's high / low, and rain chance when 20% or more.", "", "wx-near")}
+{card("Next 7 days", '<div class="wx-days" id="wxdays"></div>', "Low, high and rain chance for each day. The bar shows where each day sits in the week's range.", "", "wx-week")}
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{WEATHER_JS}
+</body></html>"""
+    (OUT / "weather.html").write_text(page)
+
+
+# ---------------------------------------------------------------- learn: a word, history and a money tip, every day, kept
+MONEY_TIPS = [
+    ("Pay yourself first", "Move a set amount to savings the day you get paid, before spending anything. What's left is your spending money."),
+    ("The 50/30/20 rule", "A simple budget: about 50% of take-home pay for needs, 30% for wants, 20% for savings and paying down debt."),
+    ("Emergency fund", "Aim for 3 to 6 months of basic living costs in a separate savings account, so a surprise bill doesn't go on a credit card."),
+    ("Credit card interest", "Paying only the minimum on a card at ~20% interest can take years. Paying the full balance each month means paying no interest at all."),
+    ("Compound interest", "Money that earns a return earns a return on that return too. $100 a month at 7% a year grows to about $52,000 in 20 years."),
+    ("The rule of 72", "Divide 72 by a yearly return to see roughly how many years money takes to double. At 8% a year: about 9 years."),
+    ("Subscriptions add up", "Check your subscriptions every few months. Five $12 subscriptions are $720 a year."),
+    ("The 24-hour rule", "For anything you didn't plan to buy, wait a day. Many impulse buys stop feeling necessary by tomorrow."),
+    ("Price per use", "A $120 pair of shoes worn 300 times costs 40¢ a wear; a $40 pair worn 10 times costs $4 a wear."),
+    ("Know your net worth", "Everything you own minus everything you owe. Tracking it once a month shows if you're moving forward."),
+    ("Automate it", "Automatic transfers to savings and automatic bill payments mean fewer late fees and less willpower needed."),
+    ("Avalanche vs snowball", "Paying the highest-interest debt first (avalanche) saves the most; paying the smallest first (snowball) builds momentum."),
+    ("Your credit score", "Paying on time and using a small share of your credit limits (under ~30%) are the two biggest parts of most credit scores."),
+    ("Lifestyle creep", "When income goes up, spending tends to follow. Saving half of every raise keeps your progress growing."),
+    ("Fees matter", "A 1% yearly fee sounds small, but over 30 years it can eat about a quarter of what an investment would have grown to."),
+    ("Diversification", "Spreading money across many investments means one bad one can't sink everything. It lowers risk without needing to guess winners."),
+    ("Inflation", "At 3% inflation, prices double in about 24 years. Cash under the mattress quietly loses buying power."),
+    ("Tax-advantaged accounts", "Accounts like a TFSA/RRSP (Canada) or Roth IRA/401(k) (US) let savings grow with less tax. Learn the yearly limits."),
+    ("Employer match", "If an employer matches retirement savings, contributing enough to get the full match is like an instant raise."),
+    ("Spend on purpose", "Look at last month's spending and mark each item 'worth it' or 'not'. Cut the 'nots' first; keep what you love."),
+    ("Insurance basics", "Insurance is for losses you couldn't handle yourself. A higher deductible usually means a lower monthly price."),
+    ("Cash flow first", "Income minus spending is the engine of every financial goal. Growing the gap matters more than any single investment."),
+    ("Write the goal down", "A goal with a number and a date ('$5,000 by June') is far easier to hit than 'save more'."),
+    ("Avoid fees on small loans", "Buy-now-pay-later and payday loans can carry huge fees if a payment is missed. Read the late-fee terms first."),
+    ("Bulk isn't always cheaper", "Check the price per unit on the shelf tag. Bigger packs are sometimes the worse deal, and food can go to waste."),
+    ("Track for 30 days", "Writing down every purchase for one month shows where money really goes; most people are surprised."),
+    ("Sinking funds", "Save a little each month for known big costs (car repairs, gifts, holidays) so they don't become emergencies."),
+    ("Negotiate bills", "Phone, internet and insurance prices can often be lowered by asking or by comparing offers once a year."),
+    ("Risk and reward", "Higher possible returns come with bigger possible losses. Only take risks with money you won't need soon."),
+    ("Time in the market", "Long-term investors usually do better staying invested than trying to jump in and out at the right moment."),
+    ("Keep good records", "Save receipts, pay stubs and tax slips in one folder. It makes tax time, returns and warranty claims easy."),
+    ("The latte factor, honestly", "Small daily spending adds up ($6 a day is ~$2,200 a year), but cutting big costs (rent, car) usually matters more."),
+    ("Second-hand first", "For tools, furniture and gear, check used listings first. Quality items often sell for a fraction of new."),
+    ("Know your hourly rate", "Divide a purchase by what you earn per hour. A $300 item at $25/hour costs 12 hours of work."),
+    ("Protect your identity", "Use different passwords, turn on two-step login for banks and email, and check statements each month."),
+    ("Scams look urgent", "Pressure to act right now, pay with gift cards or crypto, or keep it secret are classic scam signs."),
+    ("Rent vs buy", "A home's true cost includes taxes, insurance, repairs and fees, not just the mortgage. Renting isn't 'throwing money away' by default."),
+    ("Cars lose value fast", "A new car can lose ~20% of its value in the first year. A reliable 2-3 year old car skips most of that drop."),
+    ("Learn before you invest", "Never put money into something you can't explain in one sentence. If you don't understand it, skip it."),
+    ("Review once a year", "Once a year: check your budget, savings rate, debts, insurance and goals. Small course corrections add up."),
+]
+
+
+def learn_today(now):
+    day = now.strftime("%Y-%m-%d")
+    out = {"date": day}
+    try:
+        t = get("https://www.merriam-webster.com/wotd/feed/rss2", timeout=15).decode("utf-8", "replace")
+        it = t.split("<item>")[1]
+        g = lambda tag: (re.search(r"<" + tag + r">\s*(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?\s*</" + tag + ">", it, re.S) or [None, ""])[1]
+        desc = g("description")
+        say = re.search(r"\\([^\\<]+)\\", desc)
+        kind = re.search(r"<em>(\w+)</em>", desc)
+        paras = [_plain(x) for x in re.findall(r"<p>(.*?)</p>", desc, re.S)]
+        mean = next((x for x in paras if len(x) > 60 and not x.startswith("//") and "Word of the Day" not in x), "")
+        ex = next((x[2:].strip() for x in paras if x.startswith("//")), "")
+        if "•" in mean:
+            mean = mean.rsplit("•", 1)[1].strip().split(" ", 1)[-1]   # drop "word • \say\ • verb"
+        out["word"] = {"w": _plain(g("title")), "short": _plain(g("merriam:shortdef")), "say": (say.group(1).strip() if say else ""),
+                       "kind": kind.group(1) if kind else "", "mean": mean[:420], "ex": ex[:260], "url": _plain(g("link"))}
+    except Exception:
+        pass
+    try:
+        d = json.loads(get(f"https://en.wikipedia.org/api/rest_v1/feed/onthisday/selected/{now:%m}/{now:%d}", timeout=15))
+        ev = []
+        for e in d.get("selected", [])[:30]:
+            pg = (e.get("pages") or [{}])[0]
+            ev.append({"y": e.get("year"), "t": re.sub(r"\s*\((?:pictured|depicted)[^)]*\)", "", e.get("text", "")), "url": ((pg.get("content_urls") or {}).get("desktop") or {}).get("page", "")})
+        ev.sort(key=lambda e: e["y"] or 0)
+        out["history"] = ev[:: max(1, len(ev) // 4)][:4] if len(ev) > 4 else ev
+    except Exception:
+        pass
+    k = (now - datetime(2026, 1, 1, tzinfo=NY)).days % len(MONEY_TIPS)
+    out["tip"] = MONEY_TIPS[k]
+    return out
+
+
+def learn_block(e, first):
+    d = datetime.strptime(e["date"], "%Y-%m-%d")
+    w, h, tip = e.get("word"), e.get("history") or [], e.get("tip")
+    body = ""
+    if w:
+        body += (f'<div class="lw"><div class="lwk">📖 Word of the day</div><div class="lww">{esc(w["w"])} '
+                 f'<i>{esc(w.get("say", ""))} · {esc(w.get("kind", ""))}</i></div><div class="lws">{esc(w.get("short", ""))}</div>'
+                 f'<p>{esc(w.get("mean", ""))}</p>' + (f'<p class="lex">“{esc(w["ex"])}”</p>' if w.get("ex") else "")
+                 + (f'<a class="lmore" href="{esc(w["url"])}">Merriam-Webster ↗</a>' if w.get("url") else "") + '</div>')
+    if h:
+        body += '<div class="lw"><div class="lwk">🏛️ On this day in history</div>' + "".join(
+            f'<div class="lh"><b>{x["y"]}</b><span>{esc(re.sub(r"\s*\((?:pictured|depicted)[^)]*\)", "", x["t"]))}' + (f' <a class="lmore" href="{esc(x["url"])}">Read ↗</a>' if x.get("url") else "")
+            + '</span></div>' for x in h) + '</div>'
+    if tip:
+        body += f'<div class="lw"><div class="lwk">💵 Money tip</div><div class="lww" style="font-size:17px">{esc(tip[0])}</div><p>{esc(tip[1])}</p></div>'
+    return (f'<details class="card day" {"open" if first else ""}><summary><span class="dd">{d:%A, %B %-d}</span>'
+            f'<span class="dim">{esc(w["w"]) if w else ""}</span></summary>{body}</details>')
+
+
+LEARN_CSS = """
+.dash > .day { grid-column: 1 / -1; }
+details.day summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+details.day summary::-webkit-details-marker { display: none; }
+.dd { font-size: 17px; font-weight: 700; color: #f9b862; }
+details.day[open] .dd::before { content: "▾ "; } details.day:not([open]) .dd::before { content: "▸ "; }
+.lw { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.08); }
+.lwk { font-size: 10.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.6); margin-bottom: 4px; }
+.lww { font: 400 26px/1.15 Georgia, serif; } .lww i { font: italic 13px -apple-system, sans-serif; color: rgba(255,255,255,.6); }
+.lws { color: #f9b862; font-weight: 650; margin-top: 2px; } .lw p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.5; }
+.lex { font-style: italic; color: rgba(255,255,255,.75); } .lmore { color: #f9b862; text-decoration: none; font-size: 12px; white-space: nowrap; }
+.lh { display: grid; grid-template-columns: 46px 1fr; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.07); font-size: 13.5px; line-height: 1.45; }
+.lh b { color: #f9b862; }
+"""
+
+
+def build_learn():
+    now = datetime.now(NY)
+    hist = load_state("learn", {}) or {}
+    today = now.strftime("%Y-%m-%d")
+    if today not in hist or not hist[today].get("word") or not hist[today].get("history") or "•" in str(hist[today].get("word", {}).get("mean", "")):
+        e = learn_today(now)
+        if e.get("word") or e.get("history") or today not in hist:
+            hist[today] = e
+    hist = dict(sorted(hist.items())[-365:])
+    save_state("learn", hist)
+    days = sorted(hist, reverse=True)
+    blocks = "".join(learn_block(hist[d], i == 0) for i, d in enumerate(days))
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{LEARN_CSS}</style></head><body>
+<header><div><div class="kicker">LEARN</div><h1>Something new every day</h1></div>
+<div class="updated">A new word, history and money tip each morning</div></header>
+<div class="dash">{blocks}</div>
+<footer>Word of the day from Merriam-Webster, history from Wikipedia's "On this day". Every day is kept, newest first: tap a day to open it.
+The money tips are general learning, not personal financial advice.</footer>
+</body></html>"""
+    (OUT / "learn.html").write_text(page)
 
 
 DAILY_CSS = """
