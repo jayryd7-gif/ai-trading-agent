@@ -2,20 +2,15 @@
  "started": "2026-11-16",
  "fx": 1.0,
  "start_usd": 200000.0,
- "cash": 203342.35,
+ "cash": 192842.35,
  "positions": {
   "CRDO": {
-   "shares": 0,
-   "basis": 0.0,
-   "opt": {
-    "kind": "put",
-    "K": 105.0,
-    "exp": "2026-12-18",
-    "credit": 8.899999999999999,
-    "opened": "2026-11-16",
-    "qty": 1,
-    "mark": 3.15
-   }
+   "shares": 100,
+   "basis": 96.1,
+   "opt": null,
+   "bought": "2026-12-18",
+   "paid": 105.0,
+   "first_put": "2026-11-16"
   }
  },
  "wins": 3,
@@ -124,6 +119,11 @@
   {
    "date": "2026-12-18",
    "equity_usd": 203027.35,
+   "start_usd": 200000.0
+  },
+  {
+   "date": "2026-12-21",
+   "equity_usd": 203083.35,
    "start_usd": 200000.0
   }
  ]

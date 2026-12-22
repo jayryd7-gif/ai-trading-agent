@@ -7,3 +7,4 @@
 - **2026-12-02 10:45 NY** BOUGHT BACK BE $125.0 put exp 2026-12-18 at $0.34, P/L $+1094 USD. Hit 80% profit.
 - **2026-12-17 18:00 NY** BOUGHT BACK HOOD 3x $65.0 put exp 2026-12-18 at $0.06, P/L $+885 USD. Hit 80% profit.
 - **2026-12-18 18:00 NY** BOUGHT BACK NVDA $142.0 put exp 2026-12-18 at $0.73, P/L $+474 USD. Hit 80% profit.
+- **2026-12-21 20:47 NY** ASSIGNED CRDO $105.0 put exp 2026-12-18 at $105.00. Bought 100 shares (stock closed $102.41). Cost basis $96.10.

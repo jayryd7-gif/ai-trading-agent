@@ -6,3 +6,4 @@ time_ny,ticker,action,type,strike,expiry,contracts,price,pnl_usd,cash_usd,note
 2026-12-02 10:45,BE,BOUGHT BACK,put,125.0,2026-12-18,1,0.34,1093.7,203436.7,Hit 80% profit.
 2026-12-17 18:00,HOOD,BOUGHT BACK,put,65.0,2026-12-18,3,0.06,884.85,203416.0,Hit 80% profit.
 2026-12-18 18:00,NVDA,BOUGHT BACK,put,142.0,2026-12-18,1,0.73,474.45,203342.35,Hit 80% profit.
+2026-12-21 20:47,CRDO,ASSIGNED,put,105.0,2026-12-18,1,105.0,,192842.35,Bought 100 shares (stock closed $102.41). Cost basis $96.10.
