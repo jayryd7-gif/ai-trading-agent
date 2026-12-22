@@ -1,30 +1,30 @@
 # Paper trading summary
 
-*Updated 2026-12-21 16:38 New York time. Paper results from real 5-minute candles with perfect fills at target and stop prices, after $1.00 per contract in fees. Real fills can be worse.*
+*Updated 2026-12-21 21:54 New York time. Paper results from real 5-minute candles with perfect fills at target and stop prices, after $1.00 per contract in fees. Real fills can be worse.*
 
 ## At a glance
 
-- Total after fees: **-$2,782** over 56 trades (88 sessions watched)
-- Trading days with a trade: **41**, profitable: **17**, losing: 24
-- Win rate: 48%
-- Profit factor: 0.81
+- Total after fees: **-$3,138** over 57 trades (89 sessions watched)
+- Trading days with a trade: **42**, profitable: **17**, losing: 25
+- Win rate: 47%
+- Profit factor: 0.80
 - Biggest drop from a high (max drawdown): $7,345
 - Room left before the $4,000 max drawdown: **$0**
-- Progress toward a prop demo: **41 of 20** trading days
+- Progress toward a prop demo: **42 of 20** trading days
 
 ## By market
 
 | Market | Trades | Wins | Total after fees |
 |---|---|---|---|
 | nasdaq | 25 | 12 | -$4,736 |
-| gold | 31 | 15 | $1,954 |
+| gold | 32 | 15 | $1,599 |
 
 ## Tradeify Growth 50K (practice account the bot trades on)
 
 Rules from Tradeify's help center (Oct 2026): evaluation passes at $53,000; trailing drawdown $2,000 below the highest end-of-day balance, and touching it even with an open trade fails the account; daily loss limit $1,250 ends the day. Funded: a payout needs $53,000, 5 days over $150, and the biggest day at most 35% of the profit. The bot sizes every trade so its stop cannot break a rule (no daily profit cap). Check Tradeify's current rules before relying on this.
 
-**Now: Evaluation**, balance **$52,318**, $1,558 above the drawdown floor.
-- To pass: $682 more profit.
+**Now: Evaluation**, balance **$51,963**, $1,203 above the drawdown floor.
+- To pass: $1,037 more profit.
 
 | # | Account | Started | Ended | Trading days | Balance | Result | Payouts | Note |
 |---|---|---|---|---|---|---|---|---|
@@ -33,7 +33,7 @@ Rules from Tradeify's help center (Oct 2026): evaluation passes at $53,000; trai
 | 3 | Evaluation | 2026-11-02 | 2026-11-25 | 16 | $49,450 | Failed | – | reset on 2026-11-26: only $324 above the floor, too close for any trade |
 | 4 | Evaluation | 2026-11-26 | 2026-12-02 | 3 | $48,264 | Failed | – | reset on 2026-12-03: only $264 above the floor, too close for any trade |
 | 5 | Evaluation | 2026-12-03 | 2026-12-09 | 4 | $48,546 | Failed | – | reset on 2026-12-10: only $189 above the floor, too close for any trade |
-| 6 | Evaluation | 2026-12-10 | 2026-12-21 | 8 | $52,318 | In progress | – |  |
+| 6 | Evaluation | 2026-12-10 | 2026-12-22 | 9 | $51,963 | In progress | – |  |
 
 ## Opening range (tracked, not traded)
 
@@ -61,6 +61,7 @@ Opening range (9:30-10:00, tracked, not traded): $1,648 over 25 trades in 35 ses
 
 | Trading day | Sessions | Result after fees |
 |---|---|---|
+| 2026-12-22 | gold short | -$355 |
 | 2026-12-21 | gold no trade, nasdaq short | $237 |
 | 2026-12-18 | gold long, nasdaq long | -$679 |
 | 2026-12-17 | gold no trade, nasdaq long | $357 |
@@ -90,6 +91,5 @@ Opening range (9:30-10:00, tracked, not traded): $1,648 over 25 trades in 35 ses
 | 2026-11-12 | gold long, nasdaq skipped, risk too big for today's limits | -$355 |
 | 2026-11-11 | gold long, nasdaq short | -$212 |
 | 2026-11-10 | gold no trade, nasdaq long | -$667 |
-| 2026-11-09 | gold long, nasdaq skipped, risk too big for today's limits | -$77 |
 
 [Every paper trade](paper-journal.md) · [Raw data](trades.csv)
