@@ -1,6 +1,6 @@
 # Agent dashboard
 
-Last updated 2026-12-21 16:38 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
+Last updated 2026-12-21 20:47 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
 
 **[📓 Open the Automated Trading Journal (Nasdaq + gold, TradersPost paper) →](AUTOMATED-TRADING-JOURNAL.md)** · **[🪙 Open the Crypto Dashboard →](CRYPTO-DASHBOARD.md)** · **[𝕏 Open the X Brief Dashboard →](X-DASHBOARD.md)**
 
@@ -21,8 +21,8 @@ Last updated 2026-12-21 16:38 New York time. Everything here is written by softw
 | 🔴 | World news brief | Overnight news and today's events: politics, economy, war, trade | 33 days ago | daily about 5-6 AM New York time |
 | 🔴 | Crypto research brief | Pumping coins, whales, government and adoption news | 33 days ago | daily about 5:30-6:30 AM New York time |
 | 🔴 | Stock research brief | Movers, AI, nuclear, minerals, earnings dates and estimates | 33 days ago | Mon, Wed, Fri about 6-7 AM New York time |
-| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | under an hour ago | after each session ends |
-| 🟢 | Scorer | Checks each lean against what price did | 2 hours ago | after each session ends |
+| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | 4 hours ago | after each session ends |
+| 🟢 | Scorer | Checks each lean against what price did | 6 hours ago | after each session ends |
 
 🟢 ran recently  🟡 a bit late  🔴 check it  ⚪ never ran
 
@@ -335,19 +335,19 @@ Two paper accounts run side by side: **ours** ($10K CAD, cheaper stocks) and a *
 
 | Account | Up / down % | Wins / losses | Open | Since |
 |---|---|---|---|---|
-| Ours ($10K CAD) | **-0.9%** | 2 / 1 | 4 | 2026-11-16 |
+| Ours ($10K CAD) | **+0.6%** | 4 / 1 | 4 | 2026-11-16 |
 | Ryan-style ($200K USD) | **+1.5%** | 3 / 0 | 1 | 2026-11-16 |
 
 ### Ours ($10K CAD)
 
-Updated 2026-12-11 04:51 New York. Started 2026-11-16.
+Updated 2026-12-21 20:47 New York. Started 2026-11-16.
 
 | | |
 |---|---|
-| Account value | **$9,911 CAD** ($6,925 USD) |
-| Up / down | **-89 CAD** (-0.9%) |
-| Closed trades | 2 wins, 1 losses |
-| Cash | $10,239 CAD, of which $6,440 CAD is set aside to cover the puts |
+| Account value | **$10,063 CAD** ($7,031 USD) |
+| Up / down | **+63 CAD** (+0.6%) |
+| Closed trades | 4 wins, 1 losses |
+| Cash | $8,295 CAD, of which $4,580 CAD is set aside to cover the puts |
 
 ![Account profit / loss](paper-trading/wheel/value.svg)
 
@@ -355,23 +355,23 @@ Updated 2026-12-11 04:51 New York. Started 2026-11-16.
 
 | Stock | Holding | Sold put on | Bought shares on | Got / paid | Option worth now | Stock now | Expiry | Up / down CAD | Up / down % |
 |---|---|---|---|---|---|---|---|---|---|
-| AAL | 1 put $11 | 2026-11-27 | - | got $0.28 | $0.45 | $11.82 | 2027-01-15 | 🔴 -25 | -1.6% |
-| RIVN | 1 put $11 | 2026-11-27 | - | got $0.59 | $0.62 | $11.01 | 2027-01-15 | 🔴 -6 | -0.4% |
-| SOFI | 1 put $14 | 2026-11-16 | - | got $0.55 | $1.11 | $12.65 | 2026-12-18 | 🔴 -82 | -4.1% |
-| VALE | 1 put $9 | 2026-11-27 | - | got $0.16 | $0.11 | $9.94 | 2027-01-15 | 🟢 +7 | +0.5% |
+| F | 1 put $11.5 | 2026-12-21 | - | got $0.15 | $0.15 | $11.86 | 2027-01-29 | 🔴 -1 | -0.1% |
+| NU | 1 put $11.5 | 2026-12-21 | - | got $0.13 | $0.13 | $12.76 | 2027-01-29 | 🔴 -1 | -0.1% |
+| SOFI | 100 shares + 1 call $14.5 | 2026-11-16 | 2026-12-18 | paid $14.00/share | $0.39 | $13.13 | 2027-01-29 | 🔴 -46 | -2.3% |
+| VALE | 1 put $9 | 2026-11-27 | - | got $0.16 | $0.10 | $9.66 | 2027-01-15 | 🟢 +8 | +0.6% |
 
 [Account](paper-trading/wheel/summary.md) · [Every move](paper-trading/wheel/journal.md)
 
 ### Ryan-style ($200K USD, his stocks)
 
-Updated 2026-12-18 18:00 New York. Started 2026-11-16.
+Updated 2026-12-21 20:47 New York. Started 2026-11-16.
 
 | | |
 |---|---|
-| Account value | **$203,027 USD** |
-| Up / down | **+3,027 USD** (+1.5%) |
+| Account value | **$203,083 USD** |
+| Up / down | **+3,083 USD** (+1.5%) |
 | Closed trades | 3 wins, 0 losses |
-| Cash | $203,342 USD, of which $10,500 USD is set aside to cover the puts |
+| Cash | $192,842 USD, of which $0 USD is set aside to cover the puts |
 
 ![Account profit / loss](paper-trading/wheel-ryan/value.svg)
 
@@ -379,7 +379,7 @@ Updated 2026-12-18 18:00 New York. Started 2026-11-16.
 
 | Stock | Holding | Sold put on | Bought shares on | Got / paid | Option worth now | Stock now | Expiry | Up / down USD | Up / down % |
 |---|---|---|---|---|---|---|---|---|---|
-| CRDO | 1 put $105 | 2026-11-16 | - | got $8.90 | $3.15 | $102.41 | 2026-12-18 | 🟢 +574 | +5.5% |
+| CRDO | 100 shares | 2026-11-16 | 2026-12-18 | paid $105.00/share | - | $102.41 | - | 🟢 +631 | +6.0% |
 
 [Account](paper-trading/wheel-ryan/summary.md) · [Every move](paper-trading/wheel-ryan/journal.md)
 
@@ -387,15 +387,15 @@ Updated 2026-12-18 18:00 New York. Started 2026-11-16.
 
 A separate cash-flow test: SPY/QQQ iron condors, about 30 days out. Backtest: about $100-250 CAD a month, with drops of 16-30% along the way.
 
-Updated 2026-12-18 18:00 New York. Started 2026-11-16. Goal: steady monthly cash flow from SPY/QQQ iron condors.
+Updated 2026-12-21 20:47 New York. Started 2026-11-16. Goal: steady monthly cash flow from SPY/QQQ iron condors.
 
 | | |
 |---|---|
-| Account value | **$9,519 CAD** ($6,651 USD) |
-| Up / down | **-481 CAD** (-4.8%) |
-| Closed this month (2026-12) | **+191 CAD** |
-| Closed trades | 3 wins, 1 losses |
-| Money at risk now | $3,070 CAD (limit 36% of the account) |
+| Account value | **$9,439 CAD** ($6,595 USD) |
+| Up / down | **-561 CAD** (-5.6%) |
+| Closed this month (2026-12) | **-654 CAD** |
+| Closed trades | 3 wins, 2 losses |
+| Money at risk now | $3,240 CAD (limit 36% of the account) |
 
 
 ![Condor account profit / loss](paper-trading/condor/value.svg)
@@ -404,12 +404,12 @@ Updated 2026-12-18 18:00 New York. Started 2026-11-16. Goal: steady monthly cash
 
 | Underlying | Condor | Opened | Price then / now | Credit | Worth now | Up / down CAD | Max loss CAD |
 |---|---|---|---|---|---|---|---|
-| QQQ | 1x 610/625 puts + 705/720 calls exp 2027-01-15 | 2026-12-17 | $667.39 / $677.90 | $3.77 | $3.72 | 🟢 +3 | 1,611 |
-| SPY | 1x 635/650 puts + 720/735 calls exp 2027-01-15 | 2026-12-16 | $688.57 / $727.39 | $4.84 | $9.53 | 🔴 -675 | 1,459 |
+| QQQ | 1x 610/625 puts + 705/720 calls exp 2027-01-15 | 2026-12-17 | $667.39 / $677.90 | $3.77 | $3.07 | 🟢 +97 | 1,611 |
+| SPY | 1x 686/701 puts + 754/769 calls exp 2027-01-22 | 2026-12-21 | $727.39 / $727.39 | $3.64 | $3.64 | 🔴 -4 | 1,629 |
 
 | Month | Profit / loss |
 |---|---|
-| 2026-12 | 🟢 +191 |
+| 2026-12 | 🔴 -654 |
 
 [Account](paper-trading/condor/summary.md) · [Every move](paper-trading/condor/journal.md)
 
