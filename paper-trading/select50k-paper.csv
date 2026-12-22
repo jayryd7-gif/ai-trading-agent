@@ -1,3 +1,4 @@
 day,net,note
 2026-12-17,1140.00,"TradersPost Paper fills: long 6 @ 27,152.25 (9:40); T1 2 @ 27,182.25 (9:43, +$120), T2 2 @ 27,212.25 (9:46, +$240), T3 1 @ 27,242.25 (9:47, +$180), runner 1 exit @ 27,452.25 (11:15, +300 points, +$600). Every signal Completed in 75-119 ms, back to 0 contracts. Paper balance $51,140.00. No commissions on paper."
 2026-12-21,635.00,"TradersPost Paper fills: short 6 @ 28,130.75 (9:45); T1 2 @ 28,100.75 (9:47, +$120), T2 2 @ 28,070.75 (9:49, +$240), T3 1 @ 28,040.75 (9:56, +$180), runner 1 exit @ 28,083.25 (10:00, +47.5 points, +$95). Every signal Completed in 84-116 ms, back to 0 contracts. Paper balance $51,775.00. No commissions on paper."
+2026-12-22,-14.00,"TradersPost Paper fills: short 6 @ 27,760.00 (9:40); T1 2 @ 27,730.00 (9:41, +$120), stop 4 @ 27,776.75 (9:45, -$134). Every signal Completed in 96-128 ms, back to 0 contracts. Paper balance $51,761.00. No commissions on paper."
