@@ -1003,6 +1003,43 @@ def _plain(h):
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", h))).strip()
 
 
+# Gel glass: the painting is drawn inside each page, lined up with the app's own, so every box can blur what is
+# behind it (a page in a frame can't blur the app's painting by itself). The app calls setWall(); without it the
+# boxes are still tinted glass.
+GEL_HTML = """<style id="gelcss">
+#wall { position: fixed; z-index: -1; pointer-events: none; background-position: center; background-size: cover; background-repeat: no-repeat; }
+#wall::after { content: ""; position: absolute; inset: 0; }
+#wall.phone::after { background: linear-gradient(rgba(0,0,0,.10), rgba(0,0,0,.28)); }
+#wall.mac::after { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 30%, rgba(0,0,0,.42) 100%); }
+body.gel header, body.gel h1, body.gel .kicker, body.gel .updated, body.gel > h2 { text-shadow: 0 1px 8px rgba(0,0,0,.65); }
+body.gel .card, body.gel .story, body.gel .tile, body.gel .chips a, body.gel .grid > a {
+  -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); }
+body.gel .card { background: linear-gradient(155deg, rgba(255,255,255,.13), rgba(255,255,255,.02) 55%), rgba(16,12,9,.42);
+  border: 1px solid rgba(255,255,255,.22); box-shadow: 0 10px 30px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.22); }
+body.gel.light .card, body.gel.light .kpi { background: linear-gradient(155deg, rgba(255,255,255,.82), rgba(255,255,255,.62));
+  border: 1px solid rgba(255,255,255,.6); box-shadow: 0 10px 30px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.9);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); }
+body.gel nav.seg { background: rgba(16,12,9,.40); border: 1px solid rgba(255,255,255,.2); border-radius: 18px; padding: 6px;
+  -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); }
+body.gel header .sw, body.gel .updated .sw { background: rgba(16,12,9,.40); border-color: rgba(255,255,255,.25);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+body.gel header, body.gel h1, body.gel .kicker, body.gel .updated { text-shadow: 0 1px 3px rgba(0,0,0,.8), 0 0 14px rgba(0,0,0,.55); }
+body.gel .grid > a { background: linear-gradient(155deg, rgba(255,255,255,.16), rgba(255,255,255,.04)), rgba(16,12,9,.35);
+  border-color: rgba(255,255,255,.22); }
+</style>
+<script id="geljs">
+window.setWall = (url, x, y, w, h, kind) => {
+  let el = document.getElementById('wall');
+  if (!el) { el = document.createElement('div'); el.id = 'wall'; document.body.prepend(el); }
+  document.body.classList.add('gel');
+  if (getComputedStyle(document.body).color === 'rgb(27, 26, 24)') document.body.classList.add('light');
+  el.className = kind || '';
+  Object.assign(el.style, {left: -x + 'px', top: -y + 'px', width: w + 'px', height: h + 'px', backgroundImage: 'url("' + url + '")'});
+};
+try { if (window.frameElement && parent.myosWall) parent.myosWall(window); } catch (e) {}
+</script>"""
+
+
 def build_search():
     """Gives every card on every page an id, adds the jump-to-card script, and writes search.html with an index."""
     idx = []
@@ -1021,6 +1058,8 @@ def build_search():
         src = CARD_RE.sub(tag, src)
         if 'id="hashgo"' not in src:
             src = src.replace("</body>", HASH_JS + "</body>", 1)
+        if 'id="geljs"' not in src:
+            src = src.replace("</body>", GEL_HTML + "</body>", 1)
         f.write_text(src)
         segs = dict(re.findall(r'<button data-m="([^"]+)">([^<]+)</button>', src))
         mk = [(m.start(), m.group(1)) for m in re.finditer(r'<div class="mkt" id="m-([^"]+)"', src)]

@@ -58,14 +58,13 @@ APP = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 html, body { margin: 0; height: 100%; background: #120e0a; color: #f3efe7;
   font: 14px/1.4 -apple-system, BlinkMacSystemFont, sans-serif; overflow: hidden; }
 .bg { position: fixed; inset: 0; background: url(assets/background.jpg) center / cover no-repeat; }
-.bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.25), rgba(0,0,0,.45)); }
+.bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.10), rgba(0,0,0,.28)); }
 .top { position: fixed; left: 0; right: 0; top: 0; z-index: 3; padding: calc(env(safe-area-inset-top) + 8px) 18px 8px;
   display: flex; justify-content: space-between; align-items: baseline; }
 .brand { font: 700 13px -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif; letter-spacing: .18em; color: #f9b862; }
 .clock { font: 400 13px -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif; color: rgba(255,255,255,.75); font-variant-numeric: tabular-nums; }
 .glass { position: fixed; z-index: 2; left: 10px; right: 10px; top: calc(env(safe-area-inset-top) + 38px); bottom: 0;
-  border-radius: 22px 22px 0 0; overflow: hidden; border: 1px solid rgba(255,255,255,.16); border-bottom: 0;
-  background: rgba(20,16,12,.38); -webkit-backdrop-filter: blur(22px) saturate(1.2); backdrop-filter: blur(22px) saturate(1.2); }
+  border-radius: 22px 22px 0 0; overflow: hidden; background: transparent; }  /* gel: each box is its own glass */
 iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; display: none; }
 iframe.on { display: block; }
 nav { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 14px);
@@ -110,6 +109,7 @@ function show(p) {
   document.getElementById('findbtn').classList.toggle('on', p === 'search');
   if (p === 'search') { try { const i = document.getElementById('search').contentDocument.getElementById('q'); i.focus(); } catch (e) {} return; }
   try { localStorage.setItem('myos-tab', p); } catch (e) {}
+  try { myosWall(document.getElementById(p).contentWindow); } catch (e) {}
 }
 document.getElementById('findbtn').onclick = () => show('search');
 // Search results jump here: open that page and scroll to the card (each page handles its own #id).
@@ -139,6 +139,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 // A different painting every time the app opens (or comes back after a minute away): a shuffled deck,
 // so every painting shows once before any repeats, reshuffled each round (never the same one twice in a row).
 const WALLS = ['background.jpg'].concat(Array.from({length: 12}, (_, k) => 'bg-' + (k + 2) + '.jpg'));
+// Each page draws the same painting behind its boxes, lined up with this one, so the boxes can blur it (gel glass).
+let WALL = '';
+window.myosWall = win => { try { if (!WALL || !win.setWall) return; const r = win.frameElement.getBoundingClientRect();
+  if (r.width) win.setWall('assets/' + WALL, r.left, r.top, innerWidth, innerHeight, 'phone'); } catch (e) {} };
+function wallAll() { document.querySelectorAll('iframe').forEach(f => { try { myosWall(f.contentWindow); } catch (e) {} }); }
+addEventListener('resize', () => wallAll());
 function nextWall() {
   let deck = [], last = '';
   try { deck = JSON.parse(localStorage.getItem('myos-walldeck') || '[]').filter(w => WALLS.includes(w)); last = localStorage.getItem('myos-walllast') || ''; } catch (e) {}
@@ -149,7 +155,7 @@ function nextWall() {
   }
   const w = deck.shift();
   try { localStorage.setItem('myos-walldeck', JSON.stringify(deck)); localStorage.setItem('myos-walllast', w); } catch (e) {}
-  const img = new Image(); img.onload = () => { document.querySelector('.bg').style.backgroundImage = 'url(assets/' + w + ')'; };
+  const img = new Image(); img.onload = () => { document.querySelector('.bg').style.backgroundImage = 'url(assets/' + w + ')'; WALL = w; wallAll(); };
   img.src = 'assets/' + w;
 }
 nextWall();
