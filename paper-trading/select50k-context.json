@@ -72,7 +72,9 @@
   "pre_range": 163.5,
   "first15_range": 154.0,
   "window_range": 195.5,
-  "traded": false,
-  "reason": "Breakout down closed only 8.2 pts past the 7:30-9:30 low (needs 10+)"
+  "traded": true,
+  "mfe": 53.5,
+  "mae": -25.0,
+  "ran_after": 156.0
  }
 }
