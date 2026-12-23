@@ -1,6 +1,6 @@
 # 📓 Automated Trading Journal
 
-Last updated 2026-12-22 22:03 New York time. [← Back to the main dashboard](DASHBOARD.md)
+Last updated 2026-12-23 01:28 New York time. [← Back to the main dashboard](DASHBOARD.md)
 
 Every automated script, its account and every trade: why it was taken, every target, what could have gone better and advice. Both run on TradersPost paper with the Tradeify Select 50K rules until they prove themselves; then each gets its own real account (one MNQ only, one MGC only).
 
@@ -268,7 +268,7 @@ Script: **MAMBA GOLD - Select 50K (TradersPost paper)** v2 → TradersPost strat
 
 | Ratio | This account | Backtest (Python backtest on Yahoo gold, new rules (ran higher than TradingView), Sun-Thu nights) |
 |---|---|---|
-| Trades / eval days | 3 / 3 (100% of days) | 98% of days |
+| Trades / eval days | 3 / 4 (75% of days) | 98% of days |
 | Win rate | 67% | 76% |
 | Profit factor | 1.39 | 3.03 |
 | Expectancy per trade | +$125 | +$182 |
@@ -281,8 +281,8 @@ Script: **MAMBA GOLD - Select 50K (TradersPost paper)** v2 → TradersPost strat
 ## Gold: Eval outlook
 
 - **Consistency headroom:** a single day up to **$1,200** keeps the pass line at $3,000 profit. A bigger day raises the profit needed to day ÷ 0.40 (e.g. a $1,500 day → $3,750 needed; the backtest's biggest day was $962). The script does not cap a day, so this is to know, not to act on.
-- **Profit still needed:** $2,625. At this account's pace (+$125 per eval day) that is about **21 more eval days**. At the backtest pace (+$178 per eval day): about **15 eval days**. (At least 0 more trading day(s) are needed either way.)
-- **Chance from here** (46 sample days, 5,000 runs of the eval rules): **pass 90%**, **blow 10%**. Typical pass in **13 eval days** (half of the runs between 9 and 18).
+- **Profit still needed:** $2,625. At this account's pace (+$94 per eval day) that is about **28 more eval days**. At the backtest pace (+$178 per eval day): about **15 eval days**. (At least 0 more trading day(s) are needed either way.)
+- **Chance from here** (47 sample days, 5,000 runs of the eval rules): **pass 90%**, **blow 10%**. Typical pass in **13 eval days** (half of the runs between 9 and 18).
 - ⚠️ The gold backtest sample is the Python test on Yahoo gold prices, which made about 1.5-3x more than TradingView's backtest on real MGC prices (+$2,270 to +$5,133 over the same weeks). Read these chances as too optimistic until gold has its own paper nights.
 
 *The simulation re-draws real days (no-trade days included) from this account and the backtest, so it improves as the account ages. It is an estimate, not a promise.*
@@ -306,6 +306,7 @@ Total slippage so far: **$0** over 2 trade(s) (per leg: + points = filled worse 
 
 | Night | Result | 5 PM-8 PM gap | 6-8 PM range | 8:00-8:15 range | VIX | News | Why no trade (likely) |
 |---|---|---|---|---|---|---|---|
+| Tue Dec 22 | no trade | — | — | — | — | – | waiting for market data |
 | Mon Dec 21 | −$960 | -3 pts | 19 pts | 12 pts | 17.7 | – |  |
 | Sun Dec 20 | +$665 | — | 23 pts | 18 pts | — | – |  |
 | Thu Dec 17 | +$670 | +5 pts | 16 pts | 11 pts | 22.8 | – |  |
