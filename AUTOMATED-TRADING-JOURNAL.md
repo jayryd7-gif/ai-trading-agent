@@ -1,6 +1,6 @@
 # 📓 Automated Trading Journal
 
-Last updated 2026-12-23 10:59 New York time. [← Back to the main dashboard](DASHBOARD.md)
+Last updated 2026-12-23 12:30 New York time. [← Back to the main dashboard](DASHBOARD.md)
 
 Every automated script, its account and every trade: why it was taken, every target, what could have gone better and advice. Both run on TradersPost paper with the Tradeify Select 50K rules until they prove themselves; then each gets its own real account (one MNQ only, one MGC only).
 
@@ -40,7 +40,7 @@ Script: **MAMBA NQ - Tradeify Select 50K** (v8, TradingView) → TradersPost str
 
 | Ratio | This account | Backtest (TradingView backtest 10-19 to 12-10, Mon-Thu) |
 |---|---|---|
-| Trades / eval days | 3 / 3 (100% of days) | 77% of days |
+| Trades / eval days | 3 / 4 (75% of days) | 77% of days |
 | Win rate | 67% | 71% |
 | Profit factor | 197.22 | 4.40 |
 | Expectancy per trade | +$589 | +$354 |
@@ -53,8 +53,8 @@ Script: **MAMBA NQ - Tradeify Select 50K** (v8, TradingView) → TradersPost str
 ## Nasdaq: Eval outlook
 
 - **Consistency headroom:** a single day up to **$1,200** keeps the pass line at $3,000 profit. A bigger day raises the profit needed to day ÷ 0.40 (e.g. a $1,500 day → $3,750 needed; the backtest's biggest day was $1,134). The script does not cap a day, so this is to know, not to act on.
-- **Profit still needed:** $1,234. At this account's pace (+$589 per eval day) that is about **3 more eval days**. At the backtest pace (+$274 per eval day): about **5 eval days**. (At least 0 more trading day(s) are needed either way.)
-- **Chance from here** (34 sample days, 5,000 runs of the eval rules): **pass 100%**, **blow 0%**. Typical pass in **4 eval days** (half of the runs between 3 and 7).
+- **Profit still needed:** $1,234. At this account's pace (+$442 per eval day) that is about **3 more eval days**. At the backtest pace (+$274 per eval day): about **5 eval days**. (At least 0 more trading day(s) are needed either way.)
+- **Chance from here** (35 sample days, 5,000 runs of the eval rules): **pass 100%**, **blow 0%**. Typical pass in **5 eval days** (half of the runs between 3 and 7).
 
 *The simulation re-draws real days (no-trade days included) from this account and the backtest, so it improves as the account ages. It is an estimate, not a promise.*
 
@@ -77,6 +77,7 @@ Total slippage so far: **$0** over 2 trade(s) (per leg: + points = filled worse 
 
 | Day | Result | Gap | 7:30-9:30 range | 9:30-9:45 range | VIX | News | Why no trade (likely) |
 |---|---|---|---|---|---|---|---|
+| Wed Dec 23 | no trade | — | — | — | — | – | waiting for market data |
 | Tue Dec 22 | −$9 | -325 pts | 164 pts | 154 pts | 17.5 | – |  |
 | Mon Dec 21 | +$635 | +134 pts | 88 pts | 220 pts | 17.7 | – |  |
 | Thu Dec 17 | +$1,140 | +494 pts | 155 pts | 200 pts | 22.8 | – |  |
