@@ -4,6 +4,30 @@ Written automatically by paper_trader.py as each paper trade closes. Nothing her
 
 ---
 
+### ❌ 2026-12-23 | Gold (MGC) | Short | -$300
+- **Session start (New York):** 2026-12-22 20:00
+- **Why:** two 5-minute candles closed beyond the key low (3613.9)
+- **Entry:** Sold short **5 contracts** at **3609.2** at **20:35** (sell plan 1/2/2)
+- **Stop:** 3615.1
+
+| Time | What | Contracts | Price | Profit |
+|---|---|---|---|---|
+| 20:50 | Stop | 5 | 3615.1 | -$295 |
+
+- **Exit:** last contract out at **20:50**, average 3615.1
+- **Result:** -$295 before fees, **-$300 after fees**
+- **What could have gone better:**
+  - Price never reached Target 1: the best it did was +1.30 points, and Target 1 needed 6.
+  - The breakout failed and price kept going the other way, so the stop did its job and kept the loss small.
+  - The entry was 4.70 points past the key level, chasing a stretched move. Waiting for a pullback toward the level would have meant a better price and a smaller risk.
+  - Biggest move against you while in the trade: 8.50 points ($425 on paper). Best move for you: 1.30 points.
+
+![Chart of this trade](charts/2026-12-22-gold.svg)
+
+[Open Gold (MGC) on TradingView](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5) (add tradingview/breakout_strategy.pine to see this trade marked)
+
+---
+
 ### ❌ 2026-12-22 | Nasdaq (MNQ) | Short | -$730
 - **Session start (New York):** 2026-12-22 09:30
 - **Why:** two 5-minute candles closed beyond the key low (27713.25)
@@ -1424,8 +1448,8 @@ Written automatically by paper_trader.py as each paper trade closes. Nothing her
 
 ## Total
 
-- **Total profit / loss after fees:** **-$3,868** over 58 trades
-- **Winners:** 27 (47%), **losers:** 31
-- **Before fees:** -$3,620, fees paid: $248
+- **Total profit / loss after fees:** **-$4,168** over 59 trades
+- **Winners:** 27 (46%), **losers:** 32
+- **Before fees:** -$3,914, fees paid: $253
 - **Nasdaq (MNQ):** -$5,466 over 26 trades
-- **Gold (MGC):** $1,599 over 32 trades
+- **Gold (MGC):** $1,299 over 33 trades
