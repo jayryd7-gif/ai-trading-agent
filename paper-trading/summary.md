@@ -1,10 +1,10 @@
 # Paper trading summary
 
-*Updated 2026-12-23 07:45 New York time. Paper results from real 5-minute candles with perfect fills at target and stop prices, after $1.00 per contract in fees. Real fills can be worse.*
+*Updated 2026-12-23 14:33 New York time. Paper results from real 5-minute candles with perfect fills at target and stop prices, after $1.00 per contract in fees. Real fills can be worse.*
 
 ## At a glance
 
-- Total after fees: **-$4,168** over 59 trades (91 sessions watched)
+- Total after fees: **-$4,168** over 59 trades (92 sessions watched)
 - Trading days with a trade: **43**, profitable: **17**, losing: 26
 - Win rate: 46%
 - Profit factor: 0.75
@@ -61,7 +61,7 @@ Opening range (9:30-10:00, tracked, not traded): $1,648 over 25 trades in 36 ses
 
 | Trading day | Sessions | Result after fees |
 |---|---|---|
-| 2026-12-23 | gold short | -$300 |
+| 2026-12-23 | gold short, nasdaq skipped, risk too big for today's limits | -$300 |
 | 2026-12-22 | gold short, nasdaq short | -$1,085 |
 | 2026-12-21 | gold no trade, nasdaq short | $237 |
 | 2026-12-18 | gold long, nasdaq long | -$679 |
