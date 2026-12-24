@@ -89,6 +89,7 @@ nav a { padding: 9px 14px; border-radius: 999px; font: 600 13px -apple-system, B
   <iframe id="learn" src="learn.html?v=__V__" title="Learn"></iframe>
   <iframe id="world" src="world.html?v=__V__" title="World"></iframe>
   <iframe id="insights" src="insights.html?v=__V__" title="Insights"></iframe>
+  <iframe id="earnings" src="earnings.html?v=__V__" title="Earnings"></iframe>
   <iframe id="trading" src="trading.html?v=__V__" title="Trading"></iframe>
   <iframe id="business" src="business.html?v=__V__" title="Business"></iframe>
   <iframe id="links" src="links.html?v=__V__" title="Links"></iframe>
@@ -103,6 +104,7 @@ nav a { padding: 9px 14px; border-radius: 999px; font: 600 13px -apple-system, B
   <button data-p="learn">Learn</button>
   <button data-p="world">World</button>
   <button data-p="insights">Insights</button>
+  <button data-p="earnings">Earnings</button>
   <button data-p="trading">Trading</button>
   <button data-p="business">Business</button>
   <button data-p="links">Links</button>
@@ -241,6 +243,13 @@ def main():
     P.build_learn()
     P.build_world()
     P.build_insights()
+    try:
+        P.build_earnings()
+    except Exception as e:      # the rest of the app still updates if the earnings feeds are down
+        print("earnings page", type(e).__name__, str(e)[:160])
+        if not (OUT / "earnings.html").exists():
+            (OUT / "earnings.html").write_text('<!DOCTYPE html><html><head><meta charset="utf-8"><style>' + P.BRIEF_CSS + '</style></head><body><section class="card"><h2>Earnings</h2>'
+                                               '<div class="dim">The earnings feeds did not answer. This page tries again in 30 minutes.</div></section></body></html>')
     P.build_daily()
     P.build_brief()          # last, so "since you last looked" sees the other pages' numbers
     phone_alerts()
@@ -252,6 +261,7 @@ def main():
     phone("learn.html")
     phone("world.html")
     phone("insights.html")
+    phone("earnings.html")
     phone("daily.html")
     phone("business.html")
     P.build_links()

@@ -595,7 +595,6 @@ def build_brief():
     since_c, watch_c, clock_c, more_js = brief_extras()
     glance_c = safe_card(lambda: glance_card(now, ncards, cal), "Today at a glance")
     rotation_c = safe_card(rotation_card, "Sector rotation")
-    earnings_c = safe_card(lambda: earnings_card(now), "Earnings")
     insiders_c = safe_card(lambda: insiders_card(now), "Insider moves")
     cal_rows = "".join(
         f'<div class="ev"><span class="evtime">{esc(e["day"])} {esc(e["time"])}</span>'
@@ -605,7 +604,7 @@ def build_brief():
     ) or '<div class="dim">No big US events today or tomorrow.</div>'
 
     chips = "".join(f'<a href="#{a}" target="_self">{t}</a>' for a, t in
-                    (("glance", "Today"), ("since", "Since last look"), ("watch", "Watchlist"), ("markets", "Markets"), ("vol", "Volatility"), ("stocks", "Stocks"), ("earnings", "Earnings"), ("insiders", "Insiders"), ("world", "World"), ("bonds", "Bonds"), ("sectors", "Sectors"), ("rotation", "Rotation"), ("news", "News"),
+                    (("glance", "Today"), ("since", "Since last look"), ("watch", "Watchlist"), ("markets", "Markets"), ("vol", "Volatility"), ("stocks", "Stocks"), ("insiders", "Insiders"), ("world", "World"), ("bonds", "Bonds"), ("sectors", "Sectors"), ("rotation", "Rotation"), ("news", "News"),
                      ("clock", "Market hours"), ("calendar", "Calendar")))
     page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{BRIEF_MORE_CSS}{VOL_CSS}{BRIEF5_CSS}</style></head><body>
 <header><div><div class="kicker">DAILY BRIEF</div><h1>{now:%A, %B %-d}</h1></div>
@@ -640,7 +639,6 @@ def build_brief():
       "36 of the biggest US companies. Bubble size = how many dollars of the stock traded today (where the action "
       "is); green = up, red = down, stronger colour = bigger move. Hover or long-press a bubble for the numbers.",
       "wide", "stocks")}
-{earnings_c}
 {insiders_c}
 {card("Bond yields (US Treasury)", curve + curve_note,
       "The interest the US government pays to borrow for 3 months up to 30 years (gold = latest, grey = a month ago). "
@@ -673,7 +671,7 @@ def build_brief():
     (OUT / "brief.html").write_text(page)
 
 
-# ---------------------------------------------------------------- Brief batch 5: glance, rotation, earnings, insiders
+# ---------------------------------------------------------------- Brief batch 5: glance, rotation, insiders
 def safe_card(fn, title):
     try:
         return fn()
@@ -836,34 +834,7 @@ def rotation_card():
                 "companies and how they did today.", "wide", "rotation")
 
 
-EARN_EXTRA = ["ASML", "ADBE", "CSCO", "QCOM", "PEP", "TXN", "AMAT", "LRCX", "KLAC", "INTU", "ISRG", "BKNG", "PANW",
-              "SNPS", "CDNS", "GS", "MS", "WFC", "C", "DIS", "NKE", "SBUX", "MCD", "IBM", "SHOP", "ABNB", "CRWD", "TSM"]
 NQ_HEAVY = {"NVDA", "AAPL", "MSFT", "AMZN", "GOOGL", "META", "AVGO", "TSLA", "NFLX", "COST"}
-
-
-def earnings_data(now):
-    st = load_state("earnings", None)
-    try:
-        if st and (now - datetime.fromisoformat(st["t"])).total_seconds() < 12 * 3600:
-            return st
-    except Exception:
-        pass
-    text = get("https://www.alphavantage.co/query?function=EARNINGS_CALENDAR&horizon=3month&apikey=demo", timeout=25).decode()
-    rows = list(csv.DictReader(text.splitlines()))
-    if not rows or "symbol" not in rows[0]:
-        if st:
-            return st
-        raise ValueError("no earnings data")
-    watch = set(BIG_STOCKS) | set(EARN_EXTRA)
-    out = {"t": now.isoformat(),
-           "big": sorted(({"sym": r["symbol"], "name": r["name"].title(), "date": r["reportDate"], "est": r["estimate"],
-                           "when": r.get("timeOfTheDay", "")} for r in rows if r["symbol"] in watch),
-                         key=lambda r: (r["date"], r["sym"])),
-           "by_day": {}}
-    for r in rows:
-        out["by_day"][r["reportDate"]] = out["by_day"].get(r["reportDate"], 0) + 1
-    save_state("earnings", out)
-    return out
 
 
 def short_co(name):
@@ -871,34 +842,6 @@ def short_co(name):
     n = re.sub(r"\s*[-,]?\s*(Class [A-Z]|Incorporated|Corporation|Company|Corp\.?|Inc\.?|Limited|Ltd\.?|Holdings?|"
                r"Naamloze Vennootschap|N\.?V\.?|Plc|Co\b|The)\b", "", name, flags=re.I).strip(" ,-")
     return n if len(n) <= 30 else n[:29].rsplit(" ", 1)[0]
-
-
-def earnings_card(now):
-    d = earnings_data(now)
-    today = now.strftime("%Y-%m-%d")
-    end = (now + timedelta(days=7)).strftime("%Y-%m-%d")
-    week = sum(n for k, n in d["by_day"].items() if today <= k < end)
-    big = [r for r in d["big"] if r["date"] >= today][:10]
-    rows = ""
-    for r in big:
-        dt = datetime.strptime(r["date"], "%Y-%m-%d")
-        days = (dt.date() - now.date()).days
-        when = {"pre-market": "before the open", "post-market": "after the close"}.get(r["when"], "")
-        star = "★ " if r["sym"] in NQ_HEAVY else ""
-        pop = (f'<div class="ph">{star}{esc(r["sym"])} · {esc(short_co(r["name"]))}</div>'
-               f'<div class="pm">Reports {dt:%A %b %-d}{" " + when if when else ""}'
-               f'{" · expected earnings " + esc(r["est"]) + " a share" if r["est"] else ""}</div>' + chart_link(chart_url(r["sym"])))
-        rows += (f'<div class="ev pin" data-pop="{esc(pop)}"><span class="evtime">{dt:%a %b %-d}</span><span class="evtitle">'
-                 f'<b>{star}{esc(r["sym"])}</b> {esc(short_co(r["name"]))}</span><span class="evnum">'
-                 f'{"today" if days == 0 else f"in {days}d"}{" · " + when if when else ""}'
-                 f'{" · est " + esc(r["est"]) if r["est"] else ""}</span></div>')
-    head = (f'<div class="fine" style="margin:0 0 6px">Next 7 days: <b>{week}</b> US companies report'
-            + (", none of the big names." if not any(today <= r["date"] < end for r in d["big"]) else ".") + '</div>')
-    return card("Earnings · big names", head + (rows or '<div class="dim">No big-name reports in the next 3 months.</div>'),
-                "When the biggest US companies report their results (Alpha Vantage's free earnings calendar). ★ = one of "
-                "the 10 heaviest Nasdaq-100 stocks: their results can move Nasdaq futures sharply, often the evening "
-                "before (after the close) or right at the 9:30 open. est = the expected earnings per share.",
-                "", "earnings")
 
 
 def insider_rows(url):
@@ -977,7 +920,7 @@ BRIEF5_CSS = """
 
 
 # ---------------------------------------------------------------- search across every page
-SEARCH_PAGES = [("brief", "Brief"), ("daily", "Daily"), ("weather", "Weather"), ("learn", "Learn"), ("crypto", "Crypto"), ("metals", "Metals"), ("world", "World"), ("insights", "Insights"),
+SEARCH_PAGES = [("brief", "Brief"), ("daily", "Daily"), ("weather", "Weather"), ("learn", "Learn"), ("crypto", "Crypto"), ("metals", "Metals"), ("world", "World"), ("insights", "Insights"), ("earnings", "Earnings"),
                 ("trading", "Trading"), ("business", "Business"), ("links", "Links")]
 CARD_RE = re.compile(r'<(section|div|article)( class="(?:card|story)(?:\s[^"]*)?")(\s+id=["\'][^"\']*["\'])?')
 HASH_JS = """<script id="hashgo">(() => {
@@ -5621,6 +5564,12 @@ def build_insights():
     insights.build(sys.modules[__name__])
 
 
+def build_earnings():
+    """The earnings calendar: who reports each day, expected and past results (see earnings.py)."""
+    import earnings
+    earnings.build(sys.modules[__name__])
+
+
 def build_business(now=None):
     now = now or datetime.now(NY)
     page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{TRADING_CSS}{LAB_CSS}{BIZ_CSS}{INCOME_CSS}</style></head><body>
@@ -6595,12 +6544,14 @@ if __name__ == "__main__":
         build_metals()
     if what in ("insights", "all"):
         build_insights()
+    if what in ("earnings", "all"):
+        build_earnings()
     if what == "business":
         build_business()
     if what in ("daily", "all"):
         build_daily()
     if what == "all":
         build_brief()
-    if what in ("search", "brief", "trading", "crypto", "metals", "world", "links", "daily", "business", "insights", "all"):
+    if what in ("search", "brief", "trading", "crypto", "metals", "world", "links", "daily", "business", "insights", "earnings", "all"):
         build_search()
     print("ok", what)
