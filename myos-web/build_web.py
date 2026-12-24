@@ -90,6 +90,7 @@ nav a { padding: 9px 14px; border-radius: 999px; font: 600 13px -apple-system, B
   <iframe id="world" src="world.html?v=__V__" title="World"></iframe>
   <iframe id="insights" src="insights.html?v=__V__" title="Insights"></iframe>
   <iframe id="earnings" src="earnings.html?v=__V__" title="Earnings"></iframe>
+  <iframe id="agents" src="agents.html?v=__V__" title="Agents"></iframe>
   <iframe id="trading" src="trading.html?v=__V__" title="Trading"></iframe>
   <iframe id="business" src="business.html?v=__V__" title="Business"></iframe>
   <iframe id="links" src="links.html?v=__V__" title="Links"></iframe>
@@ -105,6 +106,7 @@ nav a { padding: 9px 14px; border-radius: 999px; font: 600 13px -apple-system, B
   <button data-p="world">World</button>
   <button data-p="insights">Insights</button>
   <button data-p="earnings">Earnings</button>
+  <button data-p="agents">Agents</button>
   <button data-p="trading">Trading</button>
   <button data-p="business">Business</button>
   <button data-p="links">Links</button>
@@ -262,6 +264,8 @@ def main():
     phone("world.html")
     phone("insights.html")
     phone("earnings.html")
+    P.build_agents()
+    phone("agents.html")
     phone("daily.html")
     phone("business.html")
     P.build_links()
