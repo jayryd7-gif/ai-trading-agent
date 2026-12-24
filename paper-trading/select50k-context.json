@@ -60,5 +60,37 @@
   "mfe": 144.0,
   "mae": -23.25,
   "ran_after": 157.5
+ },
+ "2026-12-22": {
+  "day": "2026-12-22",
+  "news": "",
+  "open": 27859.5,
+  "vix": 17.5,
+  "gap": -325.0,
+  "pre_high": 27876.75,
+  "pre_low": 27713.25,
+  "pre_range": 163.5,
+  "first15_range": 154.0,
+  "window_range": 195.5,
+  "traded": true,
+  "mfe": 53.5,
+  "mae": -25.0,
+  "ran_after": 156.0
+ },
+ "2026-12-23": {
+  "day": "2026-12-23",
+  "news": "",
+  "open": 27769.0,
+  "vix": 17.26,
+  "gap": -53.75,
+  "pre_high": 27861.25,
+  "pre_low": 27727.0,
+  "pre_range": 134.25,
+  "first15_range": 272.0,
+  "window_range": 303.5,
+  "traded": true,
+  "mfe": 43.25,
+  "mae": -45.5,
+  "ran_after": 33.5
  }
 }

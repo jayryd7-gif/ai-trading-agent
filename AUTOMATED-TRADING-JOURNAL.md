@@ -1,13 +1,13 @@
 # 📓 Automated Trading Journal
 
-Last updated 2026-12-21 16:38 New York time. [← Back to the main dashboard](DASHBOARD.md)
+Last updated 2026-12-24 01:38 New York time. [← Back to the main dashboard](DASHBOARD.md)
 
 Every automated script, its account and every trade: why it was taken, every target, what could have gone better and advice. Both run on TradersPost paper with the Tradeify Select 50K rules until they prove themselves; then each gets its own real account (one MNQ only, one MGC only).
 
 | Script | Balance | Profit | Days traded | Status |
 |---|---|---|---|---|
-| [📈 Nasdaq (MNQ)](#-nasdaq-mnq) | $51,775 | +$1,775 | 2 | in progress |
-| [🥇 Gold (MGC)](#-gold-mgc) | $51,335 | +$1,335 | 2 | in progress |
+| [📈 Nasdaq (MNQ)](#-nasdaq-mnq) | $51,721 | +$1,721 | 4 | in progress |
+| [🥇 Gold (MGC)](#-gold-mgc) | $50,207 | +$207 | 4 | in progress |
 
 # 📈 Nasdaq (MNQ)
 
@@ -20,11 +20,11 @@ Script: **MAMBA NQ - Tradeify Select 50K** (v8, TradingView) → TradersPost str
 | | |
 |---|---|
 | Status | 🟡 **in progress** |
-| Balance | **$51,775** (+$1,775) |
-| Drawdown floor | $49,775 · room $2,000 |
-| To pass | $1,225 more profit |
-| Best day / 40% rule | +$1,140 = 64% of profit (max 40%) |
-| Trading days | 2 of at least 3 |
+| Balance | **$51,721** (+$1,721) |
+| Drawdown floor | $49,775 · room $1,946 |
+| To pass | $1,279 more profit |
+| Best day / 40% rule | +$1,140 = 66% of profit (max 40%) |
+| Trading days | 4 of at least 3 |
 
 *Paper numbers are the TradersPost paper account's fills, copied into [select50k-paper.csv](paper-trading/select50k-paper.csv) (✔ = real paper fill); a day not copied yet uses MAMBA's log estimate on Yahoo prices. Paper fills are at the script's own prices with no commissions or slippage, so a real account would do a little worse.*
 
@@ -40,21 +40,21 @@ Script: **MAMBA NQ - Tradeify Select 50K** (v8, TradingView) → TradersPost str
 
 | Ratio | This account | Backtest (TradingView backtest 10-19 to 12-10, Mon-Thu) |
 |---|---|---|
-| Trades / eval days | 2 / 2 (100% of days) | 77% of days |
-| Win rate | 100% | 71% |
-| Profit factor | ∞ | 4.40 |
-| Expectancy per trade | +$888 | +$354 |
-| Average win ÷ average loss | — (+$888 / —) | |
-| Average R per trade | +1.23R | |
-| Largest day / total profit (40% rule) | 64% (max 40%) | |
-| Recovery factor (profit ÷ worst drop) | — (worst drop $0) | |
-| Average time in trade | 55 min | |
+| Trades / eval days | 4 / 4 (100% of days) | 77% of days |
+| Win rate | 50% | 71% |
+| Profit factor | 32.87 | 4.40 |
+| Expectancy per trade | +$430 | +$354 |
+| Average win ÷ average loss | 32.87 (+$888 / −$27) | |
+| Average R per trade | +0.60R | |
+| Largest day / total profit (40% rule) | 66% (max 40%) | |
+| Recovery factor (profit ÷ worst drop) | 31.87 (worst drop −$54) | |
+| Average time in trade | 35 min | |
 
 ## Nasdaq: Eval outlook
 
 - **Consistency headroom:** a single day up to **$1,200** keeps the pass line at $3,000 profit. A bigger day raises the profit needed to day ÷ 0.40 (e.g. a $1,500 day → $3,750 needed; the backtest's biggest day was $1,134). The script does not cap a day, so this is to know, not to act on.
-- **Profit still needed:** $1,225. At this account's pace (+$888 per eval day) that is about **2 more eval days**. At the backtest pace (+$274 per eval day): about **5 eval days**. (At least 1 more trading day(s) are needed either way.)
-- **Chance from here** (33 sample days, 5,000 runs of the eval rules): **pass 100%**, **blow 0%**. Typical pass in **4 eval days** (half of the runs between 3 and 7).
+- **Profit still needed:** $1,279. At this account's pace (+$430 per eval day) that is about **3 more eval days**. At the backtest pace (+$274 per eval day): about **5 eval days**. (At least 0 more trading day(s) are needed either way.)
+- **Chance from here** (35 sample days, 5,000 runs of the eval rules): **pass 100%**, **blow 0%**. Typical pass in **5 eval days** (half of the runs between 3 and 7).
 
 *The simulation re-draws real days (no-trade days included) from this account and the backtest, so it improves as the account ages. It is an estimate, not a promise.*
 
@@ -62,7 +62,7 @@ Script: **MAMBA NQ - Tradeify Select 50K** (v8, TradingView) → TradersPost str
 
 | | T1 (+30) | T2 (+60) | T3 (+90) | Runner | Runner total |
 |---|---|---|---|---|---|
-| Trades that got there | 100% | 100% | 100% | 100% | +$695 |
+| Trades that got there | 100% | 50% | 50% | 50% | +$695 |
 
 ## Nasdaq: Execution (paper fills vs the script)
 
@@ -77,6 +77,8 @@ Total slippage so far: **$0** over 2 trade(s) (per leg: + points = filled worse 
 
 | Day | Result | Gap | 7:30-9:30 range | 9:30-9:45 range | VIX | News | Why no trade (likely) |
 |---|---|---|---|---|---|---|---|
+| Wed Dec 23 | −$45 | -54 pts | 134 pts | 272 pts | 17.3 | – |  |
+| Tue Dec 22 | −$9 | -325 pts | 164 pts | 154 pts | 17.5 | – |  |
 | Mon Dec 21 | +$635 | +134 pts | 88 pts | 220 pts | 17.7 | – |  |
 | Thu Dec 17 | +$1,140 | +494 pts | 155 pts | 200 pts | 22.8 | – |  |
 
@@ -100,9 +102,13 @@ Total slippage so far: **$0** over 2 trade(s) (per leg: + points = filled worse 
 
 ## Nasdaq: what the trades are teaching us
 
-- 2 of 2 trades won (100%); average win +$888, average loss —.
-- Seen 2 times: the entry was stretched far past the breakout level.
-- Consistency: the best day (+$1,140) is 64% of the profit. The account can't pass until the profit reaches $2,850.
+- 2 of 4 trades won (50%); average win +$888, average loss −$27, profit factor 32.87.
+- Longs: 1/2 won, +$1,095.
+- Shorts: 1/2 won, +$626.
+- Seen 4 times: the entry was stretched far past the breakout level.
+- Seen 3 times: price ran well past the stopped-out last contracts.
+- Average stop size: 73 points on winners vs 67 on losers.
+- Consistency: the best day (+$1,140) is 66% of the profit. The account can't pass until the profit reaches $2,850.
 
 ## Nasdaq: the LIVE Tradeify Select 50K evaluation (…2363), Dec 15-16
 
@@ -118,6 +124,58 @@ Total slippage so far: **$0** over 2 trade(s) (per leg: + points = filled worse 
 ## Nasdaq: every trade
 
 Newest first. Times are New York time. Each heading says whether it was on the LIVE evaluation or TradersPost paper.
+
+### Wed Dec 23, 2026 · TradersPost paper · long · ❌ **−$45** (estimate)
+
+- **Entry:** 27961.25 at 09:45 · **stop** 27900.0 (61.25 points, about $735 for 6 micros) · out 10:05
+- **Targets:** 27991.25 / 28021.25 / 28051.25
+- **Fills:** T1: 2 @ 27991.25, 10:00 (+$120)<br>Stop: 4 @ 27941.0, 10:05 (−$162)
+- **Quality:** **-0.06R** (risk $720) · best point +43 pts ($519), worst -46 pts · by 12:00 price had gone +34 pts from the entry · 20 min in the trade
+
+**Why it took the trade**
+
+- Long: price broke the last 30 minutes' high (27819.00) after the 09:30 open.
+- The 09:40 breakout candle closed at 27958.25 with a body 12.2x the average of the 6 candles before it (strong push).
+- The next candle (09:45) also closed past the line, confirming it was not a fakeout, so it entered there.
+- It closed +170.00 points past the 7:30-9:30 high (27791.25); closes under 10 points past it are skipped.
+- Stop at the breakout candle's far end (27900.00, 61.25 points of risk).
+
+**What could have gone better**
+
+- The last contracts were stopped at 27941.0, then price reached +243.75 points by 16:40. A looser stop after the targets would have caught more.
+- The entry was 142.25 points past the breakout level (27819.00), chasing a stretched move. A smaller breakout candle would have meant a tighter stop.
+
+**Advice:** Price ran well past where the last contracts were stopped. Worth testing a runner that trails further (e.g. 10 points past the target candle instead of 5).
+
+![2026-12-23 trade](paper-trading/charts/mamba/2026-12-23-nasdaq.svg)
+
+[📈 chart](paper-trading/charts/mamba/2026-12-23-nasdaq.svg) · [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5)
+
+### Tue Dec 22, 2026 · TradersPost paper · short · ❌ **−$9** (estimate)
+
+- **Entry:** 27761.0 at 09:35 · **stop** 27834.25 (73.25 points, about $879 for 6 micros) · out 09:45
+- **Targets:** 27731.0 / 27701.0 / 27671.0
+- **Fills:** T1: 2 @ 27731.0, 09:40 (+$120)<br>Stop: 4 @ 27776.75, 09:45 (−$126)
+- **Quality:** **-0.01R** (risk $720) · best point +54 pts ($642), worst -25 pts · by 12:00 price had gone +156 pts from the entry · 10 min in the trade
+
+**Why it took the trade**
+
+- Short: price broke the last 30 minutes' low (27781.50) after the 09:30 open.
+- The 09:30 breakout candle closed at 27777.75 with a body 6.7x the average of the 6 candles before it (strong push).
+- The next candle (09:35) also closed past the line, confirming it was not a fakeout, so it entered there.
+- It closed +20.50 points past the 7:30-9:30 low (27781.50); closes under 10 points past it are skipped.
+- Stop at the breakout candle's far end (27834.25, 73.25 points of risk).
+
+**What could have gone better**
+
+- The last contracts were stopped at 27776.75, then price reached +183.25 points by 12:30. A looser stop after the targets would have caught more.
+- The entry was 20.50 points past the breakout level (27781.50), chasing a stretched move. A smaller breakout candle would have meant a tighter stop.
+
+**Advice:** Price ran well past where the last contracts were stopped. Worth testing a runner that trails further (e.g. 10 points past the target candle instead of 5).
+
+![2026-12-22 trade](paper-trading/charts/mamba/2026-12-22-nasdaq.svg)
+
+[📈 chart](paper-trading/charts/mamba/2026-12-22-nasdaq.svg) · [TV](https://www.tradingview.com/chart/?symbol=CME_MINI%3AMNQ1%21&interval=5)
 
 ### Mon Dec 21, 2026 · TradersPost paper · short · ✅ **+$635** ✔ real
 
@@ -218,11 +276,11 @@ Script: **MAMBA GOLD - Select 50K (TradersPost paper)** v2 → TradersPost strat
 | | |
 |---|---|
 | Status | 🟡 **in progress** |
-| Balance | **$51,335** (+$1,335) |
-| Drawdown floor | $49,335 · room $2,000 |
-| To pass | $1,665 more profit |
-| Best night / 40% rule | +$670 = 50% of profit (max 40%) |
-| Trading nights | 2 of at least 3 |
+| Balance | **$50,207** (+$207) |
+| Drawdown floor | $49,335 · room $872 |
+| To pass | $2,793 more profit |
+| Best night / 40% rule | +$670 = 324% of profit (max 40%) |
+| Trading nights | 4 of at least 3 |
 
 *Paper numbers are the TradersPost paper account's fills, copied into [gold-paper.csv](paper-trading/gold-paper.csv) (✔ = real paper fill); a night not copied yet uses MAMBA's log estimate on Yahoo prices. Paper fills are at the script's own prices with no commissions or slippage, so a real account would do a little worse.*
 
@@ -238,21 +296,21 @@ Script: **MAMBA GOLD - Select 50K (TradersPost paper)** v2 → TradersPost strat
 
 | Ratio | This account | Backtest (Python backtest on Yahoo gold, new rules (ran higher than TradingView), Sun-Thu nights) |
 |---|---|---|
-| Trades / eval days | 2 / 2 (100% of days) | 98% of days |
-| Win rate | 100% | 76% |
-| Profit factor | ∞ | 3.03 |
-| Expectancy per trade | +$668 | +$182 |
-| Average win ÷ average loss | — (+$668 / —) | |
-| Average R per trade | +1.07R | |
-| Largest day / total profit (40% rule) | 50% (max 40%) | |
-| Recovery factor (profit ÷ worst drop) | — (worst drop $0) | |
-| Average time in trade | 127 min | |
+| Trades / eval days | 4 / 5 (80% of days) | 98% of days |
+| Win rate | 50% | 76% |
+| Profit factor | 1.18 | 3.03 |
+| Expectancy per trade | +$52 | +$182 |
+| Average win ÷ average loss | 1.18 (+$668 / −$564) | |
+| Average R per trade | +0.01R | |
+| Largest day / total profit (40% rule) | 324% (max 40%) | |
+| Recovery factor (profit ÷ worst drop) | 0.18 (worst drop −$1,128) | |
+| Average time in trade | 121 min | |
 
 ## Gold: Eval outlook
 
 - **Consistency headroom:** a single day up to **$1,200** keeps the pass line at $3,000 profit. A bigger day raises the profit needed to day ÷ 0.40 (e.g. a $1,500 day → $3,750 needed; the backtest's biggest day was $962). The script does not cap a day, so this is to know, not to act on.
-- **Profit still needed:** $1,665. At this account's pace (+$668 per eval day) that is about **3 more eval days**. At the backtest pace (+$178 per eval day): about **10 eval days**. (At least 1 more trading day(s) are needed either way.)
-- **Chance from here** (45 sample days, 5,000 runs of the eval rules): **pass 99%**, **blow 1%**. Typical pass in **8 eval days** (half of the runs between 5 and 11).
+- **Profit still needed:** $2,793. At this account's pace (+$41 per eval day) that is about **68 more eval days**. At the backtest pace (+$178 per eval day): about **16 eval days**. (At least 0 more trading day(s) are needed either way.)
+- **Chance from here** (48 sample days, 5,000 runs of the eval rules): **pass 85%**, **blow 15%**. Typical pass in **14 eval days** (half of the runs between 10 and 20).
 - ⚠️ The gold backtest sample is the Python test on Yahoo gold prices, which made about 1.5-3x more than TradingView's backtest on real MGC prices (+$2,270 to +$5,133 over the same weeks). Read these chances as too optimistic until gold has its own paper nights.
 
 *The simulation re-draws real days (no-trade days included) from this account and the backtest, so it improves as the account ages. It is an estimate, not a promise.*
@@ -261,7 +319,7 @@ Script: **MAMBA GOLD - Select 50K (TradersPost paper)** v2 → TradersPost strat
 
 | | T1 (+6) | T2 (+12) | T3 (+18) | Runner | Runner total |
 |---|---|---|---|---|---|
-| Trades that got there | 100% | 100% | 100% | 100% | +$255 |
+| Trades that got there | 50% | 50% | 50% | 50% | +$255 |
 
 ## Gold: Execution (paper fills vs the script)
 
@@ -276,6 +334,9 @@ Total slippage so far: **$0** over 2 trade(s) (per leg: + points = filled worse 
 
 | Night | Result | 5 PM-8 PM gap | 6-8 PM range | 8:00-8:15 range | VIX | News | Why no trade (likely) |
 |---|---|---|---|---|---|---|---|
+| Wed Dec 23 | no trade | — | — | — | — | – | waiting for market data |
+| Tue Dec 22 | −$168 | +4 pts | 9 pts | 13 pts | — | – |  |
+| Mon Dec 21 | −$960 | -3 pts | 19 pts | 12 pts | 17.7 | – |  |
 | Sun Dec 20 | +$665 | — | 23 pts | 18 pts | — | – |  |
 | Thu Dec 17 | +$670 | +5 pts | 16 pts | 11 pts | 22.8 | – |  |
 
@@ -299,13 +360,67 @@ Total slippage so far: **$0** over 2 trade(s) (per leg: + points = filled worse 
 
 ## Gold: what the trades are teaching us
 
-- 2 of 2 trades won (100%); average win +$668, average loss —.
-- Shorts: 2/2 won, +$1,335.
-- Consistency: the best day (+$670) is 50% of the profit. The account can't pass until the profit reaches $1,675.
+- 2 of 4 trades won (50%); average win +$668, average loss −$564, profit factor 1.18.
+- Shorts: 2/4 won, +$207.
+- Seen 2 times: stopped out just before price went the right way.
+- Seen 2 times: price never reached Target 1.
+- Average stop size: 10 points on winners vs 8 on losers.
+- Consistency: the best day (+$670) is 324% of the profit. The account can't pass until the profit reaches $1,675.
 
 ## Gold: every trade
 
 Newest first. Times are New York time.
+
+### Tue Dec 22, 2026 · TradersPost paper · short · ❌ **−$168** (estimate)
+
+- **Entry:** 3612.8 at 20:10 · **stop** 3617.5 (4.70 points, about $282 for 6 micros) · out 21:20
+- **Targets:** 3606.8 / 3600.8 / 3594.8
+- **Fills:** Stop: 6 @ 3617.5, 20:50 (−$282)
+- **Tries:** 2 trades this night (result is both added; details are the first)
+- **Quality:** **-0.60R** (risk $282) · best point +5 pts ($294), worst -5 pts · by 4:00 AM price had gone +16 pts from the entry · 70 min in the trade
+
+**Why it took the trade**
+
+- Short: price broke the last 30 minutes' low (3615.60) after the 20:00 open.
+- The 20:05 breakout candle closed at 3617.50 with a body 0.0x the average of the 6 candles before it (strong push).
+- The next candle (20:10) also closed past the line, confirming it was not a fakeout, so it entered there.
+- Stop at the breakout candle's far end (3617.50, 4.70 points of risk).
+
+**What could have gone better**
+
+- Price never reached Target 1: the best it did was +4.90 points, and Target 1 needed 6.
+- After the stop, price turned and reached +15.90 points by 23:55. The stop (4.70 points from the entry, at the breakout candle) was too tight that day.
+
+**Advice:** Stopped out before Target 1, then price went the right way. If this keeps happening, test a stop a few points past the breakout level instead of the candle's end.
+
+![2026-12-22 trade](paper-trading/charts/mamba/2026-12-22-gold.svg)
+
+[📈 chart](paper-trading/charts/mamba/2026-12-22-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5)
+
+### Mon Dec 21, 2026 · TradersPost paper · short · ❌ **−$960** (estimate)
+
+- **Entry:** 3621.5 at 20:00 · **stop** 3632.2 (10.70 points, about $642 for 6 micros) · out 22:40
+- **Targets:** 3615.5 / 3609.5 / 3603.5
+- **Fills:** Stop: 6 @ 3632.2, 20:35 (−$642)
+- **Tries:** 2 trades this night (result is both added; details are the first)
+- **Quality:** **-1.50R** (risk $642) · best point +1 pts ($42), worst -15 pts · by 4:00 AM price had gone +16 pts from the entry · 160 min in the trade
+
+**Why it took the trade**
+
+- Short: price broke the last 30 minutes' low (3627.80) after the 20:00 open.
+- Stop at the breakout candle's far end (3632.20, 10.70 points of risk).
+
+**What could have gone better**
+
+- Price never reached Target 1: the best it did was +0.70 points, and Target 1 needed 6.
+- After the stop, price turned and reached +16.40 points by 02:05. The stop (10.70 points from the entry, at the breakout candle) was too tight that day.
+- The entry was 6.30 points past the breakout level (3627.80), chasing a stretched move. A smaller breakout candle would have meant a tighter stop.
+
+**Advice:** Stopped out before Target 1, then price went the right way. If this keeps happening, test a stop a few points past the breakout level instead of the candle's end.
+
+![2026-12-21 trade](paper-trading/charts/mamba/2026-12-21-gold.svg)
+
+[📈 chart](paper-trading/charts/mamba/2026-12-21-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5)
 
 ### Sun Dec 20, 2026 · TradersPost paper · short · ✅ **+$665** ✔ real
 
