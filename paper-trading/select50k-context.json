@@ -92,5 +92,16 @@
   "mfe": 43.25,
   "mae": -45.5,
   "ran_after": 33.5
+ },
+ "2026-12-24": {
+  "day": "2026-12-24",
+  "news": "Christmas Eve (early close 1:15 PM)",
+  "open": 28207.5,
+  "vix": 15.68,
+  "gap": 64.0,
+  "first15_range": 157.0,
+  "window_range": 198.25,
+  "traded": false,
+  "reason": "No 7:30-9:30 candles to set the key levels"
  }
 }
