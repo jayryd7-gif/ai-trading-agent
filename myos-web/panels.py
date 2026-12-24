@@ -2530,13 +2530,20 @@ def ff_events(now):
 WINDOWS = {"nasdaq": {"days": (0, 1, 2, 3), "start": (9, 30), "end": (11, 0), "label": "Mon-Thu, entries 9:30-11:00 AM NY"},
            "gold": {"days": (6, 0, 1, 2, 3), "start": (20, 0), "end": (22, 0), "label": "Sun-Thu, entries 8-10 PM NY"}}
 WINDOWS["nq8"] = dict(WINDOWS["nasdaq"])
+CLOSED_NIGHTS = ("12-24", "12-31")      # futures do not open on the evenings before Christmas and New Year's Day
+CLOSED_DAYS = ("12-25", "01-01")
+
+
+def no_session(key, day):
+    """True when this script's market is shut for the holidays."""
+    return f"{day:%m-%d}" in (CLOSED_NIGHTS if key == "gold" else CLOSED_DAYS)
 
 
 def next_windows(key, now, n=3):
     w, out = WINDOWS[key], []
     for i in range(10):
         day = (now + timedelta(days=i)).date()
-        if day.weekday() not in w["days"]:
+        if day.weekday() not in w["days"] or no_session(key, day):
             continue
         s = datetime(day.year, day.month, day.day, *w["start"], tzinfo=NY)
         e = datetime(day.year, day.month, day.day, *w["end"], tzinfo=NY)
@@ -4149,6 +4156,21 @@ def taken_runs(M, data, old):
             continue
         out[key] = {"net": t["net"], "risk": round(gap * pv * size, 2), "stop": round(t["entry"] - d * gap, 2),
                     "r": {f"{a}:{b}": round(M.trade(path, 0, d, c.close - d * gap * b, a / b, pv)[0] * size / M.CONTRACTS, 2) for a, b in RATIOS}}
+        if mk == "nasdaq" and i >= 7:      # why it entered, from the candles: used when the trade log has no reasons
+            size_of = lambda x: abs(x.close - (x.open if x.open is not None else x.close))
+            (bt, bc), prior, hi = cs[i - 1], [x for _, x in cs[i - 7:i - 1]], "high" if d == 1 else "low"
+            line = max(x.high for x in prior) if d == 1 else min(x.low for x in prior)
+            avg = sum(size_of(x) for x in prior) / 6
+            pre = [x for tt, x in cs if end - timedelta(hours=2) <= tt < end]
+            why = [f"{t['side'].title()}: price broke the last 30 minutes' {hi} ({line:.2f}) after the 09:30 open."]
+            if avg:
+                why.append(f"The {bt:%H:%M} breakout candle closed at {bc.close:.2f} with a body {size_of(bc) / avg:.1f}x the average of the 6 candles before it.")
+            why.append(f"The next candle ({cs[i][0]:%H:%M}) also closed past the line, confirming it was not a fakeout, so it entered there.")
+            if len(pre) >= 12:
+                key_px = max(x.high for x in pre) if d == 1 else min(x.low for x in pre)
+                why.append(f"It closed {d * (c.close - key_px):+.2f} points past the 7:30-9:30 {hi} ({key_px:.2f}); closes under 10 points past it are skipped.")
+            why.append(f"Stop at the entry candle's far end ({out[key]['stop']:.2f}, {gap:.2f} points of risk).")
+            out[key]["why"] = why if d * (bc.close - line) > 0 and d * (c.close - line) > 0 else []
         few = max(round(size / 3), 1)
         out[key]["r"][SMALL] = round(out[key]["r"]["3:3"] * few / size, 2)
         out[key]["small"] = round(out[key]["risk"] * 3 * few / size, 2)
@@ -4237,10 +4259,10 @@ Yahoo 5-minute prices, no slippage. A short window can flatter a ratio by luck.<
 
 def lab_data(now):
     """Re-runs the MAMBA rules on the last 60 days of 5-minute prices with several stop rules (cached 3 hours)."""
-    lab = load_state("lab10", None)
+    lab = load_state("lab11", None)
     try:
         if lab and (now - datetime.fromisoformat(lab["built"])).total_seconds() < 3 * 3600:
-            save_state("lab10", lab)  # keep it on the live site so the next run can reuse it
+            save_state("lab11", lab)  # keep it on the live site so the next run can reuse it
             return lab
     except Exception:
         pass
@@ -4285,7 +4307,7 @@ def lab_data(now):
         out["taken"] = taken_runs(M, prices, out["taken"])
     except Exception as e:
         print("ratios on real trades", type(e).__name__, str(e)[:120])
-    save_state("lab10", out)
+    save_state("lab11", out)
     return out
 
 

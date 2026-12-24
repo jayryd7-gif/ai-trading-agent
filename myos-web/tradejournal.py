@@ -134,6 +134,7 @@ def load(lab=None):
                 e["ratios"] = ((lab or {}).get("taken") or {}).get(f"{t['day']}|{mk}|{i + 1}")
                 if e["ratios"]:            # the real stop, read from the entry candle (the log's replay sometimes used another candle)
                     e.update(stop=e["ratios"]["stop"], risk=e["ratios"]["risk"])
+                    e["why"] = e["why"] or e["ratios"].get("why", [])
                 if mk == "nasdaq" and e["stop"] and e["entry"] and abs(abs(e["entry"] - e["stop"]) - 60) < .01:
                     e["why"] = e["why"] + ["The script caps the stop at 60 points, so that is what it risked."] if e["why"] else []
                 e["checks"], e["grade"] = grade(e["side"], e["entry"], e["stop"], e["contracts"], mk, e["why"], c) if e["side"] else ([], None)
@@ -289,13 +290,13 @@ def grade_card(test):
                   "The grade counts how many fixed rules a setup passed: A+ all, A one miss, B two, C three or more. The rules are common sense, not proven, so this table checks them.", "wide", "j-grade")
 
 
-def day_card(d, x, now, ctx, first):
+def day_card(d, x, now, ctx, first, wait_gold=False):
     """One finished day: Nasdaq in the morning and gold that night, with the day's totals on top."""
     m, dt, counted = P.money, datetime.strptime(d, "%Y-%m-%d"), [t for t in x if t["counted"]]
     net, risks = sum(t["net"] for t in counted), [t["risk"] for t in counted]
     k = lambda l, v, s, c="": f'<div class="k"><div class="kl">{l}</div><div class="kv {c}">{v}</div><div class="ks">{s}</div></div>'
     known = [r for r in risks if r]
-    h = '<div class="kgrid jday">' + k("P&L for the day", m(net), f"{len(counted)} trade{'s' if len(counted) != 1 else ''} counted", "up" if net >= 0 else "down")
+    h = '<div class="kgrid jday">' + k(f"P&L for {dt:%A}", m(net), f"{len(counted)} trade{'s' if len(counted) != 1 else ''} counted", "up" if net >= 0 else "down")
     h += k("Risked", m(sum(known), False) if known else "not logged", "all stops together" if len(known) == len(risks) else f"{len(known)} of {len(risks)} trades logged")
     h += k("Contracts", str(sum(t["contracts"] for t in counted)), ", ".join(f'{UNIT[mk]["name"]} {sum(t["contracts"] for t in counted if t["mk"] == mk)}' for mk in UNIT if any(t["mk"] == mk for t in counted)) or "none")
     due = sum(slip_cost(t)[1] for t in counted)
@@ -304,12 +305,18 @@ def day_card(d, x, now, ctx, first):
     for mk, u in UNIT.items():
         if dt.weekday() in P.WINDOWS[mk]["days"] and not any(t["mk"] == mk for t in x):
             why = (ctx[mk].get(d) or {}).get("reason")
+            if mk == "gold" and wait_gold:
+                h += '<p class="dim">Gold trades tonight. Its result joins this page after it finishes, by about 4 AM, and the day is final then.</p>'
+                continue
+            if P.no_session(mk, dt):
+                h += f'<p class="dim">{u["name"]}: the market is closed for the holiday, so there is no trade.</p>'
+                continue
             wait = mk == "gold" and now < (dt + timedelta(days=1, hours=9)).replace(tzinfo=P.NY)
             h += f'<p class="dim">{u["name"]}: {"its result is not in yet, it usually arrives by 9 AM" if wait else "no trade logged" + (f" ({P.esc(why)})" if why else "")}.</p>'
     worst = min(x, key=lambda t: t["net"])
     tips = better(worst) if worst["net"] < 0 else []
     h += f'<p class="jles"><b>Lesson of the day:</b> {P.esc(tips[0]) if tips else "The plan did its job. Nothing in the numbers says to change it."}</p>'
-    return (f'<details class="card wide jd" id="j-{d}"{" open" if first else ""}><summary><span><b>{dt:%A, %b %-d}</b><small>{" + ".join(dict.fromkeys(UNIT[t["mk"]]["name"] for t in x))}</small></span>'
+    return (f'<details class="card wide jd" id="j-{d}"{" open" if first else ""}><summary><span><b>{dt:%A, %b %-d}</b><small>{" + ".join(dict.fromkeys(UNIT[t["mk"]]["name"] for t in x))}{" · so far, gold still to come" if wait_gold else ""}</small></span>'
             f'<b class="{"up" if net >= 0 else "down"}">{m(net)}</b></summary>' + h + "".join(entry_html(t) for t in x)
             + f'<div class="jq">My notes</div><textarea class="jn" data-d="{d}" rows="3" placeholder="What did you notice? Saved on this device only." aria-label="My notes for {dt:%b %-d}"></textarea></details>')
 
@@ -447,20 +454,15 @@ def build(panels):
     ctx, days = {"nasdaq": rd("select50k-context.json"), "gold": rd("gold-context.json")}, {}
     for t in ts:
         days.setdefault(t["day"], []).append(t)
-    wait, done = "", []
-    for d, x in sorted(days.items(), reverse=True):
+    # today's trade shows as soon as it is logged; the day is final once gold is finished, 4 AM the next morning
+    def waiting(d):
         dt = datetime.strptime(d, "%Y-%m-%d")
-        # a day is written up once gold is finished: 4 AM the next morning
-        if dt.weekday() in P.WINDOWS["gold"]["days"] and now < (dt + timedelta(days=1, hours=4)).replace(tzinfo=P.NY):
-            wait += (f'<section class="card wide jwait"><b>{dt:%A}\'s journal comes out in the morning</b><p>It is written after gold finishes, by about 4 AM. So far: '
-                     + ", ".join(f'{UNIT[t["mk"]]["name"]} <b class="{"up" if t["net"] >= 0 else "down"}">{P.money(t["net"])}</b>' for t in x) + ".</p></section>")
-        else:
-            done.append((d, x))
-    cards = [day_card(d, x, now, ctx, i == 0) for i, (d, x) in enumerate(done)]
+        return dt.weekday() in P.WINDOWS["gold"]["days"] and not P.no_session("gold", dt) and now < (dt + timedelta(days=1, hours=4)).replace(tzinfo=P.NY)
+    cards = [day_card(d, x, now, ctx, i == 0, waiting(d)) for i, (d, x) in enumerate(sorted(days.items(), reverse=True))]
     older = f'<h3 class="jold">Earlier days</h3>{"".join(cards[1:])}' if cards[1:] else ""
     (P.OUT / "journal.html").write_text(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{P.BRIEF_CSS}{P.EXTRA_CSS}{CSS}</style></head><body>
 <header><div><div class="kicker">TRADE JOURNAL</div><h1>Every trade, and why</h1></div><div class="updated">Updated {now:%-I:%M %p} NY</div></header>
-<div class="dash">{wait}{cards[0] if cards else '<section class="card wide">No trades logged yet.</section>'}{week_card(ts, now)}{health_card(ts, lab)}{slip_card(ts, lab)}{evidence_card(lab)}{grade_card(g)}{older}</div>
+<div class="dash">{cards[0] if cards else '<section class="card wide">No trades logged yet.</section>'}{week_card(ts, now)}{health_card(ts, lab)}{slip_card(ts, lab)}{evidence_card(lab)}{grade_card(g)}{older}</div>
 <footer>Written from the scripts' own logs, no AI. Paper results. Hindsight always looks easy: test an idea on paper before changing a script.</footer>
 <script>document.querySelectorAll('.jn').forEach(n => {{ const k = 'myos-journal-' + n.dataset.d; try {{ n.value = localStorage.getItem(k) || ''; }} catch (e) {{}}
   n.oninput = () => {{ try {{ n.value ? localStorage.setItem(k, n.value) : localStorage.removeItem(k); }} catch (e) {{}} }}; }});</script>
@@ -475,7 +477,7 @@ CSS = """
 .jq { font-size: 12px; font-weight: 750; color: #f9b862; margin: 12px 0 3px; } .jt p, .dash p { margin: 4px 0; font-size: 12.5px; } .jt ul { margin: 3px 0; padding-left: 17px; font-size: 12.5px; } .jt li { margin: 3px 0; } .jt ul.jc { list-style: none; padding: 0; }
 .jl { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 9px; font-variant-numeric: tabular-nums; } .jl th { font-size: 10.5px; color: rgba(255,255,255,.65); } .jl th, .jl td { text-align: right; padding: 5px 2px; border-bottom: 1px solid rgba(255,255,255,.08); } .jl th:first-child, .jl td:first-child { text-align: left; }
 .kgrid.jday { margin-top: 11px; } .jrat { display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 6px; } .jrat span { background: rgba(0,0,0,.22); border: 1px solid transparent; border-radius: 9px; padding: 6px 8px; font-size: 12.5px; } .jrat span.on { border-color: #f9b862; } .jrat small { display: block; font-size: 11px; color: rgba(255,255,255,.7); }
-.jles { background: rgba(249,184,98,.13); border-radius: 11px; padding: 9px 11px; } .jwait { border-style: dashed; } .jold { font-size: 13px; margin: 6px 4px 0; }
+.jles { background: rgba(249,184,98,.13); border-radius: 11px; padding: 9px 11px; } .jold { font-size: 13px; margin: 6px 4px 0; }
 .jr td { vertical-align: top; } .jr td small { display: block; font-size: 11px; color: rgba(255,255,255,.66); } .jr td:nth-child(2), .jr td:last-child { white-space: nowrap; padding-left: 8px; }
 .jw { display: flex; justify-content: space-between; font-size: 13px; padding: 6px 2px; border-bottom: 1px solid rgba(255,255,255,.08); } .kgrid + .jw { margin-top: 8px; }
 @media (max-width: 560px) { .kgrid { grid-template-columns: 1fr 1fr; } }
