@@ -12,6 +12,8 @@ from datetime import datetime, timedelta
 P = None
 PROVEN = None            # do better grades win more in the replay? set by build()
 UNIT = {"nasdaq": {"pt": 2.0, "gap": 30.0, "name": "Nasdaq"}, "gold": {"pt": 10.0, "gap": 6.0, "name": "Gold"}}   # dollars a point per micro, points between targets
+# expected real slippage in dollars per contract, each way (the same as paper-trading/script-results.csv), and one tick in dollars
+SLIP, TICK = {"nasdaq": 1.5, "gold": 2.0}, {"nasdaq": .5, "gold": 1.0}
 RISK_OK = 500.0          # a quarter of the $2,000 drawdown
 # the same limits the CEO check uses for "Ready to run on its own?" (agents/ceo.py)
 READY_DAYS, READY_PF, READY_WORST = 15, 1.3, -1250
@@ -62,6 +64,13 @@ def split(note):
             x["legs"].append({"leg": "Stop", "contracts": int(m.group(1)), "price": float(m.group(2).replace(",", "")), "time": m.group(3), "profit": -v if m.group(4) in "-−" and m.group(4) else v})
         out.append(x)
     return out
+
+
+def slip_cost(t):
+    """(slippage to expect with real money, how much of it is still to come off this result)."""
+    est = SLIP[t["mk"]] * t["contracts"] * 2
+    # TradingView estimates already have it taken off, and the live day had real fills
+    return est, est if t["kind"] == "Paper" else 0
 
 
 def slippage(mk):
@@ -169,7 +178,12 @@ def entry_html(t):
     if not t["counted"]:
         h += '<div class="fine">A replay with newer rules. Shown here, not counted in your totals.</div>'
     h += '<div class="kgrid">' + cell("Result", m(t["net"]), "up" if t["net"] >= 0 else "down") + cell("Risked", m(t["risk"], False) if t["risk"] else "not logged") + cell("Result ÷ risk", f"{r:+.2f}R" if r is not None else "–")
-    h += cell("Slippage", f'${t["slip"][0]:,.0f}' if t["slip"] else "estimated") + "</div>"
+    est, due = slip_cost(t)
+    live = t["kind"] == "Live eval"
+    h += cell("Slippage", "in the result" if live else f"~${est:,.0f}") + "</div>"
+    if not live:
+        h += (f'<div class="fine">Slippage: paper recorded ${t["slip"][0]:,.0f}, a real account would lose about ${est:,.0f}. After it: <b>{m(t["net"] - due)}</b>.</div>' if due and t["slip"] else
+              f'<div class="fine">Slippage: about ${est:,.0f} with real money. After it: <b>{m(t["net"] - due)}</b>.</div>' if due else f'<div class="fine">Slippage: about ${est:,.0f}, already taken off this result.</div>')
     if t["legs"]:
         h += '<table class="jl"><tr><th>Sold at</th><th>Contracts</th><th>Price</th><th>Time</th><th>Profit</th></tr>' + "".join(
             f'<tr><td>{P.esc(l["leg"])}</td><td>{l["contracts"]}</td><td>{l["price"]:,.2f}</td><td>{P.esc(str(l["time"]))}</td><td class="{"up" if l["profit"] >= 0 else "down"}">{m(l["profit"])}</td></tr>' for l in t["legs"]) + "</table>"
@@ -230,9 +244,9 @@ def week_card(ts, now):
     won, lost = [t["net"] for t in wk if t["counted"] and t["net"] > 0], [t["net"] for t in wk if t["counted"] and t["net"] < 0]
     if won and lost:
         h += f'<p>Average win <b class="up">{m(sum(won) / len(won))}</b>, average loss <b class="down">{m(sum(lost) / len(lost))}</b>.</p>'
-    slip = [t["slip"][0] for t in wk if t["slip"]]
-    if slip:
-        h += f'<p>Slippage on {len(slip)} paper trades: <b>${sum(slip):,.0f}</b>. Paper fills are near perfect, so expect some with real money.</p>'
+    due = sum(slip_cost(t)[1] for t in wk if t["counted"])
+    if due:
+        h += f'<p>After realistic slippage (about ${due:,.0f}) the week is <b class="{"up" if a["net"] - due >= 0 else "down"}">{m(a["net"] - due)}</b>.</p>'
     end = mon + timedelta(days=6)
     h += f'<div class="fine">{f"Final for the week of {mon:%b %-d}." if now.date() >= end else f"Week of {mon:%b %-d} so far. The full report is ready Sunday, {end:%b %-d}."}</div>'
     return P.card("Sunday report", h, "Paper and script results, the same ones the Trading page counts. Replays made with newer rules are left out. The Dec 16 live loss is included in the start-to-date total.", "wide", "j-week")
@@ -274,6 +288,8 @@ def day_card(d, x, now, ctx, first):
     h = '<div class="kgrid jday">' + k("P&L for the day", m(net), f"{len(counted)} trade{'s' if len(counted) != 1 else ''} counted", "up" if net >= 0 else "down")
     h += k("Risked", m(sum(known), False) if known else "not logged", "all stops together" if len(known) == len(risks) else f"{len(known)} of {len(risks)} trades logged")
     h += k("Contracts", str(sum(t["contracts"] for t in counted)), ", ".join(f'{UNIT[mk]["name"]} {sum(t["contracts"] for t in counted if t["mk"] == mk)}' for mk in UNIT if any(t["mk"] == mk for t in counted)) or "none")
+    due = sum(slip_cost(t)[1] for t in counted)
+    h += k("After slippage", m(net - due), f"about ${due:,.0f} more to come off" if due else "already taken off", "up" if net - due >= 0 else "down")
     h += "</div>"
     for mk, u in UNIT.items():
         if dt.weekday() in P.WINDOWS[mk]["days"] and not any(t["mk"] == mk for t in x):
@@ -339,6 +355,27 @@ def health_card(ts, lab):
               + f'<div class="jq">Ready for a broker? {ok} of {len(checks)}</div><ul class="jc">' + "".join(f'<li>{"✅" if a else "❌"} {b}</li>' for a, b in checks) + "</ul></div>")
     return P.card("Script health and broker check", h, "Compares the paper record with the last 60 days replayed under today's rules. Healthy: a normal stretch. Watch it: only 1 in 5 stretches is this bad. Warning: 1 in 20. "
                   "Paper fills are kinder than real ones, so passing every check is the least it should do, not a promise.", "wide", "j-health") if h else ""
+
+
+def slip_card(ts, lab):
+    """What slippage takes off the paper record, and how much each script can take before it stops making money."""
+    h, m = "", P.money
+    for mk, u in UNIT.items():
+        mine = [t for t in ts if t["mk"] == mk and t["counted"] and t["kind"] != "Live eval"]
+        facts = ((lab or {}).get(mk) or {}).get("facts", [])
+        if not mine or not facts:
+            continue
+        net, due = sum(t["net"] for t in mine), sum(slip_cost(t)[1] for t in mine)
+        rec, fills = sum(t["slip"][0] for t in mine if t["slip"]), sum(t["slip"][1] for t in mine if t["slip"])
+        tot, each = sum(f["net"] for f in facts), len(facts) * 12                 # 6 contracts in, 6 out
+        rows = "".join(f'<tr><td>{n}<small>${SLIP[mk] * x:.2f} a contract each way, {SLIP[mk] * x / TICK[mk]:.0f} ticks</small></td><td>{m(-SLIP[mk] * x * each) if x else "$0"}</td><td class="{"up" if tot - SLIP[mk] * x * each >= 0 else "down"}">{m(tot - SLIP[mk] * x * each)}</td></tr>'
+                       for n, x in (("None", 0), ("Expected", 1), ("Double", 2), ("Four times", 4)))
+        top = tot / each
+        h += (f'<div class="jt"><div class="jth"><b>{u["name"]}</b><span>{len(mine)} trades so far</span></div><p>Paper recorded <b>${rec:,.0f}</b> of slippage on {fills} fills. With real money, expect about <b>${due:,.0f}</b> off the {m(net)} so far, leaving <b class="{"up" if net - due >= 0 else "down"}">{m(net - due)}</b>.</p>'
+              f'<table class="jl jr"><tr><th>60-day replay with slippage</th><th>Cost</th><th>Left</th></tr>{rows}</table>'
+              + (f'<p>It stops making money at about <b>${top:.2f}</b> a contract each way ({top / TICK[mk]:.0f} ticks), {top / SLIP[mk]:.1f} times what we expect.</p>' if top > 0 else "") + "</div>")
+    return P.card("Slippage", h, "Slippage is the gap between the price the script asked for and the price you really get. Paper accounts fill at the exact price, so they show almost none. "
+                  "The expected amounts are estimates; the first real fills will show the true number.", "wide", "j-slip") if h else ""
 
 
 def evidence_card(lab):
@@ -413,7 +450,7 @@ def build(panels):
     older = f'<h3 class="jold">Earlier days</h3>{"".join(cards[1:])}' if cards[1:] else ""
     (P.OUT / "journal.html").write_text(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{P.BRIEF_CSS}{P.EXTRA_CSS}{CSS}</style></head><body>
 <header><div><div class="kicker">TRADE JOURNAL</div><h1>Every trade, and why</h1></div><div class="updated">Updated {now:%-I:%M %p} NY</div></header>
-<div class="dash">{wait}{cards[0] if cards else '<section class="card wide">No trades logged yet.</section>'}{week_card(ts, now)}{health_card(ts, lab)}{evidence_card(lab)}{grade_card(g)}{older}</div>
+<div class="dash">{wait}{cards[0] if cards else '<section class="card wide">No trades logged yet.</section>'}{week_card(ts, now)}{health_card(ts, lab)}{slip_card(ts, lab)}{evidence_card(lab)}{grade_card(g)}{older}</div>
 <footer>Written from the scripts' own logs, no AI. Paper results. Hindsight always looks easy: test an idea on paper before changing a script.</footer>
 <script>document.querySelectorAll('.jn').forEach(n => {{ const k = 'myos-journal-' + n.dataset.d; try {{ n.value = localStorage.getItem(k) || ''; }} catch (e) {{}}
   n.oninput = () => {{ try {{ n.value ? localStorage.setItem(k, n.value) : localStorage.removeItem(k); }} catch (e) {{}} }}; }});</script>
