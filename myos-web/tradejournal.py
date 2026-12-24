@@ -131,6 +131,11 @@ def load(lab=None):
                     e["why"], stop = gold_reasons(e, ((lab or {}).get("gold") or {}).get("facts", []))
                     if stop and not e["stop"]:
                         e.update(stop=stop, risk=abs(e["entry"] - stop) * UNIT[mk]["pt"] * e["contracts"])
+                e["ratios"] = ((lab or {}).get("taken") or {}).get(f"{t['day']}|{mk}|{i + 1}")
+                if e["ratios"]:            # the real stop, read from the entry candle (the log's replay sometimes used another candle)
+                    e.update(stop=e["ratios"]["stop"], risk=e["ratios"]["risk"])
+                if mk == "nasdaq" and e["stop"] and e["entry"] and abs(abs(e["entry"] - e["stop"]) - 60) < .01:
+                    e["why"] = e["why"] + ["The script caps the stop at 60 points, so that is what it risked."] if e["why"] else []
                 e["checks"], e["grade"] = grade(e["side"], e["entry"], e["stop"], e["contracts"], mk, e["why"], c) if e["side"] else ([], None)
                 out.append(e)
     return sorted(out, key=lambda t: (t["day"], t["mk"] == "gold"))
@@ -193,6 +198,11 @@ def entry_html(t):
         h += f'<div class="jq">Setup check{": why it is an " + t["grade"] if t["grade"] == "A+" else ""}</div><ul class="jc">' + "".join(f'<li>{"✅" if ok else "❌"} <b>{n}</b>: {P.esc(d)}</li>' for n, ok, d in t["checks"]) + "</ul>"
         if t["grade"] and PROVEN is False:
             h += '<div class="fine">These are textbook rules. In the 60-day replay, better grades did not win more, so a low grade is not a reason to skip a trade.</div>'
+    if t.get("ratios"):
+        r = t["ratios"]["r"]
+        top = max(r, key=r.get)
+        h += ('<div class="jq">If we had used one target</div><div class="jrat">' + "".join(f'<span{" class=on" if n == top and v > t["net"] else ""}><small>{n}</small><b class="{"up" if v >= 0 else "down"}">{m(v)}</b></span>' for n, v in r.items())
+              + f'</div><div class="fine">Reward : risk, all {t["contracts"]} contracts at one target. The script made {m(t["net"])}.</div>')
     b = better(t)
     if b:
         h += f'<div class="jq">{"How the stop-out could have been avoided" if bad else "What could be better"}</div><ul>' + "".join(f"<li>{P.esc(x)}</li>" for x in b) + "</ul>"
@@ -464,7 +474,8 @@ CSS = """
 .jg { font-style: normal; font-size: 11.5px; font-weight: 750; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.14); } .jth .jg { margin-left: auto; } 
 .jq { font-size: 12px; font-weight: 750; color: #f9b862; margin: 12px 0 3px; } .jt p, .dash p { margin: 4px 0; font-size: 12.5px; } .jt ul { margin: 3px 0; padding-left: 17px; font-size: 12.5px; } .jt li { margin: 3px 0; } .jt ul.jc { list-style: none; padding: 0; }
 .jl { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 9px; font-variant-numeric: tabular-nums; } .jl th { font-size: 10.5px; color: rgba(255,255,255,.65); } .jl th, .jl td { text-align: right; padding: 5px 2px; border-bottom: 1px solid rgba(255,255,255,.08); } .jl th:first-child, .jl td:first-child { text-align: left; }
-.kgrid.jday { margin-top: 11px; } .jles { background: rgba(249,184,98,.13); border-radius: 11px; padding: 9px 11px; } .jwait { border-style: dashed; } .jold { font-size: 13px; margin: 6px 4px 0; }
+.kgrid.jday { margin-top: 11px; } .jrat { display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 6px; } .jrat span { background: rgba(0,0,0,.22); border: 1px solid transparent; border-radius: 9px; padding: 6px 8px; font-size: 12.5px; } .jrat span.on { border-color: #f9b862; } .jrat small { display: block; font-size: 11px; color: rgba(255,255,255,.7); }
+.jles { background: rgba(249,184,98,.13); border-radius: 11px; padding: 9px 11px; } .jwait { border-style: dashed; } .jold { font-size: 13px; margin: 6px 4px 0; }
 .jr td { vertical-align: top; } .jr td small { display: block; font-size: 11px; color: rgba(255,255,255,.66); } .jr td:nth-child(2), .jr td:last-child { white-space: nowrap; padding-left: 8px; }
 .jw { display: flex; justify-content: space-between; font-size: 13px; padding: 6px 2px; border-bottom: 1px solid rgba(255,255,255,.08); } .kgrid + .jw { margin-top: 8px; }
 @media (max-width: 560px) { .kgrid { grid-template-columns: 1fr 1fr; } }

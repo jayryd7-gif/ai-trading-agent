@@ -3885,6 +3885,8 @@ def trades(m=None):
             t["stop"] = chart_levels((REPO / t["chart"]).read_text()).get("stop")
         if kind in SCRIPT_KINDS:
             t["chart"] = None  # the log's chart shows the older Yahoo estimate
+        if key == "nasdaq" and t["entry"] and t["stop"] and abs(t["entry"] - t["stop"]) > 60:
+            t["stop"] = t["entry"] + (60 if t["stop"] > t["entry"] else -60)      # the Select script never risks more than 60 points
         if t["entry"] and t["stop"]:
             t["risk_pts"] = abs(t["entry"] - t["stop"])
             t["risk"] = t["risk_pts"] * point * t["contracts"]
@@ -4115,6 +4117,50 @@ def trade_facts(M, mine, cfg, pv):
     return out
 
 
+def taken_runs(M, data, old):
+    """The trades the paper accounts really took, replayed with every ratio from the same entry. Results are kept for good,
+    because Yahoo only has 60 days of 5-minute prices: {"day|market|number": {"net", "risk", "stop", "r": {ratio: dollars}}}."""
+    import main as R
+    import tradejournal as J
+    J.P, out = sys.modules[__name__], dict(old or {})
+    candles = {k: R.timeline(v) for k, v in data.items()}
+    for t in J.load():
+        mk, key = t["mk"], f"{t['day']}|{t['mk']}|{t['no']}"
+        if t["kind"] == "Live eval" or not t["counted"] or not t["entry"] or not t["time"] or mk not in candles:
+            continue
+        h, mi = (int(x) for x in str(t["time"]).split(":"))
+        day = datetime.strptime(t["day"], "%Y-%m-%d")
+        at = day + timedelta(hours=h + (12 if mk == "gold" and h < 12 else 0), minutes=mi)
+        close = [i for i, (tt, _) in enumerate(candles[mk]) if tt in (at - timedelta(minutes=5), at)]      # fills are stamped at the candle's end, TradingView at its start
+        if not close:
+            continue
+        cs = candles[mk]
+        i = min(close, key=lambda j: abs(cs[j][1].close - t["entry"]))
+        c, d = cs[i][1], 1 if t["side"] == "long" else -1
+        gap = abs(c.close - (c.low if d == 1 else c.high))
+        gap = min(gap, 60) if mk == "nasdaq" else gap
+        if abs(c.close - t["entry"]) > (10 if mk == "nasdaq" else 2) or not gap:
+            continue
+        end = day.replace(hour=9, minute=30) if mk == "nasdaq" else day.replace(hour=20)
+        path, pv, size = [x for x in cs[i:] if x[0] <= end + timedelta(hours=8)], POINT_VALUE[mk], t["contracts"]
+        if len(path) < 2:
+            continue
+        out[key] = {"net": t["net"], "risk": round(gap * pv * size, 2), "stop": round(t["entry"] - d * gap, 2),
+                    "r": {f"{a}:{b}": round(M.trade(path, 0, d, c.close - d * gap * b, a / b, pv)[0] * size / M.CONTRACTS, 2) for a, b in RATIOS}}
+    return out
+
+
+def taken_rows(taken, mk):
+    """The kept results in the shape ratio_block wants."""
+    mine = sorted((k, v) for k, v in (taken or {}).items() if k.split("|")[1] == mk)
+    if not mine:
+        return None
+    runs = {"script": [[k[:10], v["net"], v["risk"]] for k, v in mine]}
+    for a, b in RATIOS:
+        runs[f"{a}:{b}"] = [[k[:10], v["r"][f"{a}:{b}"], v["risk"] * b] for k, v in mine]
+    return runs
+
+
 def ratio_block(runs, since, days):
     """One market's table: every ratio on the same trades, next to what the script does now."""
     rows, half = [], {}
@@ -4138,10 +4184,18 @@ def ratio_block(runs, since, days):
                      "aw": sum(won) / len(won) if won else 0, "al": sum(lost) / len(lost) if lost else 0, "risk": sum(t[2] for t in ts) / len(ts), "p": sim["passes"], "b": fails, "n": len(ts)})
     base, rest = rows[0], sorted(rows[1:], key=lambda r: -r["net"])
     best = rest[0]
+    few = base["n"] < 15
     tr = lambda r: (f'<tr{" class=now" if r is base else ""}><td><b>{"Script now" if r is base else r["name"]}</b></td><td class="{"good" if r["net"] >= 0 else "bad"}">{money(r["net"])}</td>'
                     f'<td>{r["win"]:.0f}%{f"<small>needs {r['need']:.0f}%</small>" if r["need"] else ""}</td><td>{money(r["aw"])}<small>{money(r["al"])}</small></td>'
                     f'<td>{money(r["risk"], False)}</td><td>{money(-r["dip"])}</td><td>{r["p"]} / {r["b"]}</td></tr>')
-    if best["net"] <= base["net"]:
+    if few:
+        ahead = [r["name"] for r in rest if r["net"] > base["net"]]
+        word = (f"{base['n']} real trades so far, too few to change anything (wait for 15). "
+                + (f"Ahead of the script for now: {', '.join(ahead)}." if ahead else "No ratio is ahead of the script for now."))
+        big = [r["name"] for r in rest if r["net"] > base["net"] and r["risk"] > DAY_STOP]
+        if big:
+            word += f" But {' and '.join(big)} would risk more on one trade than the script's own ${DAY_STOP:,} daily stop allows, so {'it' if len(big) == 1 else 'they'} could only run with fewer contracts."
+    elif best["net"] <= base["net"]:
         word = f"The script's own plan (sell in parts, keep a runner) beat every simple ratio over {days}. The closest was {best['name']}, {money(base['net'] - best['net'], False)} behind."
     else:
         both = all(half[best["name"]][i] > half["script"][i] for i in (0, 1))
@@ -4151,12 +4205,15 @@ def ratio_block(runs, since, days):
         if best["dip"] > base["dip"] * 1.2:
             word += f" Its deepest dip was bigger too ({money(best['dip'], False)} against {money(base['dip'], False)})."
     return (f'<p><b>{word}</b></p><div class="rtw"><table class="rt"><tr><th>Reward : risk</th><th>Total</th><th>Won</th><th>Avg win / loss</th><th>Avg risk</th><th>Deepest dip</th><th>Accounts passed / lost</th></tr>'
-            + "".join(tr(r) for r in [base] + rest) + f'</table></div><p class="fine">{base["n"]} trades, 6 contracts. "Needs" is the win rate that breaks even before fees. Lost = a practice Select 50K account that hit its floor or got too close to keep trading.</p>')
+            + "".join(tr(r) for r in [base] + rest) + f'</table></div><p class="fine">{base["n"]} trades, {"the size we traded" if few else "6 contracts"}. "Needs" is the win rate that breaks even before fees. Lost = a practice Select 50K account that hit its floor or got too close to keep trading.</p>')
 
 
 def ratio_card(lab, now):
     views = []
     for key, m in TRADE_MARKETS.items():
+        real = taken_rows((lab or {}).get("taken"), key)
+        if real:
+            views.append((f"{m['name']} · trades we took", ratio_block(real, "", "the trades we took")))
         runs = ((lab or {}).get(key) or {}).get("ratios")
         if runs:
             views += [(f"{m['name']} · {n} days", ratio_block(runs, (now - timedelta(days=n)).strftime("%Y-%m-%d"), f"{n} days")) for n in (60, 30)]
@@ -4165,17 +4222,18 @@ def ratio_card(lab, now):
     return ("""<style>.rtw{overflow-x:auto}.rt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.rt th{font-size:11px;font-weight:600;opacity:.7}
 .rt th,.rt td{text-align:right;padding:8px 7px;border-bottom:1px solid rgba(128,128,128,.25);white-space:nowrap}.rt th:first-child,.rt td:first-child{text-align:left}.rt small{display:block;font-size:11px;opacity:.7}.rt tr.now td{background:rgba(249,184,98,.16)}</style>
 <section class="card" id="m-ratio"><h2>Risk to reward: what if we used one target?</h2>""" + switcher(views, "ratio")
-            + """<p class="fine">The same entries the script took, but all 6 contracts leave at one target or one stop. 3:1 means the target is 3 times as far as the stop.
+            + """<p class="fine"><b>Trades we took</b> uses the paper record since Dec 17 and grows with every new trade (the Dec 16 live day is left out: an order error decided it). Each trade counts on its own, even where a longer one would still have been open.
+The 60 and 30 day views replay the script.</p><p class="fine">The same entries the script took, but all 6 contracts leave at one target or one stop. 3:1 means the target is 3 times as far as the stop.
 2:2 and 3:3 pay the same as 1:1, but with the stop and the target both 2 or 3 times as wide, so each trade risks more. If a candle touches both, it counts as a loss.
 Yahoo 5-minute prices, no slippage. A short window can flatter a ratio by luck.</p></section>""")
 
 
 def lab_data(now):
     """Re-runs the MAMBA rules on the last 60 days of 5-minute prices with several stop rules (cached 3 hours)."""
-    lab = load_state("lab8", None)
+    lab = load_state("lab9", None)
     try:
         if lab and (now - datetime.fromisoformat(lab["built"])).total_seconds() < 3 * 3600:
-            save_state("lab8", lab)  # keep it on the live site so the next run can reuse it
+            save_state("lab9", lab)  # keep it on the live site so the next run can reuse it
             return lab
     except Exception:
         pass
@@ -4183,10 +4241,11 @@ def lab_data(now):
         M, L, SYMBOLS, load = _engine()
     except Exception as e:
         return lab or {"error": str(e)}
-    out = {"built": now.isoformat()}
+    out, prices = {"built": now.isoformat()}, {}
     for market in ("nasdaq", "gold"):
         try:
             data = {market: load(LAB_YAHOO.get(market, SYMBOLS[market]), "5m", "60d")}
+            prices.update(data)
             cfg = L.configs(market)[-1][2]
         except Exception:
             continue
@@ -4214,7 +4273,12 @@ def lab_data(now):
         out["nasdaq"] = lab["nasdaq"]
     if (lab or {}).get("gold") and "gold" not in out:
         out["gold"] = lab["gold"]
-    save_state("lab8", out)
+    out["taken"] = (lab or {}).get("taken", {})
+    try:
+        out["taken"] = taken_runs(M, prices, out["taken"])
+    except Exception as e:
+        print("ratios on real trades", type(e).__name__, str(e)[:120])
+    save_state("lab9", out)
     return out
 
 
