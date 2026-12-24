@@ -6,10 +6,13 @@ Free data only, no keys, no AI: Nasdaq's public calendar (every company, every d
 (expected EPS and revenue, the last four quarters, prices).
 """
 import json
+import os
 import re
+import subprocess
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from datetime import datetime, timedelta
 
 P = None                 # the panels module, set by build()
@@ -21,6 +24,53 @@ HOLIDAYS = {"2026-12-24": "Market closes at 1 PM", "2026-12-25": "Christmas · m
             "2027-05-31": "Memorial Day · market closed", "2027-06-18": "Juneteenth · market closed", "2027-07-05": "Independence Day · market closed",
             "2027-09-06": "Labor Day · market closed", "2027-11-25": "Thanksgiving · market closed", "2027-11-26": "Market closes at 1 PM",
             "2027-12-24": "Christmas · market closed"}
+
+
+MINE = Path.home() / "Library/Application Support/MyOS/holdings.json"      # the stocks you hold: private, on this Mac only
+
+
+def mine():
+    """{"t": ms, "list": [[ticker, shares]]} on the Mac app, None everywhere else (the phone page is public)."""
+    if os.environ.get("GITHUB_ACTIONS") or Path(P.__file__).resolve().parent.parent.name != "my-os":
+        return None
+    try:
+        d = json.loads(MINE.read_text())
+        return {"t": d.get("t", 0), "list": [[str(a).upper(), float(b)] for a, b in d["list"] if re.fullmatch(r"[A-Za-z0-9.\-]{1,12}", str(a))]}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {"t": 0, "list": []}
+
+
+def holdings_alert(panels):
+    """Mac notifications for stocks you hold: the day before a report, that day, and when the result is out. Called on every
+    Mac build; it refreshes the calendar itself every 3 hours (hourly while a result is due)."""
+    global P
+    P = panels
+    m = mine()
+    if not m or not m["list"]:
+        return
+    now = datetime.now(P.NY)
+    st, ev = P.load_state("earn-days", None), P.load_state("hold-events", None) or {"events": []}
+    due = any(e["d"] <= f"{now:%Y-%m-%d}" and e["got"] is None for e in ev["events"])
+    if not st or (now - datetime.fromisoformat(st["t"])).total_seconds() > (3600 if due else 3 * 3600) or ev.get("t0") != m["t"]:
+        build(panels)
+        ev = P.load_state("hold-events", None) or {"events": []}
+    sent, eps = (P.load_state("hold-sent", None) or {"sent": []})["sent"], lambda v: f'{"-" if v < 0 else ""}${abs(v):.2f}'
+    for e in ev["events"]:
+        gap = (datetime.strptime(e["d"], "%Y-%m-%d").date() - now.date()).days
+        when = {"b": " before the open", "a": " after the close"}.get(e["w"], "")
+        est = f' Expected EPS {eps(e["est"])}.' if e["est"] is not None else ""
+        if e["got"] is not None:
+            d = e["got"] - e["est"] if e["est"] is not None else 0
+            kind, text = "out", f'{e["s"]} reported EPS {eps(e["got"])}' + ("." if e["est"] is None else f', expected {eps(e["est"])}: ' + ("beat." if d > .005 else "missed." if d < -.005 else "in line."))
+        elif gap in (0, 1) and now.hour >= 7:
+            kind, text = f"d{gap}", f'{e["s"]} reports {"today" if gap == 0 else "tomorrow"}{when}.{est}'
+        else:
+            continue
+        k = f'{e["s"]}:{e["d"]}:{kind}'
+        if k not in sent:
+            sent.append(k)
+            P.save_state("hold-sent", {"sent": sent[-200:]})
+            subprocess.run(["osascript", "-e", f'display notification "{text}" with title "Earnings: a stock you hold" sound name "Glass"'], timeout=10, check=False, capture_output=True)
 
 
 def money_num(t):
@@ -204,6 +254,8 @@ def build(panels):
     cal = calendar(now, days)
     yd = yahoo()
     syms = list(dict.fromkeys(r[0] for d in days for r in cal.get(d, []) if r[2] >= DETAIL_CAP))
+    own = mine()
+    syms = list(dict.fromkeys(syms + [a for a, _ in own["list"]])) if own else syms
     qs = quotes(yd, syms) if yd else {}
 
     # Nasdaq guesses some future dates. Where the company has confirmed another day to Yahoo, use that one.
@@ -252,8 +304,14 @@ def build(panels):
                             "c": c["cur"]}
         out[d] = rows
     P.save_state("earn-days", {"t": now.isoformat(), "days": {d: r for d, r in out.items() if d >= today}})      # for the card on the Daily page
+    if own is not None:
+        held = {a for a, _ in own["list"]}
+        P.save_state("hold-events", {"t0": own["t"], "events": [{"s": r[0], "d": d, "w": r[3], "est": r[4], "got": r[5]} for d, rows in out.items() for r in rows
+                                                                if r[0] in held and -3 <= (datetime.strptime(d, "%Y-%m-%d").date() - now.date()).days <= 3]})
+    soon = {r[0] for d, rows in out.items() if d >= today for r in rows}
+    later = {s: [f"{datetime.fromtimestamp(q[2], P.NY):%Y-%m-%d}", 1 if q[4] else 0] for s, q in qs.items() if s not in soon and q[2] and q[2] > now.timestamp()}
     px = {s: [r2(q[0]), r2(q[1])] for s, q in qs.items() if q[0]}
-    data = {"days": out, "co": det, "px": px, "hol": {d: HOLIDAYS[d] for d in days if d in HOLIDAYS}, "nq": sorted(P.NQ_HEAVY)}
+    data = {"days": out, "co": det, "px": px, "hol": {d: HOLIDAYS[d] for d in days if d in HOLIDAYS}, "nq": sorted(P.NQ_HEAVY), "later": later, "mine": own}
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     (P.OUT / "earnings.html").write_text(PAGE.replace("__CSS__", P.BRIEF_CSS + P.EXTRA_CSS + CSS).replace("__UPD__", f"{now:%-I:%M %p}")
                                          .replace("__INFO__", P.info(NOTE)).replace("__DATA__", blob))
@@ -338,6 +396,9 @@ NOTE = ("Which companies report their results, day by day. EPS is profit per sha
         "their results can move Nasdaq futures sharply. Dates marked 'not confirmed' are estimates and often move. Big names = companies worth $10B or more, plus popular ones.")
 
 CSS = """
+#e-mine { margin-bottom: 14px; } #hform { display: flex; gap: 8px; margin-top: 10px; } #hform input { flex: 1; min-width: 0; box-sizing: border-box; font: 16px -apple-system, sans-serif; color: #fff; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.18); border-radius: 11px; padding: 7px 11px; }
+.hsum { display: flex; gap: 10px; align-items: baseline; margin: 4px 0 6px; font-size: 12.5px; } .hsum b { font-size: 21px; } .hrow { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 32px; gap: 8px; align-items: center; padding: 8px 4px; border-bottom: 1px solid rgba(255,255,255,.09); font-size: 12.5px; }
+.hrow.near { box-shadow: inset 3px 0 #f9b862; padding-left: 10px; } .hrow small { display: block; font-size: 11.5px; color: rgba(255,255,255,.7); } .hgo, .hx { background: none; border: 0; color: #fff; font: inherit; text-align: left; padding: 0; cursor: pointer; } .hgo b { font-size: 14px; } .hx { height: 32px; text-align: center; color: rgba(255,255,255,.55); }
 .eh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .eh .wk { font: 650 16px -apple-system, sans-serif; margin: 0 4px; } .eh .wk small { display: block; font-size: 10px; letter-spacing: .1em; color: #f9b862; font-weight: 800; }
 .eb { border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); color: #fff; font: 600 13px -apple-system, sans-serif; padding: 6px 11px; border-radius: 999px; cursor: pointer; }
@@ -369,6 +430,9 @@ CSS = """
 
 PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"><style>__CSS__</style></head><body>
 <header><div><div class="kicker">EARNINGS</div><h1>Earnings calendar</h1></div><div class="updated">Updated __UPD__ NY</div></header>
+<section class="card wide" id="e-mine"><div class="chead"><h2>Stocks you hold</h2></div><div id="hold"></div>
+<form id="hform"><input id="hsym" placeholder="Ticker" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Ticker"><input id="hqty" type="number" min="0" step="any" inputmode="decimal" placeholder="Shares" aria-label="Shares"><button class="eb">Add</button></form>
+<div class="fine" id="hnote"></div></section>
 <section class="card wide" id="e-cal"><div class="chead"><h2>Who reports, and what's expected</h2>__INFO__</div>
 <div class="eh"><button class="eb" id="eprev" aria-label="Earlier">‹</button><button class="eb" id="enow">Today</button><button class="eb" id="enext" aria-label="Later">›</button>
 <div class="wk" id="ettl"></div><span class="grow"></span>
@@ -399,11 +463,28 @@ PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"><style>__CSS__</style
   const col = d => Math.abs(d) < .005 ? '' : d > 0 ? 'up2' : 'dn2';
   const rows = d => D.days[d].filter(r => all || r[9]);
 
+  // Your holdings: saved by the Mac app, or only on this phone. The newest copy wins.
+  const HK = 'myos-holdings', mac = window.webkit && webkit.messageHandlers && webkit.messageHandlers.holdings;
+  let H = D.mine || {t: 0, list: []}; try { const l = JSON.parse(localStorage.getItem(HK) || 'null'); if (l && l.t > H.t) H = l; } catch (e) {}
+  const held = s => H.list.some(h => h[0] === s), usd = v => (v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  function keep() { H.t = Date.now(); try { localStorage.setItem(HK, JSON.stringify(H)); } catch (e) {} if (mac) mac.postMessage(JSON.stringify(H)); holdings(); draw(); }
+  function holdings() {
+    let sum = 0, day = 0, n = 0;
+    const list = H.list.map(([s, q]) => { const d = keys.find(k => k >= today && D.days[k].some(r => r[0] === s)), r = d && D.days[d].find(x => x[0] === s), l = D.later[s], px = D.px[s];
+      if (px && !s.includes('.')) { sum += px[0] * q; day += px[0] * q * (1 - 1 / (1 + (px[1] || 0) / 100)); n++; }
+      return {s, q, d: d || (l && l[0]) || '', r, px, guess: r ? !r[10] : l ? l[1] : 0}; }).sort((a, b) => (a.d || '9') < (b.d || '9') ? -1 : 1);
+    $('hold').innerHTML = (n ? '<div class="hsum"><b>' + usd(sum) + '</b><span class="' + (day < 0 ? 'dn2' : 'up2') + '">' + (day >= 0 ? '+' : '') + usd(day) + ' on the last trading day</span></div>' : '') + list.map(x => {
+      const left = x.d ? Math.round((new Date(x.d) - new Date(today)) / 864e5) : 0, w = x.r ? {b: ', before the open', a: ', after the close'}[x.r[3]] || '' : '';
+      const rep = !x.d ? 'No report date found' : (x.r && x.r[5] != null ? 'Reported today: EPS ' + eps(x.r[5]) : (left === 0 ? 'Reports today' : left === 1 ? 'Reports tomorrow' : 'Reports ' + dt(x.d, {weekday: 'short', month: 'short', day: 'numeric'})) + w + (left > 1 ? ' · in ' + left + ' days' : '')) + (x.guess ? ' (not confirmed)' : '');
+      const est = x.r && x.r[5] == null ? 'est. EPS ' + eps(x.r[4]) + (x.r[6] ? ' · est. revenue ' + big(x.r[6], x.r[8]) : '') : '';
+      return '<div class="hrow' + (x.d && left <= 7 ? ' near' : '') + '"><button class="hgo"' + (x.r ? ' data-go="' + x.d + '" data-s="' + esc(x.s) + '"' : '') + '><b>' + esc(x.s) + '</b><small>' + (+x.q).toLocaleString('en-US') + ' shares' + (x.px ? ' · ' + usd(x.px[0] * x.q) : '') + '</small></button><span><b>' + rep + '</b><small>' + est + '</small></span><button class="hx" data-hx="' + esc(x.s) + '" aria-label="Remove ' + esc(x.s) + '">✕</button></div>'; }).join('');
+    $('hnote').textContent = (H.list.length ? '' : 'Add a stock and its next report shows here. ') + (mac ? 'Private: saved on this Mac only. You get a notification the day before, that day, and when results are out.' : 'Private: saved on this device only, never on the website.');
+  }
   function tile(r, d) {
     let cls = '', l = 'EPS est ' + eps(r[4]);
     if (r[5] != null) { l = 'EPS ' + eps(r[5]); if (r[4] != null) { const [x, t] = beat(r[5], r[4]); cls = Math.abs(x) < .005 ? '' : x > 0 ? 'beat' : 'miss'; l += ' <i class="' + (x < -.005 ? 'dn' : '') + '">' + t + '</i>'; } }
     const rev = r[7] ? 'Rev ' + big(r[7], r[8]) : r[6] ? 'Rev est ' + big(r[6], r[8]) : '';
-    return '<button class="et ' + cls + '" data-d="' + d + '" data-s="' + esc(r[0]) + '"><b>' + (D.nq.includes(r[0]) ? '★ ' : '') + esc(r[0]) + '</b><small>' + esc(r[1]) + '</small><small>' + l + '</small>' + (rev ? '<small>' + rev + '</small>' : '') + '</button>';
+    return '<button class="et ' + cls + '" data-d="' + d + '" data-s="' + esc(r[0]) + '"><b>' + (held(r[0]) ? '💼 ' : '') + (D.nq.includes(r[0]) ? '★ ' : '') + esc(r[0]) + '</b><small>' + esc(r[1]) + '</small><small>' + l + '</small>' + (rev ? '<small>' + rev + '</small>' : '') + '</button>';
   }
   function week() {
     return '<div class="ewk">' + weeks[wk].map(d => {
@@ -474,8 +555,9 @@ PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"><style>__CSS__</style
     return h + '<a class="pchart" href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(r[0].replace('-', '.')) + '">Open the chart on TradingView ↗</a>';
   }
   const hide = () => { pop.hidden = true; pinned = false; shown = null; document.querySelectorAll('.et.sel').forEach(x => x.classList.remove('sel')); };
+  let opened = 0;      // the page may still be scrolling to a company when its details open
   function show(el, pin) {
-    clearTimeout(timer); const d = el.dataset.d, r = D.days[d].find(x => x[0] === el.dataset.s), k = d + el.dataset.s;
+    clearTimeout(timer); opened = Date.now(); const d = el.dataset.d, r = D.days[d].find(x => x[0] === el.dataset.s), k = d + el.dataset.s;
     if (shown !== k) { hide(); shown = k; pop.innerHTML = html(r, d); pop.hidden = false; pop.scrollTop = 0; el.classList.add('sel');
       const b = el.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, foot = innerWidth < 560 ? 84 : 12;   // beside the tile if it fits, else under or over it
       let x = b.right + 8, y = b.top; if (x + w > innerWidth - 12) x = b.left - w - 8;
@@ -492,6 +574,7 @@ PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"><style>__CSS__</style
     const el = [...document.querySelectorAll('.et')].find(x => x.dataset.d === d && x.dataset.s === s); if (el) { el.scrollIntoView({block: 'center'}); setTimeout(() => show(el, true), 150); } }
   document.addEventListener('click', e => {
     const q = s => e.target.closest(s); let t;
+    if (t = q('[data-hx]')) { H.list = H.list.filter(h => h[0] !== t.dataset.hx); return keep(); }
     if (q('.px')) return hide();
     if (t = q('.et')) return show(t, true);
     if (q('#pop')) return;
@@ -505,13 +588,16 @@ PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"><style>__CSS__</style
     else if (q('#eprev')) { wk--; draw(); } else if (q('#enext')) { wk++; draw(); } else if (q('#enow')) { wk = cur0(); view = 'week'; draw(); }
   });
   addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
-  addEventListener('scroll', () => { if (!pinned) hide(); else if (innerWidth < 560) hide(); }, {passive: true});
+  addEventListener('scroll', () => { if (!pinned) hide(); else if (innerWidth < 560 && Date.now() - opened > 600) hide(); }, {passive: true});
   $('efind').addEventListener('input', e => {
     const q = e.target.value.trim().toLowerCase(), hit = []; if (q) for (const d of keys) for (const r of D.days[d]) if (r[0].toLowerCase().startsWith(q) || (q.length > 1 && r[1].toLowerCase().includes(q))) hit.push([r[0].toLowerCase() === q ? 0 : 1, -r[2], d, r]);
     hit.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     $('efound').innerHTML = !q ? '' : hit.length ? hit.slice(0, 6).map(([, , d, r]) => '<button class="eb" data-go="' + d + '" data-s="' + esc(r[0]) + '">' + esc(r[0]) + ' · ' + dt(d, {month: 'short', day: 'numeric'}) + '</button>').join('') : '<span class="enone">No report found between ' + dt(keys[0], {month: 'short', day: 'numeric'}) + ' and ' + dt(keys[keys.length - 1], {month: 'short', day: 'numeric'}) + '.</span>';
   });
-  draw();
+  $('hform').addEventListener('submit', e => { e.preventDefault(); const s = $('hsym').value.trim().toUpperCase(), n = parseFloat($('hqty').value);
+    if (!/^[A-Z0-9.\\-]{1,12}$/.test(s) || !(n > 0)) { $('hnote').textContent = 'Type a ticker, like AAPL, and how many shares.'; return; }
+    H.list = H.list.filter(h => h[0] !== s).concat([[s, n]]); $('hsym').value = $('hqty').value = ''; keep(); $('hsym').focus(); });
+  draw(); holdings();
   // The Daily page links here with #t-TICKER: open that company at its nearest report from today on.
   const jump = () => { const s = decodeURIComponent(location.hash.slice(1)); if (!s.startsWith('t-')) return; const has = d => D.days[d].some(r => r[0] === s.slice(2)), d = keys.find(k => k >= today && has(k)) || keys.slice().reverse().find(has); if (d) goto(d, s.slice(2)); };
   addEventListener('hashchange', jump); jump();

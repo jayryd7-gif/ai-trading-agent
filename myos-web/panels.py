@@ -920,7 +920,7 @@ BRIEF5_CSS = """
 
 
 # ---------------------------------------------------------------- search across every page
-SEARCH_PAGES = [("brief", "Brief"), ("daily", "Daily"), ("weather", "Weather"), ("learn", "Learn"), ("crypto", "Crypto"), ("metals", "Metals"), ("world", "World"), ("insights", "Insights"), ("earnings", "Earnings"), ("agents", "Agents"),
+SEARCH_PAGES = [("brief", "Brief"), ("daily", "Daily"), ("weather", "Weather"), ("learn", "Learn"), ("crypto", "Crypto"), ("metals", "Metals"), ("world", "World"), ("insights", "Insights"), ("earnings", "Earnings"), ("agents", "Agents"), ("journal", "Trade Journal"),
                 ("trading", "Trading"), ("business", "Business"), ("links", "Links")]
 CARD_RE = re.compile(r'<(section|div|article)( class="(?:card|story)(?:\s[^"]*)?")(\s+id=["\'][^"\']*["\'])?')
 HASH_JS = """<script id="hashgo">(() => {
@@ -5566,6 +5566,12 @@ def build_insights():
     insights.build(sys.modules[__name__])
 
 
+def build_journal():
+    """Every trade explained, plus the Sunday report (see journal.py)."""
+    import journal
+    journal.build(sys.modules[__name__])
+
+
 def build_agents():
     """Which agents are live, what they cost, and Claude plan usage (see agentboard.py)."""
     import agentboard
@@ -6556,12 +6562,14 @@ if __name__ == "__main__":
         build_earnings()
     if what in ("agents", "all"):
         build_agents()
+    if what in ("journal", "all"):
+        build_journal()
     if what == "business":
         build_business()
     if what in ("daily", "all"):
         build_daily()
     if what == "all":
         build_brief()
-    if what in ("search", "brief", "trading", "crypto", "metals", "world", "links", "daily", "business", "insights", "earnings", "agents", "all"):
+    if what in ("search", "brief", "trading", "crypto", "metals", "world", "links", "daily", "business", "insights", "earnings", "agents", "journal", "all"):
         build_search()
     print("ok", what)
