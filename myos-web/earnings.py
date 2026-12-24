@@ -251,12 +251,87 @@ def build(panels):
                             "n": [[x["end"], r2(x["e"]), r2(x["lo"]), r2(x["hi"]), r2(x["ya"]), x["n"], x["r"] and round(x["r"]), x["rlo"], x["rhi"], x["rya"], x["rn"], x["c"], x["ec"]] for x in c["next"]],
                             "c": c["cur"]}
         out[d] = rows
+    P.save_state("earn-days", {"t": now.isoformat(), "days": {d: r for d, r in out.items() if d >= today}})      # for the card on the Daily page
     px = {s: [r2(q[0]), r2(q[1])] for s, q in qs.items() if q[0]}
     data = {"days": out, "co": det, "px": px, "hol": {d: HOLIDAYS[d] for d in days if d in HOLIDAYS}, "nq": sorted(P.NQ_HEAVY)}
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     (P.OUT / "earnings.html").write_text(PAGE.replace("__CSS__", P.BRIEF_CSS + P.EXTRA_CSS + CSS).replace("__UPD__", f"{now:%-I:%M %p}")
                                          .replace("__INFO__", P.info(NOTE)).replace("__DATA__", blob))
 
+
+def amount(v, cur="USD"):
+    """96665390130 -> '$96.7B'."""
+    if not v:
+        return "–"
+    sym = {"USD": "$", "EUR": "€", "GBP": "£", "JPY": "¥", "CAD": "C$", "INR": "₹"}.get(cur, cur + " ")
+    a = abs(v)
+    return ("-" if v < 0 else "") + sym + (f"{a / 1e12:.2f}T" if a >= 1e12 else f"{a / 1e9:.1f}B" if a >= 1e10 else f"{a / 1e9:.2f}B" if a >= 1e9 else f"{a / 1e6:.0f}M" if a >= 1e7 else f"{a / 1e6:.1f}M")
+
+
+def daily_card(panels, now):
+    """Today's reports for the Daily page: what is expected, or the result once it is out. Tapping one opens it on the Earnings page."""
+    global P
+    P = panels
+    st = P.load_state("earn-days", None)
+    if not st or (now - datetime.fromisoformat(st["t"])).total_seconds() > 3 * 3600:      # Daily can be opened when Earnings has not been built for a while
+        try:
+            build(panels)
+            st = P.load_state("earn-days", None)
+        except Exception as e:
+            print("daily earnings", type(e).__name__, str(e)[:120])
+    if not st:
+        raise ValueError("no earnings data")
+    days, today = st["days"], f"{now:%Y-%m-%d}"
+    eps = lambda v: "–" if v is None else f'{"-" if v < 0 else ""}${abs(v):.2f}'
+
+    def row(r):
+        star = "★ " if r[0] in P.NQ_HEAVY else ""
+        if r[5] is not None:
+            d = r[5] - r[4] if r[4] is not None else 0
+            word = "" if r[4] is None else ' · <b class="up">beat</b>' if d > .005 else ' · <b class="down">missed</b>' if d < -.005 else " · in line"
+            e = f'EPS {eps(r[5])}<small>expected {eps(r[4])}{word}</small>'
+        else:
+            e = f'{eps(r[4])}<small>est. EPS</small>'
+        v = f'{amount(r[7], r[8])}<small>revenue</small>' if r[7] else f'{amount(r[6], r[8])}<small>est. revenue</small>'
+        return (f'<button class="der" data-e="{P.esc(r[0])}"><span><b>{star}{P.esc(r[0])}</b><small>{P.esc(r[1])}</small></span><span>{e}</span><span>{v}</span></button>')
+
+    def listing(rows, most):
+        h, left = "", most
+        for k, name in (("b", "☀️ Before the open"), ("a", "🌙 After the close"), ("", "Time not given")):
+            x = [r for r in rows if r[3] == k][:left]
+            left -= len(x)
+            if x:
+                h += f'<div class="deh">{name}</div>' + "".join(map(row, x))
+        return h
+    rows, hol = days.get(today, []), HOLIDAYS.get(today, "")
+    big, small = [r for r in rows if r[9]], [r for r in rows if not r[9] and (r[4] is not None or r[5] is not None)]
+    big = sorted(big, key=lambda r: -r[2])[:12]
+    body = f'<div class="fine" style="margin:0 0 6px">{P.esc(hol)}</div>' if hol else ""
+    if big:
+        body += listing(big, 12)
+    elif "closed" in hol or now.weekday() > 4:
+        body += "" if hol else '<div class="dim">The market is closed today.</div>'
+    else:
+        body += '<div class="dim">No big names report today.</div>' + (f'<div class="deh">Smaller companies</div>' + "".join(map(row, small[:4])) if small else "")
+    more = len(rows) - (len(big) if big else min(len(small), 4))
+    nxt = next(((d, [r for r in v if r[9]]) for d, v in sorted(days.items()) if d > today and any(r[9] for r in v)), None)
+    if nxt:
+        names = ", ".join(P.esc(r[0]) for r in nxt[1][:4]) + (f" and {len(nxt[1]) - 4} more" if len(nxt[1]) > 4 else "")
+        body += f'<div class="den"><b>Next big names:</b> {datetime.strptime(nxt[0], "%Y-%m-%d"):%A, %b %-d} · {names}</div>'
+    label = f"{more} more today · open the calendar" if more > 0 and "closed" not in hol and now.weekday() < 5 else "Open the earnings calendar"
+    body += f'<button class="der dea" data-e="">{label} ›</button>'
+    return P.card("Today's earnings", body, "Companies reporting today and what analysts expect: EPS is profit per share, revenue is total sales. The result replaces the forecast once it is out. "
+                  "★ = one of the 10 heaviest Nasdaq-100 stocks. Tap one for its past results.", "wide", "d-earn") + DAILY_JS
+
+
+DAILY_CARD_CSS = """
+.der { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 8px 4px; border-bottom: 1px solid rgba(255,255,255,.09); font-size: 13px; font-variant-numeric: tabular-nums; }
+.der:hover, .der:focus-visible { background: rgba(255,255,255,.06); } .der span { min-width: 0; } .der span + span { text-align: right; font-weight: 650; }
+.der small { display: block; font-size: 11px; font-weight: 500; color: rgba(255,255,255,.68); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .der small b.up { color: #4ade80; } .der small b.down { color: #f87171; }
+.deh { font-size: 11px; font-weight: 700; color: rgba(255,255,255,.75); margin: 10px 0 2px; } .den { font-size: 12.5px; margin-top: 10px; } .der.dea { display: block; border: 0; color: #f9b862; font-weight: 650; margin-top: 4px; }
+"""
+DAILY_JS = """<script>document.querySelectorAll('.der').forEach(b => b.onclick = () => { const id = b.dataset.e ? 't-' + b.dataset.e : 'e-cal';
+  if (window.parent !== window && parent.myosGo) parent.myosGo('earnings', id); else location.href = 'earnings.html#' + id; });</script>"""
 
 NOTE = ("Which companies report their results, day by day. EPS is profit per share; revenue is total sales. Expected numbers are the average of analysts' forecasts "
         "(Yahoo Finance; Nasdaq's where Yahoo has none). A solid dot is the real result, a ring is what was expected. ★ = one of the 10 heaviest Nasdaq-100 stocks: "
@@ -414,7 +489,7 @@ PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"><style>__CSS__</style
     pop.addEventListener('mouseenter', () => clearTimeout(timer)); pop.addEventListener('mouseleave', () => { if (!pinned) timer = setTimeout(hide, 250); });
   }
   function goto(d, s) { wk = weeks.findIndex(w => w.includes(d)); view = 'week'; const r = D.days[d].find(x => x[0] === s); if (!r[9]) all = true; open.add(d + r[3]); draw();
-    const el = [...document.querySelectorAll('.et')].find(x => x.dataset.d === d && x.dataset.s === s); if (el) { el.scrollIntoView({block: 'center'}); setTimeout(() => show(el, true), 60); } }
+    const el = [...document.querySelectorAll('.et')].find(x => x.dataset.d === d && x.dataset.s === s); if (el) { el.scrollIntoView({block: 'center'}); setTimeout(() => show(el, true), 150); } }
   document.addEventListener('click', e => {
     const q = s => e.target.closest(s); let t;
     if (q('.px')) return hide();
@@ -437,5 +512,8 @@ PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"><style>__CSS__</style
     $('efound').innerHTML = !q ? '' : hit.length ? hit.slice(0, 6).map(([, , d, r]) => '<button class="eb" data-go="' + d + '" data-s="' + esc(r[0]) + '">' + esc(r[0]) + ' · ' + dt(d, {month: 'short', day: 'numeric'}) + '</button>').join('') : '<span class="enone">No report found between ' + dt(keys[0], {month: 'short', day: 'numeric'}) + ' and ' + dt(keys[keys.length - 1], {month: 'short', day: 'numeric'}) + '.</span>';
   });
   draw();
+  // The Daily page links here with #t-TICKER: open that company at its nearest report from today on.
+  const jump = () => { const s = decodeURIComponent(location.hash.slice(1)); if (!s.startsWith('t-')) return; const has = d => D.days[d].some(r => r[0] === s.slice(2)), d = keys.find(k => k >= today && has(k)) || keys.slice().reverse().find(has); if (d) goto(d, s.slice(2)); };
+  addEventListener('hashchange', jump); jump();
 })();
 </script></body></html>"""

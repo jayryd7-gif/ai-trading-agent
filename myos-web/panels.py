@@ -5026,10 +5026,12 @@ def daily_html(now):
 def build_daily():
     now = datetime.now(NY)
     body = daily_html(now)
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{DAILY_CSS}{CHECKIN_CSS}</style></head><body>
+    import earnings
+    earn = safe_card(lambda: earnings.daily_card(sys.modules[__name__], now), "Today's earnings")
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{DAILY_CSS}{CHECKIN_CSS}{earnings.DAILY_CARD_CSS}</style></head><body>
 <header><div><div class="kicker">DAILY</div><h1>Check-in and morning briefs</h1></div>
 <div class="updated">A new brief each morning after 6 AM NY</div></header>
-<div class="dash">{checkin_html()}{body}</div>
+<div class="dash">{earn}{checkin_html()}{body}</div>
 <footer>Each morning's snapshot is saved and kept for 60 days, newest first. Tap a day to open it.</footer>
 </body></html>"""
     (OUT / "daily.html").write_text(page)
