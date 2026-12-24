@@ -16,3 +16,6 @@ day,leg,contracts,signal_time,signal_price,fill_time,fill_price,status,note
 2026-12-22,entry,6,09:40:02,27760.00,09:40:02,27760.00,filled,paper: sell 6 short
 2026-12-22,T1,2,09:41:03,27730.00,09:41:03,27730.00,filled,paper
 2026-12-22,stop,4,09:45:20,27776.75,09:45:20,27776.75,filled,paper: single exit signal closed the last 4 contracts
+2026-12-23,entry,6,09:50:01,27961.50,09:50:01,27961.50,filled,paper: buy 6 long
+2026-12-23,T1,2,10:01:41,27991.50,10:01:41,27991.50,filled,paper
+2026-12-23,stop,4,10:05:25,27941.00,10:05:25,27941.00,filled,paper: single exit signal closed the last 4 contracts

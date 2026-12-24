@@ -2627,7 +2627,12 @@ def signal_check(m, ts):
            and datetime.strptime(r["day"], "%Y-%m-%d").weekday() in WINDOWS[key]["days"]]
     fills = read_csv(f"paper-trading/{'select50k' if key == 'nasdaq' else 'gold'}-fills.csv")
     dup = {r["day"] for r in fills if "same second" in (r.get("note") or "") and r["day"] >= since}
-    logd = {r["day"]: r for r in log}
+    logd = {}  # two trades in one night: compare the one on the paper trade's side, with the night's total
+    for r in log:
+        same = [x for x in log if x["day"] == r["day"]]
+        pt = paper.get(r["day"])
+        pick = next((x for x in same if pt and x["direction"] == pt["side"]), same[-1])
+        logd[r["day"]] = dict(pick, net=sum(float(x["net"]) for x in same))
     rows = []
     for day in sorted(set(logd) | set(paper))[-6:][::-1]:
         lg, pt = logd.get(day), paper.get(day)
@@ -3529,7 +3534,10 @@ def trades(m=None):
     p = REPO / "paper-trading" / "mamba-details.json"
     if p.exists():
         details = json.loads(p.read_text())
-    mamba = {(r["day"], r["market"]): r for r in read_csv("paper-trading/mamba.csv")}
+    mamba, logs = {}, {}  # a gold night can have two trades: keep every log row, the last one by default
+    for r in read_csv("paper-trading/mamba.csv"):
+        mamba[(r["day"], r["market"])] = r
+        logs.setdefault((r["day"], r["market"]), []).append(r)
 
     records = [(r["day"], float(r["net"]), r["note"], kind) for src, kind in m["files"] for r in read_csv(src)]
     # Until the real TradersPost fills are copied in, show the MAMBA replay's result as an estimate
@@ -3540,7 +3548,7 @@ def trades(m=None):
         for (day, mk), lg in sorted(mamba.items()):
             if (mk == key and day >= min(paper_days) and day not in have
                     and datetime.strptime(day, "%Y-%m-%d").weekday() in WINDOWS[key]["days"]):
-                records.append((day, float(lg["net"]), "Estimate from the MAMBA replay (Yahoo prices). The real "
+                records.append((day, sum(float(r["net"]) for r in logs[(day, mk)]), "Estimate from the MAMBA replay (Yahoo prices). The real "
                                 "TradersPost paper fills replace it after the next fill check.", "Estimate"))
 
     rows = []
@@ -3558,7 +3566,10 @@ def trades(m=None):
         if parsed:
             t.update(side=parsed["side"], entry=parsed["price"], contracts=parsed["contracts"],
                      time=parsed["time"], legs=parsed["legs"])
-        if t["chart"] and t["stop"] is None:
+            if lg and lg["direction"] != parsed["side"]:  # use the stop of the log trade on the same side
+                same = next((r for r in logs[(day, key)] if r["direction"] == parsed["side"]), None)
+                t["stop"] = float(same["stop"]) if same else None
+        if t["chart"] and t["stop"] is None and not (parsed and lg):
             t["stop"] = chart_levels((REPO / t["chart"]).read_text()).get("stop")
         if t["entry"] and t["stop"]:
             t["risk_pts"] = abs(t["entry"] - t["stop"])
