@@ -1,11 +1,14 @@
 name: World News Brief
 
 on:
-  schedule:
-    # Time is UTC. 08:00 UTC is about 3-4 AM New York time, so the X drafts built
-    # from it are ready before 6 AM (moved 2 hours earlier on 2026-10-25).
-    # Every day. Weekend runs use fewer searches (WEEKEND_SEARCHES) to stay cheap.
-    - cron: "0 8 * * *"
+  # PAUSED on 2026-12-24 to keep costs at $0 until the trading makes money.
+  # To turn it back on, remove the "# " from the lines below (it also needs Claude API credits).
+  # It can still be run by hand from the Actions tab.
+  # schedule:
+  #   # Time is UTC. 08:00 UTC is about 3-4 AM New York time, so the X drafts built
+  #   # from it are ready before 6 AM (moved 2 hours earlier on 2026-10-25).
+  #   # Every day. Weekend runs use fewer searches (WEEKEND_SEARCHES) to stay cheap.
+  #   - cron: "0 8 * * *"
   workflow_dispatch:
 
 permissions:

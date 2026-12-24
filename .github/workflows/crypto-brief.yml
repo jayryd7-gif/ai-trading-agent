@@ -1,10 +1,13 @@
 name: Crypto Brief
 
 on:
-  schedule:
-    # Time is UTC. 08:20 UTC is about 3:20-4:20 AM New York time, right after the
-    # world news brief. Crypto trades all week, so this runs every day.
-    - cron: "20 8 * * *"
+  # PAUSED on 2026-12-24 to keep costs at $0 until the trading makes money.
+  # To turn it back on, remove the "# " from the lines below (it also needs Claude API credits).
+  # It can still be run by hand from the Actions tab.
+  # schedule:
+  #   # Time is UTC. 08:20 UTC is about 3:20-4:20 AM New York time, right after the
+  #   # world news brief. Crypto trades all week, so this runs every day.
+  #   - cron: "20 8 * * *"
   workflow_dispatch:
 
 permissions:

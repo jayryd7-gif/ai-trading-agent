@@ -1,12 +1,15 @@
 name: Market Brief
 
 on:
-  schedule:
-    # Times are UTC. The Nasdaq brief runs about 7-8 AM New York time, before
-    # the 9:30 AM open. The gold brief runs at 23:00 UTC (7 PM New York in
-    # summer, 6 PM in winter), an hour before the Tokyo open at 00:00 UTC.
-    - cron: "0 12 * * 1-5"   # morning brief for Nasdaq (Mon-Fri)
-    - cron: "0 23 * * 0-4"   # evening brief for gold (Sun-Thu evenings NY)
+  # PAUSED on 2026-12-24 to keep costs at $0 until the trading makes money.
+  # To turn it back on, remove the "# " from the lines below (it also needs Claude API credits).
+  # It can still be run by hand from the Actions tab.
+  # schedule:
+  #   # Times are UTC. The Nasdaq brief runs about 7-8 AM New York time, before
+  #   # the 9:30 AM open. The gold brief runs at 23:00 UTC (7 PM New York in
+  #   # summer, 6 PM in winter), an hour before the Tokyo open at 00:00 UTC.
+  #   - cron: "0 12 * * 1-5"   # morning brief for Nasdaq (Mon-Fri)
+  #   - cron: "0 23 * * 0-4"   # evening brief for gold (Sun-Thu evenings NY)
   workflow_dispatch:
     inputs:
       instrument:

@@ -340,10 +340,23 @@ def check_costs(r, now):
                   f"on pace for about ${projected:.0f} (budget ${MONTH_BUDGET:.0f}).")
 
 
+def paused(workflow):
+    """True if this agent's schedule is switched off (no active cron line in its workflow file)."""
+    try:
+        text = open(os.path.join(".github", "workflows", workflow)).read()
+    except OSError:
+        return False
+    return not any(line.strip().startswith("- cron:") for line in text.splitlines())
+
+
 def check_health(r):
     r.section("Agent health")
-    bad = []
-    for folder, label in (("news", "World brief"), ("crypto", "Crypto brief"), ("stocks", "Stock brief")):
+    bad, off = [], []
+    for folder, label, workflow in (("news", "World brief", "world-news-brief.yml"), ("crypto", "Crypto brief", "crypto-brief.yml"),
+                                    ("stocks", "Stock brief", "stock-brief.yml")):
+        if paused(workflow):
+            off.append(label)
+            continue
         try:
             text = open(os.path.join("reports", folder, "last-run-log.txt")).read()
         except OSError:
@@ -352,8 +365,10 @@ def check_health(r):
             bad.append(label)
     for label in bad:
         r.add(BAD, f"{label} failed on its last run. See its last-run-log.txt.")
-    if not bad:
-        r.add(OK, "Every research brief worked on its last run.")
+    if off:
+        r.add(OK, f"Paused on purpose to save money: {', '.join(off)}.")
+    if not bad and len(off) < 3:
+        r.add(OK, "Every research brief that is switched on worked on its last run.")
 
 
 # ---------------- output ----------------

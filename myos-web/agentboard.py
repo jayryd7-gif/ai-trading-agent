@@ -297,6 +297,11 @@ def board(now):
             a["state"] = "running"
         elif not (crons or other) or (g.get("live") or {}).get(wf, "active") != "active":
             a["state"] = "off"
+            try:
+                if "# PAUSED" in (P.REPO / ".github" / "workflows" / wf).read_text():
+                    a["note"] = "Paused to save money until the trading pays"
+            except OSError:
+                pass
         elif x and x["ok"] in ("failure", "timed_out", "startup_failure"):
             a["state"] = "failing"
             ok = (g.get("good", {}).get(wf) or {}).get("at")
