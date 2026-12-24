@@ -686,7 +686,7 @@ def glance_card(now, ncards, cal):
     tiles = []
     for label, m in (("Nasdaq paper", TRADE_MARKETS["nasdaq"]), ("Gold paper", TRADE_MARKETS["gold"]),
                      ("NQ 8× tracker", TRACKERS["nq8"])):
-        ts = [t for t in trades(m) if t["kind"] == "Paper"]
+        ts = [t for t in trades(m) if t["kind"] in ACCOUNT_KINDS]
         bal = START_BALANCE + sum(t["net"] for t in ts)
         last = ts[-1] if ts else None
         sub = f"last {last['day'][5:]} {money(last['net'])}" if last else f"starts {m['since']}"
@@ -2643,6 +2643,9 @@ def signal_check(m, ts):
         elif lg and pt:
             rows.append((day, "green", f"matched ({lg['direction']}) · script log {money(float(lg['net']))} · "
                                        f"paper {money(pt['net'])}"))
+        elif lg and (sr := next((t for t in ts if t["day"] == day and t["kind"].startswith("TV ")), None)):
+            rows.append((day, "amber", f"no paper trade: TradersPost was off. {sr['kind']} result "
+                                       f"({sr['side']}) {money(sr['net'])}, {'not counted' if sr['kind'] in SCRIPT_KINDS else 'counted in the balance'}"))
         elif lg:
             rows.append((day, "amber", f"script traded ({lg['direction']} at {lg['entry_time']}, estimate "
                                        f"{money(float(lg['net']))}); real paper fills not copied yet (the Mac fill "
@@ -2693,7 +2696,7 @@ def safety_html(m, ts, bal, peak, floor, now):
     word = {"green": "All signals matched", "amber": "Something to check", "red": "Problem found",
             "grey": "No paper trades yet"}[overall]
     STATE.setdefault("trading", {}).setdefault(key, {}).update(
-        paper=[[t["day"], t["net"]] for t in ts if t["kind"] == "Paper"], room=room,
+        paper=[[t["day"], t["net"]] for t in ts if t["kind"] in ACCOUNT_KINDS], room=room,
         amber=[d for d, c, _ in rows if c == "amber"], red=[d for d, c, _ in rows if c == "red"])
 
     return f"""<section class="card safety"><h2>Safety check</h2>
@@ -3053,7 +3056,7 @@ def week_html(now):
     cols, series, stats = [], [], {}
     for key, m in TRADE_MARKETS.items():
         ts = trades(m)
-        paper = [t for t in ts if t["kind"] == "Paper"]
+        paper = [t for t in ts if t["kind"] in ACCOUNT_KINDS]
         run, pts = START_BALANCE, []
         for t in paper:
             run += t["net"]
@@ -3076,10 +3079,10 @@ def week_html(now):
     rows = ""
     for key, m in TRADE_MARKETS.items():
         for t in trades(m):
-            if t["kind"] in ("Paper", "Estimate") and mon.isoformat() <= t["day"] <= sun.isoformat():
+            if t["kind"] in ACCOUNT_KINDS + ("Estimate",) + SCRIPT_KINDS and mon.isoformat() <= t["day"] <= sun.isoformat():
                 rows += (f'<tr><td>{t["day"][5:]}</td><td>{esc(m["name"])}</td><td>{esc(t["side"] or "")}</td>'
                          f'<td class="{"good" if t["net"] >= 0 else "bad"}">{money(t["net"])}'
-                         f'{" (estimate)" if t["kind"] == "Estimate" else ""}</td></tr>')
+                         f'{" (estimate)" if t["kind"] == "Estimate" else " (TradingView estimate)" if t["kind"] == "TV estimate" else " (TV replay, not counted)" if t["kind"] in SCRIPT_KINDS else ""}</td></tr>')
     trades_tbl = (f'<table><tr><th>Day</th><th>Script</th><th>Side</th><th>Paper result</th></tr>{rows}</table>'
                   if rows else '<p class="note">No paper trades yet this week.</p>')
     bt = backtest_per_session()
@@ -3524,6 +3527,12 @@ TRACKERS = {
 }
 
 
+# While TradersPost is off (from Dec 23, 2026) the paper accounts carry on with the TradingView script results, less
+# estimated slippage (script-results.csv). A replay made after a rule change is shown but never counted.
+ACCOUNT_KINDS = ("Paper", "TV estimate")
+SCRIPT_KINDS = ("TV replay",)
+
+
 def trades(m=None):
     """Every Select 50K trade of one market: for Nasdaq the live eval day(s), then TradersPost paper;
     for gold, TradersPost Paper 2 nights."""
@@ -3551,6 +3560,14 @@ def trades(m=None):
                 records.append((day, sum(float(r["net"]) for r in logs[(day, mk)]), "Estimate from the MAMBA replay (Yahoo prices). The real "
                                 "TradersPost paper fills replace it after the next fill check.", "Estimate"))
 
+    # What the TradingView script did on days without paper fills. Real fills always win; these replace the
+    # Yahoo estimate (less slippage). "TV estimate" counts in the balance, "TV replay" does not.
+    if not m.get("tracker"):
+        shown = {r["day"]: r for r in read_csv("paper-trading/script-results.csv")
+                 if r["market"] == key and r["day"] not in have}
+        records = [x for x in records if x[0] not in shown]
+        records += [(d, float(r["net"]), r["note"], r["kind"]) for d, r in shown.items()]
+
     rows = []
     for day, net, note, kind in records:
         t = {"day": day, "net": net, "note": note, "kind": kind, "lessons": [], "legs": [],
@@ -3571,6 +3588,8 @@ def trades(m=None):
                 t["stop"] = float(same["stop"]) if same else None
         if t["chart"] and t["stop"] is None and not (parsed and lg):
             t["stop"] = chart_levels((REPO / t["chart"]).read_text()).get("stop")
+        if kind in SCRIPT_KINDS:
+            t["chart"] = None  # the log's chart shows the older Yahoo estimate
         if t["entry"] and t["stop"]:
             t["risk_pts"] = abs(t["entry"] - t["stop"])
             t["risk"] = t["risk_pts"] * point * t["contracts"]
@@ -4150,7 +4169,7 @@ def calendar_html(now):
     for key, m in TRADE_MARKETS.items():
         days = {r["day"]: float(r["net"]) for r in log if r["market"] == key
                 and datetime.strptime(r["day"], "%Y-%m-%d").weekday() in WINDOWS[key]["days"]}
-        real = {t["day"]: t["net"] for t in trades(m) if t["kind"] in ("Paper", "Live eval")}
+        real = {t["day"]: t["net"] for t in trades(m) if t["kind"] in ACCOUNT_KINDS + ("Live eval",)}
         days.update(real)
         if not days:
             continue
@@ -4611,7 +4630,7 @@ def business_html(now):
                 '</table><p class="fine">Shop ideas from the product agent (estimates; the holiday shop is paused).</p>')
     trading = ""
     for key, m in TRADE_MARKETS.items():
-        paper = [t for t in trades(m) if t["kind"] == "Paper"]
+        paper = [t for t in trades(m) if t["kind"] in ACCOUNT_KINDS]
         if paper:
             pr = sum(t["net"] for t in paper)
             trading += (f'<div class="kpi"><div class="klabel">{esc(m["name"])} paper</div><div class="kval '
@@ -4641,7 +4660,7 @@ def daily_entry(now):
     e["markets"] = mk
     tr = []
     for key, m in TRADE_MARKETS.items():
-        ts = [t for t in trades(m) if t["kind"] in ("Paper", "Estimate", "Live eval")]
+        ts = [t for t in trades(m) if t["kind"] in ACCOUNT_KINDS + ("Estimate", "Live eval") + SCRIPT_KINDS]
         last = ts[-1] if ts else None
         if last:
             tr.append([m["name"], last["day"], last["kind"], round(last["net"], 2), last["side"] or ""])
@@ -5165,9 +5184,9 @@ line uses the real spend logged by the agents this month. Yearly plans count as 
 # ---------------------------------------------------------------- Trading > P&L
 def pnl_html(now):
     """Real paper results by day, week and month for each account, plus win rate by weekday."""
-    books = [("Nasdaq", [t for t in trades(TRADE_MARKETS["nasdaq"]) if t["kind"] == "Paper"]),
-             ("Gold", [t for t in trades(TRADE_MARKETS["gold"]) if t["kind"] == "Paper"]),
-             ("Tracker 8", [t for t in trades(TRACKERS["nq8"]) if t["kind"] == "Paper"])]
+    books = [("Nasdaq", [t for t in trades(TRADE_MARKETS["nasdaq"]) if t["kind"] in ACCOUNT_KINDS]),
+             ("Gold", [t for t in trades(TRADE_MARKETS["gold"]) if t["kind"] in ACCOUNT_KINDS]),
+             ("Tracker 8", [t for t in trades(TRACKERS["nq8"]) if t["kind"] in ACCOUNT_KINDS])]
     days = sorted({t["day"] for _, ts in books for t in ts})
     if not days:
         return '<div class="mkt" id="m-pnl"><section class="card"><p class="note">No paper trades yet.</p></section></div>'
@@ -5236,7 +5255,7 @@ def pnl_html(now):
 <div class="kpis">{kpis}</div>
 <section class="card"><h2>Each trading day · Nasdaq + gold paper</h2><div class="chart">{chart}</div></section>
 <section class="card"><h2>By day, week and month</h2>{switcher(views, "pnl")}
-<p class="fine">Real TradersPost paper fills only (no estimates). "Real total" = Nasdaq + gold, the two accounts that send
+<p class="fine">TradersPost paper fills, then TradingView estimates less slippage while TradersPost is off (from Dec 23). "Real total" = Nasdaq + gold, the two accounts that send
 orders. The 8-contract tracker is TradingView-only, so it is shown but left out of the total. Gold nights count on the
 day they start (Sunday night = Sunday), and trading weeks run Sunday to Friday.</p></section>
 <section class="card"><h2>Win rate by weekday</h2><table><tr><th>Day</th><th>Won</th><th>Win rate</th><th>Net</th></tr>{wrows}</table>
@@ -5348,11 +5367,11 @@ def nth_session(start, days, n):
 def scoreboard_html(now):
     """Live 6-contract script vs the 8-contract tracker (and gold), week by week from Dec 21."""
     groups = [("Live NQ 6", "TradersPost Paper",
-               [t for t in trades(TRADE_MARKETS["nasdaq"]) if t["kind"] == "Paper" and t["day"] >= TRACK_START]),
+               [t for t in trades(TRADE_MARKETS["nasdaq"]) if t["kind"] in ACCOUNT_KINDS and t["day"] >= TRACK_START]),
               ("Tracker 8", "TradingView only",
                [t for t in trades(TRACKERS["nq8"]) if t["day"] >= TRACK_START]),
               ("Gold 6", "TradersPost Paper 2",
-               [t for t in trades(TRADE_MARKETS["gold"]) if t["kind"] == "Paper" and t["day"] >= TRACK_START])]
+               [t for t in trades(TRADE_MARKETS["gold"]) if t["kind"] in ACCOUNT_KINDS and t["day"] >= TRACK_START])]
     monday = (now - timedelta(days=now.weekday())).strftime("%Y-%m-%d")
     rows = ""
     for name, where, ts in groups:
@@ -6065,7 +6084,8 @@ def market_html(m, now):
         return (f'<div class="mkt" id="m-{m["key"]}"><header><div><div class="kicker">{esc(m["kicker"])}</div>'
                 f'<h1>{esc(m["title"])}</h1></div></header><section class="card"><p class="note">No trades yet.'
                 f'</p></section></div>')
-    paper = [t for t in ts if t["kind"] == "Paper"]
+    paper = [t for t in ts if t["kind"] in ACCOUNT_KINDS]
+    counted = [t for t in ts if t["kind"] not in SCRIPT_KINDS]
     profit = sum(t["net"] for t in paper)
     bal = START_BALANCE + profit
     peak, run = START_BALANCE, START_BALANCE
@@ -6075,24 +6095,24 @@ def market_html(m, now):
     floor = floor_of(peak)
     best = max([t["net"] for t in paper] or [0])
     need = max(PROFIT_TARGET, best / CONSISTENCY) - profit
-    wins = [t for t in ts if t["net"] > 0]
-    losses = [t for t in ts if t["net"] < 0]
-    risked = sum(t["risk"] or 0 for t in ts)
-    total = sum(t["net"] for t in ts)
+    wins = [t for t in counted if t["net"] > 0]
+    losses = [t for t in counted if t["net"] < 0]
+    risked = sum(t["risk"] or 0 for t in counted)
+    total = sum(t["net"] for t in counted)
     gross_win = sum(t["net"] for t in wins)
     gross_loss = -sum(t["net"] for t in losses)
     pf = f"{gross_win / gross_loss:.2f}" if gross_loss else "∞"
-    rs = [t["net"] / t["risk"] for t in ts if t["risk"]]
+    rs = [t["net"] / t["risk"] for t in counted if t["risk"]]
     today = ts[-1] if ts else None
     is_today = today and today["day"] == now.strftime("%Y-%m-%d")
 
     kpis = [
-        (m.get("bal_label", "Paper balance"), money(bal, False), f"{money(profit)} since {m['since']}", "good" if profit >= 0 else "bad"),
+        (m.get("bal_label", "Paper balance"), money(bal, False), f"{money(profit)} since {m['since']}" + (" · part estimate" if any(t["kind"] == "TV estimate" for t in paper) else ""), "good" if profit >= 0 else "bad"),
         ("Today" if is_today else f"Last trade · {today['day'][5:]}" if today else "Last trade",
          money(today["net"]) if today else "—", today["kind"] if today else "", "good" if today and today["net"] >= 0 else "bad"),
         ("Room to floor", money(bal - floor, False), f"floor {money(floor, False)}", ""),
         ("To pass", money(max(0, need), False), "incl. 40% rule", ""),
-        ("Win rate", f"{len(wins) / len(ts) * 100:.0f}%" if ts else "—", f"{len(wins)}W · {len(losses)}L", ""),
+        ("Win rate", f"{len(wins) / len(counted) * 100:.0f}%" if counted else "—", f"{len(wins)}W · {len(losses)}L", ""),
         ("Profit factor", pf, f"avg R {sum(rs) / len(rs):+.2f}" if rs else "", ""),
         ("Total risked", money(risked, False), "sum of stop sizes", ""),
         ("Net result", money(total), m["net_sub"], "good" if total >= 0 else "bad"),
@@ -6118,10 +6138,13 @@ def market_html(m, now):
                          f'{today["net"] / today["risk"]:+.2f}R</span></div>')
         table = (f'<table><tr><th>Leg</th><th>Qty</th><th>Price</th><th>Time</th><th>P&L</th></tr>{entry_row}{legs}</table>'
                  if legs or entry_row else f'<p class="note">{esc(today["note"])}</p>')
+        foot = (esc(today["note"]) + (" Not counted in the balance or the stats." if today["kind"] in SCRIPT_KINDS else
+                 " Counted in the balance as an estimate.") if today["kind"].startswith("TV ") else
+                "Chart: 5-minute candles from the script's own log (Yahoo prices), so its markers can differ a little "
+                "from the real paper fills in the table.")
         today_html = f"""<section class="card"><h2>{"Today's trade" if is_today else "Latest trade"}</h2>
 <div class="chart">{chart}</div>{risk_line}{table}
-<p class="fine">Chart: 5-minute candles from the script's own log (Yahoo prices), so its markers can differ a little
-from the real paper fills in the table.</p></section>"""
+<p class="fine">{foot}</p></section>"""
 
     log_rows = "".join(
         f'<tr><td>{t["day"][5:]}</td><td>{esc(t["kind"])}</td><td>{esc(t["side"] or "")}</td>'
@@ -6130,7 +6153,7 @@ from the real paper fills in the table.</p></section>"""
         f'<td>{f"{t["net"] / t["risk"]:+.2f}R" if t["risk"] else "—"}</td></tr>' for t in reversed(ts))
 
     icons = {"warn": "⚠️", "good": "✅", "info": "💡", "past": "📌"}
-    lessons = "".join(f'<li class="{k}"><span>{icons[k]}</span><div>{esc(s)}</div></li>' for k, s in lessons_for(ts, paper, m))
+    lessons = "".join(f'<li class="{k}"><span>{icons[k]}</span><div>{esc(s)}</div></li>' for k, s in lessons_for(counted, paper, m))
 
     more = "".join(f'<div class="chart">{inline_svg(p)}</div>' for p in m["charts"] if (REPO / p).exists())
 
@@ -6144,7 +6167,7 @@ from the real paper fills in the table.</p></section>"""
 <section class="card"><h2>What we could do better</h2><ul class="lessons">{lessons}</ul></section>
 {"" if m.get("tracker") else missed_html(m, now)}
 <section class="card"><div class="chart">{equity_svg(paper)}</div></section>
-<section class="card"><div class="chart">{risk_bars_svg(ts)}</div></section>
+<section class="card"><div class="chart">{risk_bars_svg(counted)}</div></section>
 <section class="card"><h2>Every trade</h2><table><tr><th>Day</th><th>Account</th><th>Side</th><th>Risked</th>
 <th>Result</th><th>R</th></tr>{log_rows}</table></section>
 <section class="card"><h2>More charts</h2>{more}</section>
