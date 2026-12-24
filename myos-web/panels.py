@@ -4082,6 +4082,7 @@ LAB_YAHOO = {"nasdaq": "MNQ=F", "gold": "MGC=F"}
 
 # Risk to reward: (target, stop), both in multiples of the script's own stop distance. 2:2 and 3:3 are a wider stop AND target.
 RATIOS = [(1, 1), (2, 1), (3, 1), (4, 1), (2, 2), (3, 3)]
+SMALL = "3:3 with 2"      # 3:3 with a third of the contracts (2 instead of 6), so a trade risks about what the script risks now
 
 
 def ratio_runs(M, mine, pv):
@@ -4095,6 +4096,7 @@ def ratio_runs(M, mine, pv):
             net, _ = M.trade(t["candles"], i, d, t["entry"] - d * gap, up / down, pv)
             rows.append([t["day"].isoformat(), round(net, 2), round(gap * pv * M.CONTRACTS, 2)])
         out[f"{up}:{down}"] = rows
+    out[SMALL] = [[d, round(net / 3, 2), round(risk / 3, 2)] for d, net, risk in out["3:3"]]
     return out
 
 
@@ -4147,6 +4149,9 @@ def taken_runs(M, data, old):
             continue
         out[key] = {"net": t["net"], "risk": round(gap * pv * size, 2), "stop": round(t["entry"] - d * gap, 2),
                     "r": {f"{a}:{b}": round(M.trade(path, 0, d, c.close - d * gap * b, a / b, pv)[0] * size / M.CONTRACTS, 2) for a, b in RATIOS}}
+        few = max(round(size / 3), 1)
+        out[key]["r"][SMALL] = round(out[key]["r"]["3:3"] * few / size, 2)
+        out[key]["small"] = round(out[key]["risk"] * 3 * few / size, 2)
     return out
 
 
@@ -4158,6 +4163,7 @@ def taken_rows(taken, mk):
     runs = {"script": [[k[:10], v["net"], v["risk"]] for k, v in mine]}
     for a, b in RATIOS:
         runs[f"{a}:{b}"] = [[k[:10], v["r"][f"{a}:{b}"], v["risk"] * b] for k, v in mine]
+    runs[SMALL] = [[k[:10], v["r"][SMALL], v["small"]] for k, v in mine if SMALL in v["r"]]
     return runs
 
 
@@ -4178,7 +4184,7 @@ def ratio_block(runs, since, days):
         end = sim["path"][-1]      # too close to the floor to trade again is as good as blown
         fails = sim["blows"] + (1 if not end[3] and end[1] - end[2] <= ACCT50["buffer"] else 0)
         won, lost = [t[1] for t in ts if t[1] > 0], [t[1] for t in ts if t[1] <= 0]
-        up, down = (int(x) for x in name.split(":")) if ":" in name else (0, 0)
+        up, down = (int(x) for x in name.split()[0].split(":")) if ":" in name else (0, 0)
         half[name] = (sum(t[1] for t in ts[: len(ts) // 2]), sum(t[1] for t in ts[len(ts) // 2:]))
         rows.append({"name": name, "net": run, "win": len(won) / len(ts) * 100, "need": down / (up + down) * 100 if up else None, "dip": dip,
                      "aw": sum(won) / len(won) if won else 0, "al": sum(lost) / len(lost) if lost else 0, "risk": sum(t[2] for t in ts) / len(ts), "p": sim["passes"], "b": fails, "n": len(ts)})
@@ -4190,7 +4196,7 @@ def ratio_block(runs, since, days):
                     f'<td>{money(r["risk"], False)}</td><td>{money(-r["dip"])}</td><td>{r["p"]} / {r["b"]}</td></tr>')
     if few:
         ahead = [r["name"] for r in rest if r["net"] > base["net"]]
-        word = (f"{base['n']} real trades so far, too few to change anything (wait for 15). "
+        word = (f"{base['n']} {'replayed trades' if since else 'real trades so far'}, too few to change anything (wait for 15). "
                 + (f"Ahead of the script for now: {', '.join(ahead)}." if ahead else "No ratio is ahead of the script for now."))
         big = [r["name"] for r in rest if r["net"] > base["net"] and r["risk"] > DAY_STOP]
         if big:
@@ -4205,7 +4211,7 @@ def ratio_block(runs, since, days):
         if best["dip"] > base["dip"] * 1.2:
             word += f" Its deepest dip was bigger too ({money(best['dip'], False)} against {money(base['dip'], False)})."
     return (f'<p><b>{word}</b></p><div class="rtw"><table class="rt"><tr><th>Reward : risk</th><th>Total</th><th>Won</th><th>Avg win / loss</th><th>Avg risk</th><th>Deepest dip</th><th>Accounts passed / lost</th></tr>'
-            + "".join(tr(r) for r in [base] + rest) + f'</table></div><p class="fine">{base["n"]} trades, {"the size we traded" if few else "6 contracts"}. "Needs" is the win rate that breaks even before fees. Lost = a practice Select 50K account that hit its floor or got too close to keep trading.</p>')
+            + "".join(tr(r) for r in [base] + rest) + f'</table></div><p class="fine">{base["n"]} trades, {"the size we traded" if not since else "6 contracts"}. "Needs" is the win rate that breaks even before fees. Lost = a practice Select 50K account that hit its floor or got too close to keep trading.</p>')
 
 
 def ratio_card(lab, now):
@@ -4224,16 +4230,17 @@ def ratio_card(lab, now):
 <section class="card" id="m-ratio"><h2>Risk to reward: what if we used one target?</h2>""" + switcher(views, "ratio")
             + """<p class="fine"><b>Trades we took</b> uses the paper record since Dec 17 and grows with every new trade (the Dec 16 live day is left out: an order error decided it). Each trade counts on its own, even where a longer one would still have been open.
 The 60 and 30 day views replay the script.</p><p class="fine">The same entries the script took, but all 6 contracts leave at one target or one stop. 3:1 means the target is 3 times as far as the stop.
-2:2 and 3:3 pay the same as 1:1, but with the stop and the target both 2 or 3 times as wide, so each trade risks more. If a candle touches both, it counts as a loss.
+2:2 and 3:3 pay the same as 1:1, but with the stop and the target both 2 or 3 times as wide, so each trade risks more.
+"3:3 with 2" is 3:3 with 2 contracts instead of 6, so each trade risks about what the script risks now. If a candle touches both, it counts as a loss.
 Yahoo 5-minute prices, no slippage. A short window can flatter a ratio by luck.</p></section>""")
 
 
 def lab_data(now):
     """Re-runs the MAMBA rules on the last 60 days of 5-minute prices with several stop rules (cached 3 hours)."""
-    lab = load_state("lab9", None)
+    lab = load_state("lab10", None)
     try:
         if lab and (now - datetime.fromisoformat(lab["built"])).total_seconds() < 3 * 3600:
-            save_state("lab9", lab)  # keep it on the live site so the next run can reuse it
+            save_state("lab10", lab)  # keep it on the live site so the next run can reuse it
             return lab
     except Exception:
         pass
@@ -4278,7 +4285,7 @@ def lab_data(now):
         out["taken"] = taken_runs(M, prices, out["taken"])
     except Exception as e:
         print("ratios on real trades", type(e).__name__, str(e)[:120])
-    save_state("lab9", out)
+    save_state("lab10", out)
     return out
 
 

@@ -202,7 +202,7 @@ def entry_html(t):
         r = t["ratios"]["r"]
         top = max(r, key=r.get)
         h += ('<div class="jq">If we had used one target</div><div class="jrat">' + "".join(f'<span{" class=on" if n == top and v > t["net"] else ""}><small>{n}</small><b class="{"up" if v >= 0 else "down"}">{m(v)}</b></span>' for n, v in r.items())
-              + f'</div><div class="fine">Reward : risk, all {t["contracts"]} contracts at one target. The script made {m(t["net"])}.</div>')
+              + f'</div><div class="fine">Reward : risk, all {t["contracts"]} contracts at one target ("with 2" uses a third of them). The script made {m(t["net"])}.</div>')
     b = better(t)
     if b:
         h += f'<div class="jq">{"How the stop-out could have been avoided" if bad else "What could be better"}</div><ul>' + "".join(f"<li>{P.esc(x)}</li>" for x in b) + "</ul>"
