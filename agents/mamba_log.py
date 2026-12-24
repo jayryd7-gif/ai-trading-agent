@@ -58,7 +58,10 @@ CHANGES = {
     # Target 1, push 1.5, entries 8-11 PM, up to 2 tries a night (none after a win). 60 days: +$7,662
     # vs +$2,360 before (experiments/gold-asia-results-2026-12-17.md).
     "gold": [("2026-12-17", dict(push=1.5, after=180, max_trades=2,
-                                 moves={1: "entry", 2: ("candle", 1), 3: ("candle", 1)}))],
+                                 moves={1: "entry", 2: ("candle", 1), 3: ("candle", 1)})),
+             # 2026-12-24: after Target 1 the stop goes 2 points behind the entry, not breakeven (Dec 23 was
+             # shaken out 0.7 points before Target 3). 60 days: +$5,954 vs +$5,078, same trades and biggest dip.
+             ("2026-12-24", dict(moves={1: ("below", 2), 2: ("candle", 1), 3: ("candle", 1)}))],
 }
 
 

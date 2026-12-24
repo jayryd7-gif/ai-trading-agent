@@ -50,7 +50,7 @@ def trade(candles, i, d, stop, target_r, pv):
 def trade_partials(candles, i, d, stop, targets, plan, moves, pv):
     """Like trade(), but sells plan[n] contracts at targets[n] (prices) and
     moves the stop after a target: moves = {1: "entry", 2: 1} means
-    breakeven after Target 1, Target 1's price after Target 2."""
+    breakeven after Target 1, Target 1's price after Target 2; ("below", 2) = 2 points behind the entry."""
     entry = candles[i][1].close
     left, banked, hit = sum(plan), 0.0, 0
     fills = trade_partials.fills = []     # each sale: time, what, contracts, price, profit
@@ -71,6 +71,8 @@ def trade_partials(candles, i, d, stop, targets, plan, moves, pv):
             rule = moves.get(hit)
             if rule == "entry":
                 new = entry
+            elif isinstance(rule, tuple) and rule[0] == "below":   # ("below", pts): this many points behind the entry
+                new = entry - d * rule[1]
             elif isinstance(rule, tuple):         # ("candle", room): under this candle's low
                 new = (c.low if d == 1 else c.high) - d * rule[1]
             elif rule is not None:
