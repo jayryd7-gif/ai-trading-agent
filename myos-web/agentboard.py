@@ -348,6 +348,24 @@ def mac_board(now, use):
     return out
 
 
+def backup_row(now):
+    """The nightly backup (Mac only, see backup.py)."""
+    try:
+        import backup
+    except ImportError:
+        return []
+    st = backup.status()
+    last = datetime.fromisoformat(st["t"]).astimezone(UTC) if st.get("t") else None
+    ny = datetime.now().astimezone()
+    nxt = ny.replace(hour=backup.HOUR, minute=0, second=0, microsecond=0)
+    nxt += timedelta(days=1 if nxt <= ny else 0)
+    late = last and now - last > timedelta(days=3)
+    note = ("Problem: " + "; ".join(st["bad"])[:200] if st.get("bad") else "No backup for 3 days" if late else
+            f'{st.get("size", 0) / 1e6:,.0f} MB in the My OS Backups folder · checked after saving · on this Mac only' if last else "First backup is still to come")
+    return [{"name": "Nightly backup", "what": "Saves your projects, notes and My OS data", "last": last, "next": nxt, "url": "", "ai": False, "spent": [], "price": None, "month": 0,
+             "state": "failing" if st.get("bad") or late else "live", "note": note}]
+
+
 STATES = {"running": ("Running now", "#60a5fa"), "live": ("Live", "#4ade80"), "failing": ("Needs attention", "#f87171"), "off": ("Off", "#9ca3af"), "unknown": ("Can't tell right now", "#fbbf24")}
 
 
@@ -434,7 +452,7 @@ def build(panels):
         except Exception as e:
             print("agents: usage", type(e).__name__, str(e)[:120])
             use = {"events": [], "tasks": {}, "read": None}
-        ags += mac_board(now, use) + private_board(now)
+        ags += mac_board(now, use) + backup_row(now) + private_board(now)
     n = lambda *s: sum(a["state"] in s for a in ags)
     top = (f'<div class="kgrid"><div class="k"><div class="kl">Live</div><div class="kv" style="color:#4ade80">{n("live", "running")}</div><div class="ks">{n("running")} running this minute</div></div>'
            f'<div class="k"><div class="kl">Need attention</div><div class="kv" style="color:{"#f87171" if n("failing") else "#4ade80"}">{n("failing")}</div><div class="ks">failed or missed runs</div></div>'

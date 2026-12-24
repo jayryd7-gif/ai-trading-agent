@@ -4078,12 +4078,85 @@ def replay_item(t):
 LAB_YAHOO = {"nasdaq": "MNQ=F", "gold": "MGC=F"}
 
 
+# Risk to reward: (target, stop), both in multiples of the script's own stop distance. 2:2 and 3:3 are a wider stop AND target.
+RATIOS = [(1, 1), (2, 1), (3, 1), (4, 1), (2, 2), (3, 3)]
+
+
+def ratio_runs(M, mine, pv):
+    """The script's own entries, replayed with one target and one stop for all 6 contracts: {name: [[day, net, risked]]}."""
+    out = {"script": [[t["day"].isoformat(), round(t["net"], 2), round(abs(t["entry"] - t["stop"]) * pv * M.CONTRACTS, 2)] for t in mine]}
+    for up, down in RATIOS:
+        rows = []
+        for t in mine:
+            i = next(i for i, (tt, _) in enumerate(t["candles"]) if tt == t["entry_time"])
+            d, gap = (1 if t["direction"] == "long" else -1), abs(t["entry"] - t["stop"]) * down
+            net, _ = M.trade(t["candles"], i, d, t["entry"] - d * gap, up / down, pv)
+            rows.append([t["day"].isoformat(), round(net, 2), round(gap * pv * M.CONTRACTS, 2)])
+        out[f"{up}:{down}"] = rows
+    return out
+
+
+def ratio_block(runs, since, days):
+    """One market's table: every ratio on the same trades, next to what the script does now."""
+    rows, half = [], {}
+    for name, all_rows in runs.items():
+        ts = [t for t in all_rows if t[0] >= since]
+        if not ts:
+            return '<p class="note">No trades in this window.</p>'
+        per, run, top, dip = {}, 0.0, 0.0, 0.0
+        for day, net, _ in ts:
+            per[day] = per.get(day, 0) + net
+            run += net
+            top = max(top, run)
+            dip = max(dip, top - run)
+        sim = eval_sim(sorted(per.items()))
+        end = sim["path"][-1]      # too close to the floor to trade again is as good as blown
+        fails = sim["blows"] + (1 if not end[3] and end[1] - end[2] <= ACCT50["buffer"] else 0)
+        won, lost = [t[1] for t in ts if t[1] > 0], [t[1] for t in ts if t[1] <= 0]
+        up, down = (int(x) for x in name.split(":")) if ":" in name else (0, 0)
+        half[name] = (sum(t[1] for t in ts[: len(ts) // 2]), sum(t[1] for t in ts[len(ts) // 2:]))
+        rows.append({"name": name, "net": run, "win": len(won) / len(ts) * 100, "need": down / (up + down) * 100 if up else None, "dip": dip,
+                     "aw": sum(won) / len(won) if won else 0, "al": sum(lost) / len(lost) if lost else 0, "risk": sum(t[2] for t in ts) / len(ts), "p": sim["passes"], "b": fails, "n": len(ts)})
+    base, rest = rows[0], sorted(rows[1:], key=lambda r: -r["net"])
+    best = rest[0]
+    tr = lambda r: (f'<tr{" class=now" if r is base else ""}><td><b>{"Script now" if r is base else r["name"]}</b></td><td class="{"good" if r["net"] >= 0 else "bad"}">{money(r["net"])}</td>'
+                    f'<td>{r["win"]:.0f}%{f"<small>needs {r['need']:.0f}%</small>" if r["need"] else ""}</td><td>{money(r["aw"])}<small>{money(r["al"])}</small></td>'
+                    f'<td>{money(r["risk"], False)}</td><td>{money(-r["dip"])}</td><td>{r["p"]} / {r["b"]}</td></tr>')
+    if best["net"] <= base["net"]:
+        word = f"The script's own plan (sell in parts, keep a runner) beat every simple ratio over {days}. The closest was {best['name']}, {money(base['net'] - best['net'], False)} behind."
+    else:
+        both = all(half[best["name"]][i] > half["script"][i] for i in (0, 1))
+        word = (f"{best['name']} made {money(best['net'] - base['net'], False)} more than the script over {days}, "
+                + (f"but it lost {best['b']} practice account{'s' if best['b'] != 1 else ''} along the way and the script lost {base['b'] or 'none'}." if best["b"] > base["b"] else
+                   "in both halves of the window and without losing more accounts, so it is worth a closer look." if both else "but only in one half of the window, so it may be luck."))
+        if best["dip"] > base["dip"] * 1.2:
+            word += f" Its deepest dip was bigger too ({money(best['dip'], False)} against {money(base['dip'], False)})."
+    return (f'<p><b>{word}</b></p><div class="rtw"><table class="rt"><tr><th>Reward : risk</th><th>Total</th><th>Won</th><th>Avg win / loss</th><th>Avg risk</th><th>Deepest dip</th><th>Accounts passed / lost</th></tr>'
+            + "".join(tr(r) for r in [base] + rest) + f'</table></div><p class="fine">{base["n"]} trades, 6 contracts. "Needs" is the win rate that breaks even before fees. Lost = a practice Select 50K account that hit its floor or got too close to keep trading.</p>')
+
+
+def ratio_card(lab, now):
+    views = []
+    for key, m in TRADE_MARKETS.items():
+        runs = ((lab or {}).get(key) or {}).get("ratios")
+        if runs:
+            views += [(f"{m['name']} · {n} days", ratio_block(runs, (now - timedelta(days=n)).strftime("%Y-%m-%d"), f"{n} days")) for n in (60, 30)]
+    if not views:
+        return ""
+    return ("""<style>.rtw{overflow-x:auto}.rt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.rt th{font-size:11px;font-weight:600;opacity:.7}
+.rt th,.rt td{text-align:right;padding:8px 7px;border-bottom:1px solid rgba(128,128,128,.25);white-space:nowrap}.rt th:first-child,.rt td:first-child{text-align:left}.rt small{display:block;font-size:11px;opacity:.7}.rt tr.now td{background:rgba(249,184,98,.16)}</style>
+<section class="card" id="m-ratio"><h2>Risk to reward: what if we used one target?</h2>""" + switcher(views, "ratio")
+            + """<p class="fine">The same entries the script took, but all 6 contracts leave at one target or one stop. 3:1 means the target is 3 times as far as the stop.
+2:2 and 3:3 pay the same as 1:1, but with the stop and the target both 2 or 3 times as wide, so each trade risks more. If a candle touches both, it counts as a loss.
+Yahoo 5-minute prices, no slippage. A short window can flatter a ratio by luck.</p></section>""")
+
+
 def lab_data(now):
     """Re-runs the MAMBA rules on the last 60 days of 5-minute prices with several stop rules (cached 3 hours)."""
-    lab = load_state("lab5", None)
+    lab = load_state("lab6", None)
     try:
         if lab and (now - datetime.fromisoformat(lab["built"])).total_seconds() < 3 * 3600:
-            save_state("lab5", lab)  # keep it on the live site so the next run can reuse it
+            save_state("lab6", lab)  # keep it on the live site so the next run can reuse it
             return lab
     except Exception:
         pass
@@ -4099,7 +4172,7 @@ def lab_data(now):
         except Exception:
             continue
         ok = WINDOWS[market]["days"]
-        stops, replays, skips = {}, [], []
+        stops, replays, skips, ratios = {}, [], [], {}
         for label, extra in LAB_STOPS[market]:
             try:
                 M.mamba(market, data, 60, **dict(cfg, **extra))
@@ -4112,15 +4185,16 @@ def lab_data(now):
             stops[label] = sorted(per.items())
             if label == LAB_BASE[market]:
                 replays = [replay_item(t) for t in mine[-14:]]
+                ratios = ratio_runs(M, mine, POINT_VALUE[market])
                 skips = [{"day": x["day"].isoformat(), "side": x["direction"], "time": x["time"].strftime("%H:%M"),
                           "why": x["why"], "net": x["net"]}
                          for x in getattr(M.mamba, "skips", []) if x["day"].weekday() in ok]
-        out[market] = {"stops": stops, "replays": replays, "skips": skips}
+        out[market] = {"stops": stops, "replays": replays, "skips": skips, "ratios": ratios}
     if (lab or {}).get("nasdaq") and "nasdaq" not in out:
         out["nasdaq"] = lab["nasdaq"]
     if (lab or {}).get("gold") and "gold" not in out:
         out["gold"] = lab["gold"]
-    save_state("lab5", out)
+    save_state("lab6", out)
     return out
 
 
@@ -4387,6 +4461,7 @@ or blown account. The Nasdaq script caps its stop at 60 points; the gold script 
 candle. Results for other contract counts are scaled from 6 contracts (2/2/1/1 split kept in proportion). Only the script's
 own days count (Nasdaq Mon-Thu, gold Sun-Thu nights). Past results
 on a short window can flatter a setting by luck; this is a research tool, not advice.</p></section>
+{ratio_card(lab, now)}
 {funded_html(now)}
 </div>"""
 
