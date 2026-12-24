@@ -153,6 +153,60 @@ def stock_at(h, spy, i, days):
     return up_score(out)
 
 
+HOT_WEIGHTS = (("w1", .40), ("v5x", .30), ("v1x", .15), ("d1", .15))
+HOT_COIN_WEIGHTS = (("w1", .45), ("vol", .35), ("d1", .20))
+
+
+def hot_score(items, weights):
+    rk = {k: ranks([x[k] for x in items]) for k, _ in weights}
+    for i, x in enumerate(items):
+        x["score"] = round(sum(rk[k][i] * w for k, w in weights) * 100)
+    return sorted(items, key=lambda x: -x["score"])
+
+
+def hot_at(h, spy, i, days):
+    """Stocks up at least 3% in 5 days on at least 1.2x their normal volume, as known on days[i]. Works for new listings too."""
+    out = []
+    for s, (name, d) in h.items():
+        ds = [x for x in days[max(0, i - 251):i + 1] if x in d]
+        if len(ds) < 25 or ds[-1] != days[i]:
+            continue
+        c, v = [d[x][0] for x in ds], [d[x][1] for x in ds]
+        usual = mean(v[-65:-5])      # normal volume, from before this week
+        if not usual or c[-1] < 3 or c[-1] * mean(v[-5:]) < 2e7:      # skip penny stocks and thinly traded ones
+            continue
+        w1, v5x = (c[-1] / c[-6] - 1) * 100, mean(v[-5:]) / usual
+        if w1 < 3 or v5x < 1.2:
+            continue
+        m3 = (c[-1] / c[-64] - 1) * 100 if len(c) > 63 else None
+        out.append({"s": s, "n": name, "p": c[-1], "d1": (c[-1] / c[-2] - 1) * 100, "w1": w1, "m1": (c[-1] / c[-22] - 1) * 100, "m3": m3, "v1": v[-1], "v1x": v[-1] / usual,
+                    "v5x": v5x, "hi": max(c), "rs": None if m3 is None else m3 - (spy[days[i]] / spy[days[i - 63]] - 1) * 100, "new": len(d) < 252})
+    return hot_score(out, HOT_WEIGHTS)
+
+
+def movers():
+    """Today's busiest and fastest-rising US stocks from Yahoo's free screens (real companies worth $300M or more)."""
+    def one(scr):
+        try:
+            r = jget(f"https://query1.finance.yahoo.com/v1/finance/screener/predefined/saved?scrIds={scr}&count=100")
+            return [q["symbol"] for q in r["finance"]["result"][0]["quotes"] if q.get("quoteType") == "EQUITY" and (q.get("marketCap") or 0) >= 3e8]
+        except Exception:
+            return []
+    with ThreadPoolExecutor(4) as ex:
+        return {s for x in ex.map(one, ("day_gainers", "most_actives", "small_cap_gainers", "growth_technology_stocks")) for s in x}
+
+
+def hot_check(h, spy, days):
+    """Each week: the 10 hottest, held for the next 5 days, against every stock on the fixed list."""
+    t = []
+    for i in range(251, len(days) - 5, 5):
+        nxt = lambda s: (h[s][1][days[i + 5]][0] / h[s][1][days[i]][0] - 1) * 100 if days[i + 5] in h[s][1] and days[i] in h[s][1] else None
+        a, b = [x for x in (nxt(x["s"]) for x in hot_at(h, spy, i, days)[:10]) if x is not None], [x for x in map(nxt, h) if x is not None]
+        if len(a) >= 5:
+            t.append((mean(a), mean(b)))
+    return {"n": len(t), "top": mean(x[0] for x in t), "all": mean(x[1] for x in t), "beat": sum(x[0] > x[1] for x in t), "worst": min(x[0] for x in t)} if len(t) >= 20 else None
+
+
 def stock_data(now):
     def one(s):
         try:
@@ -160,7 +214,9 @@ def stock_data(now):
         except Exception:
             return s, None
     with ThreadPoolExecutor(10) as ex:
-        h = {s: x for s, x in ex.map(one, STOCKS + ["SPY"]) if x and len(x[1]) > 260}
+        extra = movers() - set(STOCKS)
+        got = {s: x for s, x in ex.map(one, STOCKS + ["SPY"] + sorted(extra)) if x}
+    h = {s: got[s] for s in STOCKS + ["SPY"] if s in got and len(got[s][1]) > 260}
     spy = {d: c for d, (c, _) in h.pop("SPY")[1].items()}
     if len(h) < 100:
         raise ValueError(f"only {len(h)} stocks loaded")
@@ -176,7 +232,9 @@ def stock_data(now):
             tests.append((mean(a), mean(b), (spy[days[i + 21]] / spy[days[i]] - 1) * 100))
     chk = {"n": len(tests), "top": mean(t[0] for t in tests), "all": mean(t[1] for t in tests), "spy": mean(t[2] for t in tests),
            "beat": sum(t[0] > t[1] for t in tests), "worst": min(t[0] for t in tests)}
-    return {"day": days[-1], "n": len(h), "ok": len(top), "top": top[:25], "check": chk}
+    wide = {s: x for s, x in got.items() if s != "SPY"}
+    hot = hot_at(wide, spy, len(days) - 1, days)
+    return {"day": days[-1], "n": len(h), "ok": len(top), "top": top[:25], "check": chk, "hot": hot[:25], "hotn": len(hot), "wide": len(wide), "hotcheck": hot_check(h, spy, days)}
 
 
 def coin_data(now):
@@ -184,20 +242,22 @@ def coin_data(now):
     rows = P.cg(q, ttl=1500)
     k = lambda c, x: c.get(f"price_change_percentage_{x}_in_currency")
     btc = next(c for c in rows if c["id"] == "bitcoin")
-    out = []
+    out, hot = [], []
     for c in P.real_coins(rows):
         if c["id"] in ("bitcoin", "ethereum") or any(k(c, x) is None for x in ("24h", "7d", "30d")) or (c.get("market_cap") or 0) < 1e8 or (c.get("total_volume") or 0) < 1e7:
             continue
         r30, r7 = k(c, "30d") - k(btc, "30d"), k(c, "7d") - k(btc, "7d")
-        if r30 <= 0 or r7 <= -5:      # must be beating Bitcoin over a month and not falling behind this week
-            continue
         turn = c["total_volume"] / c["market_cap"] * 100
-        out.append({"s": c["symbol"].upper(), "n": c["name"], "p": c["current_price"], "m1": k(c, "30d"), "w1": k(c, "7d"), "d1": k(c, "24h"), "cap": c["market_cap"], "v1": c["total_volume"],
+        row = ({"s": c["symbol"].upper(), "n": c["name"], "p": c["current_price"], "m1": k(c, "30d"), "w1": k(c, "7d"), "d1": k(c, "24h"), "cap": c["market_cap"], "v1": c["total_volume"],
                     "lo24": c.get("low_24h"), "hi24": c.get("high_24h"), "top": c.get("ath"), "rank": c.get("market_cap_rank"),
                     "rs": r30, "high": r7, "vol": turn, "calm": -abs(k(c, "24h")) - max(k(c, "7d") - 30, 0), "ath": c.get("ath_change_percentage") or 0})
+        if row["w1"] >= 5 and turn >= 3:          # hot: up 5% or more this week with real trading behind it
+            hot.append(dict(row))
+        if r30 > 0 and r7 > -5:                   # next up: beating Bitcoin over a month and not falling behind this week
+            out.append(row)
     if not rows or len(rows) < 100:
         raise ValueError("coin list incomplete")
-    return {"day": now.strftime("%Y-%m-%d"), "n": len(rows), "ok": len(out), "top": up_score(out)[:25], "btc": k(btc, "30d")}
+    return {"day": now.strftime("%Y-%m-%d"), "n": len(rows), "ok": len(out), "top": up_score(out)[:25], "hot": hot_score(hot, HOT_COIN_WEIGHTS)[:25], "hotn": len(hot), "btc": k(btc, "30d")}
 
 
 def up_svg(items, xk, yk, xl, yl, W=640, H=330):
@@ -240,9 +300,9 @@ def up_pop(x, kind):
     pc = lambda v: f'<b class="{cls(v)}">{v:+.1f}%</b>'
     amt = lambda v: f"{v / 1e9:.2f}B" if v >= 1e9 else f"{v / 1e6:.1f}M" if v >= 1e6 else f"{v / 1e3:.0f}K"
     if kind == "s":
-        moves = [("1 day", x["d1"]), ("5 days", x["w1"]), ("1 month", x["m1"]), ("3 months", x["m3"])]
+        moves = [("1 day", x["d1"]), ("5 days", x["w1"]), ("1 month", x["m1"])] + ([("3 months", x["m3"])] if x["m3"] is not None else [])
         facts = [("Volume, latest day", f'{amt(x["v1"])} shares · {x["v1x"]:.1f}x normal'), ("Volume, last 5 days", f'{x["v5x"]:.1f}x normal'),
-                 ("Money traded", big(x["v1"] * x["p"])), ("1-year high", up_price(max(x["hi"], x["p"]), kind)), ("Against the S&P 500", f'{x["rs"]:+.0f} pts in 3 months')]
+                 ("Money traded", big(x["v1"] * x["p"])), ("1-year high", up_price(max(x["hi"], x["p"]), kind)), ("Against the S&P 500", f'{x["rs"]:+.0f} pts in 3 months' if x["rs"] is not None else "too new")]
     else:
         moves = [("24 hours", x["d1"]), ("7 days", x["w1"]), ("30 days", x["m1"])]
         facts = [("Volume, 24 hours", f'{big(x["v1"])} · {x["vol"]:.0f}% of its size'), ("24-hour range", f'{up_price(x["lo24"], kind)} to {up_price(x["hi24"], kind)}'),
@@ -253,9 +313,9 @@ def up_pop(x, kind):
             + "".join(f'<div class="upf"><span>{a}</span><b>{b}</b></div>' for a, b in facts + [("Score", f'{x["score"]} of 100')]) + P.chart_link(x["u"]))
 
 
-def up_row(i, x, why, kind):
+def up_row(i, x, why, kind, k="m1", lab="month"):
     return (f'<a class="iu" href="{P.esc(x["u"])}"><b class="iun">{i}</b><span class="iut"><b>{P.esc(x["s"])}</b> {P.esc(x["n"])}<small>{P.esc(why)}</small></span>'
-            f'<span class="iup">{up_price(x["p"], kind)}<small class="{cls(x["m1"])}">{x["m1"]:+.0f}% month</small></span><span class="ius"><b>{x["score"]}</b><small>score</small></span></a>')
+            f'<span class="iup">{up_price(x["p"], kind)}<small class="{cls(x[k])}">{x[k]:+.0f}% {lab}</small></span><span class="ius"><b>{x["score"]}</b><small>score</small></span></a>')
 
 
 # Hovering a bubble opens the same pop-up a tap does (POP_JS); it stays open while the mouse is on it. Enter works too.
@@ -277,13 +337,13 @@ HOVER_JS = """<script>
 
 def next_card(now):
     with ThreadPoolExecutor(2) as ex:
-        a, b = ex.submit(cached, "stocks", 3, lambda: stock_data(now), now, 2), ex.submit(cached, "coins", 0.45, lambda: coin_data(now), now, 2)
+        a, b = ex.submit(cached, "stocks", 3, lambda: stock_data(now), now, 3), ex.submit(cached, "coins", 0.45, lambda: coin_data(now), now, 3)
         (sd, st), (cd, ct) = a.result(), b.result()
     views = []
     if sd:
         rows = ""
-        P.prefetch([x["s"] for x in sd["top"][:15]])     # the list is saved for 3 hours, so refresh the prices shown
-        for x in sd["top"]:
+        P.prefetch([x["s"] for x in sd["top"][:15] + sd["hot"][:15]])     # the lists are saved for 3 hours, so refresh the prices shown
+        for x in sd["top"] + sd["hot"]:
             x["u"], q = P.chart_url(x["s"]), P._QUOTES.get(x["s"])
             if q:
                 x["p"], x["d1"] = q["price"], q["change"]
@@ -313,10 +373,33 @@ def next_card(now):
         views.append(("Crypto", f'<div class="iupc">{up_svg(cd["top"], "rs", "vol", "beating Bitcoin by more", "more of it traded today")}</div>{rows}'
                       '<div class="iwarn"><b>Not tested.</b> There is no free history to check this list against. Small coins can lose most of their value in days, and a busy, '
                       f'fast-rising coin is often near a top.</div><div class="fine">{cd["ok"]} altcoins passed. They must beat Bitcoin ({cd["btc"]:+.0f}% in 30 days). Bitcoin, Ethereum and stablecoins are left out.</div>'))
+    hv = []
+    if sd and sd["hot"]:
+        rows = "".join(up_row(i, x, f'volume {x["v5x"]:.1f}x normal this week · {x["d1"]:+.1f}% latest day' + (" · new, under a year on the market" if x["new"] else "")
+                              + (" · already up a lot, big drops are common" if x["w1"] > 25 else ""), "s", "w1", "5 days") for i, x in enumerate(sd["hot"][:15], 1))
+        c, chk = sd["hotcheck"], ""
+        if c:
+            diff = c["top"] - c["all"]
+            word = "more than" if diff > .15 else "less than" if diff < -.15 else "about the same as"
+            chk = (f'<div class="iwarn"><b>Has this worked?</b> Tested on {c["n"]} past weeks: the 10 hottest averaged {c["top"]:+.2f}% over the next 5 days, {word} the average stock '
+                   f'({c["all"]:+.2f}%). They came out ahead in {c["beat"]} of {c["n"]} weeks; the worst week was {c["worst"]:+.1f}%. Only the {sd["n"]} well-known stocks were tested, not the '
+                   'newer, smaller ones, which swing more.</div>')
+        hv.append(("Hot stocks", f'<div class="iupc">{up_svg(sd["hot"], "w1", "v5x", "bigger gain in 5 days", "more volume than normal")}</div>{rows}{chk}'
+                   f'<div class="fine">{sd["hotn"]} of {sd["wide"]} stocks checked were up 3% or more in 5 days on at least 1.2x normal volume ({nice(sd["day"])}).</div>'))
+    if cd and cd["hot"]:
+        for x in cd["hot"]:
+            x["u"] = P.coin_url(x["n"])
+            x["pop"] = up_pop(x, "c")
+        rows = "".join(up_row(i, x, f'{x["vol"]:.0f}% of its size traded in 24 hours · {x["d1"]:+.1f}% in 24 hours · {big(x["cap"])} size'
+                              + (" · already up a lot, big drops are common" if x["w1"] > 40 else ""), "c", "w1", "7 days") for i, x in enumerate(cd["hot"][:15], 1))
+        hv.append(("Hot coins", f'<div class="iupc">{up_svg(cd["hot"], "w1", "vol", "bigger gain in 7 days", "more of it traded today")}</div>{rows}'
+                   f'<div class="iwarn"><b>Not tested.</b> Fast-rising small coins can lose most of the gain in a day.</div><div class="fine">{cd["hotn"]} altcoins were up 5% or more in 7 days with real trading behind them.</div>'))
+    if hv:
+        views.append(("🔥 Hot this week", switch(hv, "hot")))
     body = switch(views, "next") if views else '<div class="dim">Prices are unavailable right now.</div>'
     return P.card("Next up", body, "A screener, not a prediction or advice: it ranks what already has strength behind it. Stocks: must be in an uptrend, then scored on 3-month strength "
                   "against the S&P 500 (40%), closeness to the 1-year high (25%), rising volume (20%) and not being stretched (15%). Crypto: must be beating Bitcoin over 30 days, "
-                  "then 30-day (40%) and 7-day (25%) strength against it, share of the coin traded today (20%) and calm (15%). Hover over or tap a bubble for its price, gains and volume; tap a row for its chart.", "wide", "i-next")
+                  "then 30-day (40%) and 7-day (25%) strength against it, share of the coin traded today (20%) and calm (15%). Hot this week: the biggest gains over 5 to 7 days with heavy volume, including newer and smaller companies from Yahoo's lists of busy and rising stocks. Hover over or tap a bubble for its price, gains and volume; tap a row for its chart.", "wide", "i-next")
 
 
 # ====================================================================== 1. DAYS LIKE TODAY
