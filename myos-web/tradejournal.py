@@ -1,16 +1,22 @@
 """
-journal.py - the Trade Journal page of My OS: one entry per trading day (Nasdaq in the morning, gold that night),
+tradejournal.py - the Trade Journal page of My OS: one entry per trading day (Nasdaq in the morning, gold that night),
 written from the trade logs. No AI, free.
 
 SAME FILE in my-os/panels/ and ai-trading-agent/myos-web/ (keep them identical).
 """
 import json
+import random
 import re
 from datetime import datetime, timedelta
 
 P = None
+PROVEN = None            # do better grades win more in the replay? set by build()
 UNIT = {"nasdaq": {"pt": 2.0, "gap": 30.0, "name": "Nasdaq"}, "gold": {"pt": 10.0, "gap": 6.0, "name": "Gold"}}   # dollars a point per micro, points between targets
 RISK_OK = 500.0          # a quarter of the $2,000 drawdown
+# the same limits the CEO check uses for "Ready to run on its own?" (agents/ceo.py)
+READY_DAYS, READY_PF, READY_WORST = 15, 1.3, -1250
+MIN_N = 8                # fewer trades than this proves nothing
+LATE = {"nasdaq": "10:15", "gold": "21:30"}
 FILLS = {"nasdaq": "paper-trading/select50k-fills.csv", "gold": "paper-trading/gold-fills.csv"}
 
 
@@ -73,7 +79,20 @@ def slippage(mk):
     return out
 
 
-def load():
+def gold_reasons(t, facts):
+    """Why a gold trade was taken, from the replay of the same trade. The log described the wrong candle until Dec 24, 2026."""
+    mins = lambda x: int(x.split(":")[0]) * 60 + int(x.split(":")[1])
+    for f in facts:
+        if f["day"] == t["day"] and f["side"] == t["side"] and t["time"] and t["entry"] and abs(f["entry"] - t["entry"]) < 3:
+            if abs((mins(f["time"]) - mins(str(t["time"]))) % 720) in (*range(0, 11), *range(709, 720)):
+                hi = "high" if t["side"] == "long" else "low"
+                return [f"{t['side'].title()}: price broke the last 30 minutes' {hi} ({f['line']:.2f}) after the 20:00 open.",
+                        f"The breakout candle had a body {f['push']:.1f}x the average of the 6 candles before it (gold needs at least 1.5x).", "It entered when that candle closed.",
+                        f"Stop at the breakout candle's far end ({f['stop']:.2f}, {abs(f['entry'] - f['stop']):.2f} points of risk)."], f["stop"]
+    return [x for x in t["why"] if "breakout candle closed at" not in x and "next candle" not in x], None
+
+
+def load(lab=None):
     rd = lambda f: json.loads((P.REPO / "paper-trading" / f).read_text()) if (P.REPO / "paper-trading" / f).exists() else {}
     det, ctx, out = rd("mamba-details.json"), {"nasdaq": rd("select50k-context.json"), "gold": rd("gold-context.json")}, []
     log = {}
@@ -99,17 +118,13 @@ def load():
                 real = same and one and t["kind"] in ("Paper", "Live eval", "Estimate")
                 e.update(why=d["why"] if same else [], lessons=t["lessons"] if real else [], slip=slip.get((t["day"], i + 1)), counted=t["kind"] not in P.SCRIPT_KINDS,
                          ctx=c if real else {k: v for k, v in c.items() if k not in ("mfe", "mae", "ran_after")})
+                if mk == "gold":
+                    e["why"], stop = gold_reasons(e, ((lab or {}).get("gold") or {}).get("facts", []))
+                    if stop and not e["stop"]:
+                        e.update(stop=stop, risk=abs(e["entry"] - stop) * UNIT[mk]["pt"] * e["contracts"])
                 e["checks"], e["grade"] = grade(e["side"], e["entry"], e["stop"], e["contracts"], mk, e["why"], c) if e["side"] else ([], None)
                 out.append(e)
-    # do the grades mean anything? the same rules on every trade in the permanent log
-    test = {}
-    for (day, mk), rows in log.items():
-        r, d = rows[-1], det.get(f"{day}|{mk}")
-        if mk in UNIT and d and len(rows) == 1:
-            _, g = grade(r["direction"], float(r["entry"]), float(r["stop"]), 6, mk, d.get("why", []), None)
-            if g:
-                test.setdefault(g, []).append(float(r["net"]))
-    return sorted(out, key=lambda t: (t["day"], t["mk"] == "gold")), test
+    return sorted(out, key=lambda t: (t["day"], t["mk"] == "gold"))
 
 
 def stopped(t):
@@ -150,7 +165,7 @@ def entry_html(t):
     cell = lambda a, b, c="": f'<div class="k"><div class="kl">{a}</div><div class="kv {c}">{b}</div></div>'
     h = (f'<div class="jt"><div class="jth"><b>{u["name"]}{f" · trade {t["no"]} of {t["of"]}" if t["of"] > 1 else ""}</b><span>{P.esc((t["side"] or "").title())} {t["contracts"]} at {t["entry"]:,.2f}{" · " + P.esc(str(t["time"])) if t["time"] else ""}</span>' if t["entry"] else
          f'<div class="jt"><div class="jth"><b>{u["name"]}</b><span></span>')
-    h += (f'<em class="jg g{(t["grade"] or "x")[0]}">{t["grade"]} setup</em>' if t["grade"] else "") + "</div>"
+    h += (f'<em class="jg g{(t["grade"] or "x")[0]}">{t["grade"]} by the textbook</em>' if t["grade"] else "") + "</div>"
     if not t["counted"]:
         h += '<div class="fine">A replay with newer rules. Shown here, not counted in your totals.</div>'
     h += '<div class="kgrid">' + cell("Result", m(t["net"]), "up" if t["net"] >= 0 else "down") + cell("Risked", m(t["risk"], False) if t["risk"] else "not logged") + cell("Result ÷ risk", f"{r:+.2f}R" if r is not None else "–")
@@ -162,12 +177,20 @@ def entry_html(t):
     h += '<div class="jq">Why we entered</div>' + ("<ul>" + "".join(f"<li>{P.esc(x)}</li>" for x in t["why"]) + "</ul>" if t["why"] else "<p class='dim'>The log has no entry reasons for this one.</p>")
     if t["checks"]:
         h += f'<div class="jq">Setup check{": why it is an " + t["grade"] if t["grade"] == "A+" else ""}</div><ul class="jc">' + "".join(f'<li>{"✅" if ok else "❌"} <b>{n}</b>: {P.esc(d)}</li>' for n, ok, d in t["checks"]) + "</ul>"
+        if t["grade"] and PROVEN is False:
+            h += '<div class="fine">These are textbook rules. In the 60-day replay, better grades did not win more, so a low grade is not a reason to skip a trade.</div>'
     b = better(t)
     if b:
         h += f'<div class="jq">{"How the stop-out could have been avoided" if bad else "What could be better"}</div><ul>' + "".join(f"<li>{P.esc(x)}</li>" for x in b) + "</ul>"
     c = t["ctx"]
     facts = [f"Best move {c['mfe']:+.1f} points, worst {c['mae']:+.1f}" if c.get("mfe") is not None and c.get("mae") is not None and c.get("traded") else "", f"VIX {c['vix']:.1f}" if c.get("vix") else "",
              f"First 15 minutes moved {c['first15_range']:.1f} points" if c.get("first15_range") else "", P.esc(c.get("news") or "")]
+    if c.get("mfe") and c.get("traded") and c["mfe"] > 0:
+        top = c["mfe"] * u["pt"] * t["contracts"]
+        if top >= t["net"] > 0:
+            facts.insert(1, f"kept {t['net'] / top * 100:.0f}% of the ${top:,.0f} it was up at its best")
+        elif t["net"] <= 0:
+            facts.insert(1, f"it was up ${top:,.0f} at its best")
     facts = [f for f in facts if f]
     h += f'<div class="jq">Market that day</div><p>{" · ".join(facts)}</p>' if facts else ""
     return h + f'<details class="hot"><summary>Full log</summary><p class="dim">{P.esc(t["note"])}</p></details></div>'
@@ -215,6 +238,16 @@ def week_card(ts, now):
     return P.card("Sunday report", h, "Paper and script results, the same ones the Trading page counts. Replays made with newer rules are left out. The Dec 16 live loss is included in the start-to-date total.", "wide", "j-week")
 
 
+def grade_test(lab):
+    """Do the grades mean anything? The same rules (without news and VIX) on every replayed trade of the last 60 days."""
+    out = {}
+    for mk, u in UNIT.items():
+        for f in ((lab or {}).get(mk) or {}).get("facts", []):
+            miss = sum([f["push"] is None or f["push"] < 2, f["chase"] > u["gap"], f["risk"] > RISK_OK, f["risk"] / (6 * u["pt"]) > u["gap"] * 1.5])
+            out.setdefault("A+" if miss == 0 else "A" if miss == 1 else "B" if miss == 2 else "C", []).append(f["net"])
+    return out
+
+
 def grade_card(test):
     rows = [(g, test[g]) for g in ("A+", "A", "B", "C") if test.get(g)]
     if not rows:
@@ -225,32 +258,163 @@ def grade_card(test):
           f'<li>The stop risks ${RISK_OK:.0f} or less, and is at most 1.5x as far away as the first target.</li><li>No big news that day, and VIX is under 20.</li></ul>')
     top, low = rows[0], rows[-1]
     av = lambda v: sum(v) / len(v)
-    few = min(len(top[1]), len(low[1])) < 20
-    word = "There are too few trades in some grades to trust this yet." if few else "Better grades did make more so far." if av(top[1]) > av(low[1]) else "Better grades have not made more so far, so don't skip trades because of a grade."
-    return P.card("Do better setups win more?", h + f'<p>{word}</p><div class="fine">The setup rules (without news and VIX) on {sum(len(v) for _, v in rows)} trades in your permanent log, replayed on Yahoo prices.</div>',
+    few = min(len(top[1]), len(low[1])) < MIN_N
+    avg = f"{top[0]} setups averaged {P.money(av(top[1]))} a trade and {low[0]} setups {P.money(av(low[1]))}"
+    word = "There are too few trades in some grades to trust this yet." if few else f"Yes, so far. {avg}." if av(top[1]) > av(low[1]) else f"No. {avg}, so don't skip trades because of a grade."
+    return P.card("Do better setups win more?", h + f'<p>{word}</p><div class="fine">The setup rules (without news and VIX) on the {sum(len(v) for _, v in rows)} trades of the 60-day replay, Nasdaq and gold together.</div>',
                   "The grade counts how many fixed rules a setup passed: A+ all, A one miss, B two, C three or more. The rules are common sense, not proven, so this table checks them.", "wide", "j-grade")
 
 
+def day_card(d, x, now, ctx, first):
+    """One finished day: Nasdaq in the morning and gold that night, with the day's totals on top."""
+    m, dt, counted = P.money, datetime.strptime(d, "%Y-%m-%d"), [t for t in x if t["counted"]]
+    net, risks = sum(t["net"] for t in counted), [t["risk"] for t in counted]
+    k = lambda l, v, s, c="": f'<div class="k"><div class="kl">{l}</div><div class="kv {c}">{v}</div><div class="ks">{s}</div></div>'
+    known = [r for r in risks if r]
+    h = '<div class="kgrid jday">' + k("P&L for the day", m(net), f"{len(counted)} trade{'s' if len(counted) != 1 else ''} counted", "up" if net >= 0 else "down")
+    h += k("Risked", m(sum(known), False) if known else "not logged", "all stops together" if len(known) == len(risks) else f"{len(known)} of {len(risks)} trades logged")
+    h += k("Contracts", str(sum(t["contracts"] for t in counted)), ", ".join(f'{UNIT[mk]["name"]} {sum(t["contracts"] for t in counted if t["mk"] == mk)}' for mk in UNIT if any(t["mk"] == mk for t in counted)) or "none")
+    h += "</div>"
+    for mk, u in UNIT.items():
+        if dt.weekday() in P.WINDOWS[mk]["days"] and not any(t["mk"] == mk for t in x):
+            why = (ctx[mk].get(d) or {}).get("reason")
+            wait = mk == "gold" and now < (dt + timedelta(days=1, hours=9)).replace(tzinfo=P.NY)
+            h += f'<p class="dim">{u["name"]}: {"its result is not in yet, it usually arrives by 9 AM" if wait else "no trade logged" + (f" ({P.esc(why)})" if why else "")}.</p>'
+    worst = min(x, key=lambda t: t["net"])
+    tips = better(worst) if worst["net"] < 0 else []
+    h += f'<p class="jles"><b>Lesson of the day:</b> {P.esc(tips[0]) if tips else "The plan did its job. Nothing in the numbers says to change it."}</p>'
+    return (f'<details class="card wide jd" id="j-{d}"{" open" if first else ""}><summary><span><b>{dt:%A, %b %-d}</b><small>{" + ".join(dict.fromkeys(UNIT[t["mk"]]["name"] for t in x))}</small></span>'
+            f'<b class="{"up" if net >= 0 else "down"}">{m(net)}</b></summary>' + h + "".join(entry_html(t) for t in x)
+            + f'<div class="jq">My notes</div><textarea class="jn" data-d="{d}" rows="3" placeholder="What did you notice? Saved on this device only." aria-label="My notes for {dt:%b %-d}"></textarea></details>')
+
+
+def live_days(ts, mk):
+    """{day: dollars} of the paper record. The Dec 16 live day is left out: its loss came from an order error, not the script."""
+    out = {}
+    for t in ts:
+        if t["mk"] == mk and t["counted"] and t["kind"] != "Live eval":
+            out[t["day"]] = out.get(t["day"], 0) + t["net"]
+    return dict(sorted(out.items()))
+
+
+def health(ts, lab, mk):
+    """Is the paper record in line with the 60-day replay? Draws 4,000 random runs of the same length from the replay."""
+    live = live_days(ts, mk)
+    past = {}
+    for f in ((lab or {}).get(mk) or {}).get("facts", []):
+        past[f["day"]] = past.get(f["day"], 0) + f["net"]
+    old = [v for d, v in past.items() if d not in live]
+    if not live or len(old) < 10:
+        return None
+    n, avg, rnd = len(live), sum(live.values()) / len(live), random.Random(7)
+    low = sum(sum(rnd.choices(old, k=n)) / n <= avg for _ in range(4000)) / 4000
+    both = [d for d in live if d in past]
+    drift = sum(live[d] - past[d] for d in both) / len(both) if both else None
+    word, color = ("Warning", "#f87171") if low < .05 else ("Watch it", "#fbbf24") if low < .2 else ("Healthy", "#4ade80")
+    return {"n": n, "avg": avg, "old": sum(old) / len(old), "low": low, "word": word, "color": color, "drift": drift, "both": len(both), "live": live}
+
+
+def health_card(ts, lab):
+    h, m = "", P.money
+    for mk, u in UNIT.items():
+        x = health(ts, lab, mk)
+        if not x:
+            continue
+        v = list(x["live"].values())
+        won, lost = sum(a for a in v if a > 0), -sum(a for a in v if a < 0)
+        pf = won / lost if lost else 99
+        run = top = dip = 0
+        for a in v:
+            run += a
+            top = max(top, run)
+            dip = max(dip, top - run)
+        checks = [(x["n"] >= READY_DAYS, f'{x["n"]} of {READY_DAYS} trading days recorded'), (sum(v) > 0, f"Total so far {m(sum(v))}"),
+                  (pf >= READY_PF, f"Made ${pf:.2f} for every $1 lost (needs {READY_PF:.2f})" if lost else "No losing day yet"), (min(v) >= READY_WORST, f"Worst day {m(min(v))} (limit {m(READY_WORST)})"),
+                  (dip < 1500, f"Deepest dip {m(-dip)} (limit −$1,500 of the $2,000 allowed)"), (P.eval_sim(list(x["live"].items()))["passes"] > 0, "Passed a practice 50K evaluation on paper"),
+                  (x["low"] >= .2, "In line with the replay")]
+        ok = sum(a for a, _ in checks)
+        h += (f'<div class="jt"><div class="jth"><b>{u["name"]}</b><em class="jg" style="background:{x["color"]};color:#111">{x["word"]}{" (early)" if x["n"] < READY_DAYS else ""}</em></div>'
+              f'<p>Averages <b>{m(x["avg"])}</b> a day on paper against <b>{m(x["old"])}</b> in the replay. A normal run of {x["n"]} days does this badly or worse <b>{x["low"] * 100:.0f}%</b> of the time.</p>'
+              + (f'<p>On the same {x["both"]} days, paper made <b>{m(x["drift"])}</b> a day {"more" if x["drift"] >= 0 else "less"} than the replay.</p>'.replace("−", "").replace("+", "") if x["drift"] is not None else "")
+              + f'<div class="jq">Ready for a broker? {ok} of {len(checks)}</div><ul class="jc">' + "".join(f'<li>{"✅" if a else "❌"} {b}</li>' for a, b in checks) + "</ul></div>")
+    return P.card("Script health and broker check", h, "Compares the paper record with the last 60 days replayed under today's rules. Healthy: a normal stretch. Watch it: only 1 in 5 stretches is this bad. Warning: 1 in 20. "
+                  "Paper fills are kinder than real ones, so passing every check is the least it should do, not a promise.", "wide", "j-health") if h else ""
+
+
+def evidence_card(lab):
+    """What each script rule saved, and what new rules would have done, on the 60-day replay."""
+    h, m, wins = "", P.money, []
+    for mk, u in UNIT.items():
+        L = (lab or {}).get(mk) or {}
+        facts = L.get("facts", [])
+        if not facts:
+            continue
+        rows, groups = "", {}
+        for s in L.get("skips", []):
+            name = "Wait for the next candle to confirm" if "confirm" in s["why"] else "Skip closes just past the 7:30-9:30 level" if "pts past" in s["why"] else "Skip small breakout candles"
+            groups.setdefault(name, []).append(s["net"])
+        for name, v in groups.items():
+            t = sum(v)
+            word, c = ("Too few to say", "") if len(v) < MIN_N else ("Little effect", "") if abs(t) < 500 else ("Keep it", "up") if t < 0 else ("Look again", "down")
+            rows += f'<tr><td>{name}<small>in the script now · skipped {len(v)}</small></td><td>{"saved" if t < 0 else "cost"} {m(abs(t), False)}</td><td class="{c}"><b>{word}</b></td></tr>'
+        mid = facts[len(facts) // 2]["day"]
+        tests = [(f'Skip entries over {u["gap"]:.0f} points past the line', lambda f: f["chase"] > u["gap"]), (f"Skip trades risking over ${RISK_OK:.0f}", lambda f: f["risk"] > RISK_OK),
+                 ("Skip breakout candles under 2x average", lambda f: f["push"] is not None and f["push"] < 2), (f'Skip entries after {datetime.strptime(LATE[mk], "%H:%M"):%-I:%M %p}', lambda f: f["time"] > LATE[mk]),
+                 ("No buys", lambda f: f["side"] == "long"), ("No sells", lambda f: f["side"] == "short")]
+        if any(f["try"] > 1 for f in facts):
+            tests.append(("No second trade in a night", lambda f: f["try"] > 1))
+        for name, hit in tests:
+            out = [f for f in facts if hit(f)]
+            a, b = -sum(f["net"] for f in out if f["day"] < mid), -sum(f["net"] for f in out if f["day"] >= mid)
+            word, c = ("Too few to say", "") if len(out) < MIN_N else ("Worth testing", "up") if a > 0 and b > 0 else ("Don't add", "down") if a + b <= 0 else ("Mixed", "")
+            if word == "Worth testing":
+                wins.append(f'{u["name"]}: {name[0].lower() + name[1:]}')
+            rows += f'<tr><td>{name}<small>idea · would skip {len(out)} of {len(facts)}</small></td><td>{m(a + b)}</td><td class="{c}"><b>{word}</b></td></tr>'
+        won, lost = [f for f in facts if f["net"] > 0], [f for f in facts if f["net"] <= 0]
+        kept = sum(f["net"] for f in won) / max(sum(f["best"] for f in won), 1) * 100
+        near = sum(f["best"] >= u["gap"] * u["pt"] * 6 * .7 for f in lost)
+        h += (f'<div class="jt"><div class="jth"><b>{u["name"]}</b><span>{len(facts)} replayed trades, 60 days</span></div><table class="jl jr"><tr><th>Rule</th><th>Effect</th><th>Verdict</th></tr>{rows}</table>'
+              f'<div class="jq">Exits</div><p>Winners kept <b>{kept:.0f}%</b> of their best point. <b>{near}</b> of {len(lost)} losers were at least 70% of the way to Target 1 first.</p></div>')
+    if not h:
+        return ""
+    top = f'<p><b>{"Worth testing: " + "; ".join(wins) + "." if wins else "No new rule helped in both halves of the last 60 days, so the evidence says leave the scripts alone for now."}</b></p>'
+    return P.card("Add or remove from the scripts?", top + h + '<div class="jq">My add or remove list</div><textarea class="jn" data-d="rules" rows="3" placeholder="Ideas to test. Saved on this device only." aria-label="My add or remove list"></textarea>',
+                  "Worth testing means skipping those trades would have helped in both halves of the last 60 days. With this many ideas checked, one or two can look good by luck, so test an idea on paper before a script changes. "
+                  "Each skipped setup is counted on its own, before slippage.", "wide", "j-rules")
+
+
 def build(panels):
-    global P
+    global P, PROVEN
     P = panels
     now = datetime.now(P.NY)
-    ts, test = load()
-    days = {}
+    try:
+        lab = P.lab_data(now)
+    except Exception as e:
+        print("journal lab", type(e).__name__, str(e)[:100])
+        lab = {}
+    ts = load(lab)
+    g = grade_test(lab)
+    best, worst = (g.get(k, []) for k in ("A+", "C"))
+    PROVEN = sum(best) / len(best) > sum(worst) / len(worst) if min(len(best), len(worst)) >= MIN_N else None
+    rd = lambda f: json.loads((P.REPO / "paper-trading" / f).read_text()) if (P.REPO / "paper-trading" / f).exists() else {}
+    ctx, days = {"nasdaq": rd("select50k-context.json"), "gold": rd("gold-context.json")}, {}
     for t in ts:
         days.setdefault(t["day"], []).append(t)
-    body = ""
-    for i, (d, x) in enumerate(sorted(days.items(), reverse=True)):
-        dt, net = datetime.strptime(d, "%Y-%m-%d"), sum(t["net"] for t in x if t["counted"])
-        gold_day = dt.weekday() in P.WINDOWS["gold"]["days"]
-        waiting = gold_day and not any(t["mk"] == "gold" for t in x) and now < (dt + timedelta(days=1, hours=4)).replace(tzinfo=P.NY)
-        body += (f'<details class="card wide jd" id="j-{d}"{" open" if i == 0 else ""}><summary><span><b>{dt:%A, %b %-d}</b><small>{" + ".join(UNIT[t["mk"]]["name"] for t in x)}{" · gold still to come tonight" if waiting else ""}</small></span>'
-                 f'<b class="{"up" if net >= 0 else "down"}">{P.money(net)}</b></summary>' + "".join(entry_html(t) for t in x) +
-                 f'<div class="jq">My notes</div><textarea class="jn" data-d="{d}" rows="3" placeholder="What did you notice? Saved on this device only." aria-label="My notes for {dt:%b %-d}"></textarea></details>')
+    wait, done = "", []
+    for d, x in sorted(days.items(), reverse=True):
+        dt = datetime.strptime(d, "%Y-%m-%d")
+        # a day is written up once gold is finished: 4 AM the next morning
+        if dt.weekday() in P.WINDOWS["gold"]["days"] and now < (dt + timedelta(days=1, hours=4)).replace(tzinfo=P.NY):
+            wait += (f'<section class="card wide jwait"><b>{dt:%A}\'s journal comes out in the morning</b><p>It is written after gold finishes, by about 4 AM. So far: '
+                     + ", ".join(f'{UNIT[t["mk"]]["name"]} <b class="{"up" if t["net"] >= 0 else "down"}">{P.money(t["net"])}</b>' for t in x) + ".</p></section>")
+        else:
+            done.append((d, x))
+    cards = [day_card(d, x, now, ctx, i == 0) for i, (d, x) in enumerate(done)]
+    older = f'<h3 class="jold">Earlier days</h3>{"".join(cards[1:])}' if cards[1:] else ""
     (P.OUT / "journal.html").write_text(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{P.BRIEF_CSS}{P.EXTRA_CSS}{CSS}</style></head><body>
 <header><div><div class="kicker">TRADE JOURNAL</div><h1>Every trade, and why</h1></div><div class="updated">Updated {now:%-I:%M %p} NY</div></header>
-<div class="dash">{week_card(ts, now)}{body or '<section class="card wide">No trades logged yet.</section>'}{grade_card(test)}</div>
-<footer>Written from the scripts' own logs, no AI. Paper results. Hindsight always looks easy: test an idea in the What-if lab before changing a script.</footer>
+<div class="dash">{wait}{cards[0] if cards else '<section class="card wide">No trades logged yet.</section>'}{week_card(ts, now)}{health_card(ts, lab)}{evidence_card(lab)}{grade_card(g)}{older}</div>
+<footer>Written from the scripts' own logs, no AI. Paper results. Hindsight always looks easy: test an idea on paper before changing a script.</footer>
 <script>document.querySelectorAll('.jn').forEach(n => {{ const k = 'myos-journal-' + n.dataset.d; try {{ n.value = localStorage.getItem(k) || ''; }} catch (e) {{}}
   n.oninput = () => {{ try {{ n.value ? localStorage.setItem(k, n.value) : localStorage.removeItem(k); }} catch (e) {{}} }}; }});</script>
 </body></html>""")
@@ -260,9 +424,11 @@ CSS = """
 .dash { grid-template-columns: minmax(0, 1fr); } .dash > .card { min-width: 0; } .up { color: #4ade80; } .down { color: #f87171; }
 .jd > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 15px; } .jd > summary::-webkit-details-marker { display: none; } .jd small { display: block; font-size: 11.5px; font-weight: 500; color: rgba(255,255,255,.68); }
 .jt { background: rgba(0,0,0,.2); border: 1px solid rgba(255,255,255,.09); border-radius: 14px; padding: 12px; margin-top: 11px; } .jth { display: flex; flex-wrap: wrap; gap: 4px 9px; align-items: baseline; margin-bottom: 9px; } .jth b { font-size: 15px; } .jth span { font-size: 12px; color: rgba(255,255,255,.72); }
-.jg { font-style: normal; font-size: 11.5px; font-weight: 750; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.14); } .jth .jg { margin-left: auto; } .jg.gA { background: #4ade80; color: #0c2414; } .jg.gB { background: #fbbf24; color: #2a1c02; } .jg.gC { background: #f87171; color: #2c0808; }
+.jg { font-style: normal; font-size: 11.5px; font-weight: 750; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.14); } .jth .jg { margin-left: auto; } 
 .jq { font-size: 12px; font-weight: 750; color: #f9b862; margin: 12px 0 3px; } .jt p, .dash p { margin: 4px 0; font-size: 12.5px; } .jt ul { margin: 3px 0; padding-left: 17px; font-size: 12.5px; } .jt li { margin: 3px 0; } .jt ul.jc { list-style: none; padding: 0; }
 .jl { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 9px; font-variant-numeric: tabular-nums; } .jl th { font-size: 10.5px; color: rgba(255,255,255,.65); } .jl th, .jl td { text-align: right; padding: 5px 2px; border-bottom: 1px solid rgba(255,255,255,.08); } .jl th:first-child, .jl td:first-child { text-align: left; }
+.kgrid.jday { margin-top: 11px; } .jles { background: rgba(249,184,98,.13); border-radius: 11px; padding: 9px 11px; } .jwait { border-style: dashed; } .jold { font-size: 13px; margin: 6px 4px 0; }
+.jr td { vertical-align: top; } .jr td small { display: block; font-size: 11px; color: rgba(255,255,255,.66); } .jr td:nth-child(2), .jr td:last-child { white-space: nowrap; padding-left: 8px; }
 .jw { display: flex; justify-content: space-between; font-size: 13px; padding: 6px 2px; border-bottom: 1px solid rgba(255,255,255,.08); } .kgrid + .jw { margin-top: 8px; }
 @media (max-width: 560px) { .kgrid { grid-template-columns: 1fr 1fr; } }
 .jn { width: 100%; box-sizing: border-box; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: rgba(0,0,0,.28); color: #fff; font: 16px/1.4 -apple-system, sans-serif; padding: 9px 11px; }

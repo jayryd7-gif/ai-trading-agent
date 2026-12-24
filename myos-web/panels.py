@@ -4096,6 +4096,25 @@ def ratio_runs(M, mine, pv):
     return out
 
 
+def trade_facts(M, mine, cfg, pv):
+    """What each replayed trade looked like when it was taken, for the journal's evidence on script changes."""
+    out, tries = [], {}
+    for t in mine:
+        cs, d = t["candles"], 1 if t["direction"] == "long" else -1
+        i = next(i for i, (tt, _) in enumerate(cs) if tt == t["entry_time"])
+        b = i - 1 if cfg.get("confirm") in (True, d) else i        # the breakout candle (the entry is one later when it waits)
+        size = lambda c: abs(c.close - (c.open if c.open is not None else c.close))
+        prior = [c for _, c in cs[max(b - cfg["lookback"], 0):b]]
+        avg = sum(size(c) for c in prior) / max(len(prior), 1)
+        best = max([d * ((c.high if d == 1 else c.low) - t["entry"]) for tt, c in cs[i + 1:] if tt <= t["exit_time"]] + [0])
+        tries[t["day"]] = tries.get(t["day"], 0) + 1
+        out.append({"day": t["day"].isoformat(), "net": round(t["net"], 2), "side": t["direction"], "time": t["entry_time"].strftime("%H:%M"), "try": tries[t["day"]],
+                    "risk": round(abs(t["entry"] - t["stop"]) * pv * M.CONTRACTS, 2), "push": round(size(cs[b][1]) / avg, 2) if avg else None,
+                    "chase": round(d * (t["entry"] - (t["top"] if d == 1 else t["bottom"])), 2), "best": round(best * pv * M.CONTRACTS, 2),
+                    "line": round(t["top"] if d == 1 else t["bottom"], 2), "entry": t["entry"], "stop": t["stop"]})
+    return out
+
+
 def ratio_block(runs, since, days):
     """One market's table: every ratio on the same trades, next to what the script does now."""
     rows, half = [], {}
@@ -4153,10 +4172,10 @@ Yahoo 5-minute prices, no slippage. A short window can flatter a ratio by luck.<
 
 def lab_data(now):
     """Re-runs the MAMBA rules on the last 60 days of 5-minute prices with several stop rules (cached 3 hours)."""
-    lab = load_state("lab6", None)
+    lab = load_state("lab8", None)
     try:
         if lab and (now - datetime.fromisoformat(lab["built"])).total_seconds() < 3 * 3600:
-            save_state("lab6", lab)  # keep it on the live site so the next run can reuse it
+            save_state("lab8", lab)  # keep it on the live site so the next run can reuse it
             return lab
     except Exception:
         pass
@@ -4172,7 +4191,7 @@ def lab_data(now):
         except Exception:
             continue
         ok = WINDOWS[market]["days"]
-        stops, replays, skips, ratios = {}, [], [], {}
+        stops, replays, skips, ratios, facts = {}, [], [], {}, []
         for label, extra in LAB_STOPS[market]:
             try:
                 M.mamba(market, data, 60, **dict(cfg, **extra))
@@ -4186,15 +4205,16 @@ def lab_data(now):
             if label == LAB_BASE[market]:
                 replays = [replay_item(t) for t in mine[-14:]]
                 ratios = ratio_runs(M, mine, POINT_VALUE[market])
+                facts = trade_facts(M, mine, cfg, POINT_VALUE[market])
                 skips = [{"day": x["day"].isoformat(), "side": x["direction"], "time": x["time"].strftime("%H:%M"),
                           "why": x["why"], "net": x["net"]}
                          for x in getattr(M.mamba, "skips", []) if x["day"].weekday() in ok]
-        out[market] = {"stops": stops, "replays": replays, "skips": skips, "ratios": ratios}
+        out[market] = {"stops": stops, "replays": replays, "skips": skips, "ratios": ratios, "facts": facts}
     if (lab or {}).get("nasdaq") and "nasdaq" not in out:
         out["nasdaq"] = lab["nasdaq"]
     if (lab or {}).get("gold") and "gold" not in out:
         out["gold"] = lab["gold"]
-    save_state("lab6", out)
+    save_state("lab8", out)
     return out
 
 
@@ -5642,9 +5662,9 @@ def build_insights():
 
 
 def build_journal():
-    """Every trade explained, plus the Sunday report (see journal.py)."""
-    import journal
-    journal.build(sys.modules[__name__])
+    """Every trade explained, plus the Sunday report (see tradejournal.py)."""
+    import tradejournal
+    tradejournal.build(sys.modules[__name__])
 
 
 def build_agents():

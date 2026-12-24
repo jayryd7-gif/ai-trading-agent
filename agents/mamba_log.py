@@ -149,16 +149,19 @@ def why(market, t):
     idx = next((i for i, (tt, _) in enumerate(cs) if tt == t["entry_time"]), None)
     reasons = [f"{'Long' if d == 1 else 'Short'}: price broke the last 30 minutes' {side} "
                f"({line:.2f}) after the {t['start']:%H:%M} open."]
+    waited = market == "nasdaq"        # only the Nasdaq rules wait for the next candle to confirm (SETTINGS / CHANGES)
     if idx is not None and idx >= 7:
-        prev = [c for _, c in cs[idx - 7:idx - 1]]
-        bt, bc = cs[idx - 1]           # the breakout candle (the entry candle confirmed it)
+        b = idx - 1 if waited else idx  # the breakout candle: gold enters at its close
+        prev = [c for _, c in cs[b - 6:b]]
+        bt, bc = cs[b]
         avg = sum(abs(c.close - (c.open or c.close)) for c in prev) / len(prev)
         body = abs(bc.close - (bc.open or bc.close))
         if avg > 0:
             reasons.append(f"The {bt:%H:%M} breakout candle closed at {bc.close:.2f} with a body "
                            f"{body / avg:.1f}x the average of the 6 candles before it (strong push).")
         reasons.append(f"The next candle ({t['entry_time']:%H:%M}) also closed past the line, "
-                       "confirming it was not a fakeout, so it entered there.")
+                       "confirming it was not a fakeout, so it entered there." if waited else
+                       "It entered when that candle closed.")
     pre = [c for tt, c in cs if t["start"] - timedelta(hours=2) <= tt < t["start"]]
     if pre and market == "nasdaq":
         key = max(c.high for c in pre) if d == 1 else min(c.low for c in pre)
