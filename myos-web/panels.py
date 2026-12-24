@@ -977,7 +977,7 @@ BRIEF5_CSS = """
 
 
 # ---------------------------------------------------------------- search across every page
-SEARCH_PAGES = [("brief", "Brief"), ("daily", "Daily"), ("weather", "Weather"), ("learn", "Learn"), ("crypto", "Crypto"), ("metals", "Metals"), ("world", "World"),
+SEARCH_PAGES = [("brief", "Brief"), ("daily", "Daily"), ("weather", "Weather"), ("learn", "Learn"), ("crypto", "Crypto"), ("metals", "Metals"), ("world", "World"), ("insights", "Insights"),
                 ("trading", "Trading"), ("business", "Business"), ("links", "Links")]
 CARD_RE = re.compile(r'<(section|div|article)( class="(?:card|story)(?:\s[^"]*)?")(\s+id=["\'][^"\']*["\'])?')
 HASH_JS = """<script id="hashgo">(() => {
@@ -3163,6 +3163,7 @@ def options_html(now):
     return f"""<div class="mkt" id="m-options">
 <header><div><div class="kicker">OPTIONS · PAPER ACCOUNTS</div><h1>Wheel and condors</h1></div>
 <div class="updated">Updated {now:%-I:%M %p} NY</div></header>
+{attention_html(now)}
 {parts or '<section class="card"><p class="note">No options accounts found.</p></section>'}
 </div>"""
 
@@ -3173,6 +3174,357 @@ WEEK_CSS = """
 .mvp { background: #f4f2ee; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
 .seg { flex-wrap: wrap; width: auto; max-width: max-content; }
 .seg button { padding: 6px 12px; }
+"""
+
+
+# ---- Trading > Options: what needs attention
+
+CLOSE_CALL = 0.3    # "close" = less room to the strike than this share of a normal swing by expiry
+
+
+def swing_pct(q, dte):
+    """A normal swing (one standard deviation, in %) between now and expiry, from the last 2 months of closes."""
+    c = (q or {}).get("closes") or []
+    r = [math.log(b / a) for a, b in zip(c, c[1:]) if a and b]
+    if len(r) < 10:
+        return None
+    m = sum(r) / len(r)
+    sd = math.sqrt(sum((x - m) ** 2 for x in r) / (len(r) - 1))
+    return sd * math.sqrt(max(dte, 1) * 252 / 365) * 100
+
+
+def attention_rows(now):
+    """Every open option position in the three paper accounts, checked against that account's own exit rules
+    (agents/wheel_rules.py and agents/condor_trader.py). Level 2 = act or watch now, 1 = getting close, 0 = fine."""
+    # (share of the credit to keep before closing, days left when the bot closes, stop as a multiple of the credit)
+    rules = {"wheel": (0.50, 21, None), "wheel-ryan": (0.80, None, None), "condor": (0.50, 14, 2.0)}
+    states = {}
+    for folder, _ in OPTION_ACCOUNTS:
+        try:
+            states[folder] = json.loads((REPO / "paper-trading" / folder / "state.json").read_text())
+        except Exception:
+            pass
+    prefetch({s for st in states.values() for s in st.get("positions", {})})
+    rows = []
+    for folder, short in OPTION_ACCOUNTS:
+        st = states.get(folder) or {}
+        tp, exit_dte, stop = rules[folder]
+        asof = (st.get("history") or [{}])[-1].get("date", "")
+        for sym, p in st.get("positions", {}).items():
+            q = q_or_none(sym)
+            price = q["price"] if q else None
+            flags, strikes = [], []          # flags: (level, text)
+            opt = p if folder == "condor" else p.get("opt")
+            shares = 0 if folder == "condor" else p.get("shares", 0)
+            if folder == "condor":
+                what = f'${p["long_put"]:g}/{p["short_put"]:g} puts + ${p["short_call"]:g}/{p["long_call"]:g} calls'
+                strikes = [("put", p["short_put"]), ("call", p["short_call"])]
+            elif opt:
+                what = f'{opt.get("qty", 1)} {opt["kind"]} ${opt["K"]:g}' + (f' + {shares} shares' if shares else "")
+                strikes = [(opt["kind"], opt["K"])]
+            else:
+                what = f"{shares} shares, no call sold"
+                flags.append((1, "No call sold on these shares, so they earn nothing extra right now."))
+            dte = kept = room = swing = None
+            if opt:
+                dte = (datetime.strptime(opt["exp"], "%Y-%m-%d").date() - now.date()).days
+                if opt.get("credit") and opt.get("mark") is not None:
+                    kept = (opt["credit"] - opt["mark"]) / opt["credit"]
+                swing = swing_pct(q, dte)
+                if price:
+                    side, K = min(strikes, key=lambda x: (price - x[1]) if x[0] == "put" else (x[1] - price))
+                    room = ((price - K) if side == "put" else (K - price)) / price * 100
+                    if room < 0 and folder == "condor":
+                        flags.append((2, f"Price is past the ${K:g} {side}, outside the profit zone."))
+                    elif room < 0 and side == "put":
+                        flags.append((2, f"Price is below ${K:g}. If it stays there, you buy 100 shares per contract at ${K:g}."))
+                    elif room < 0:
+                        flags.append((1, f"Price is above ${K:g}. If it stays there, the shares get sold at ${K:g}."))
+                    elif swing and room < swing * CLOSE_CALL:
+                        flags.append((1, f"Only {room:.1f}% from the ${K:g} {side}. A normal swing by expiry is about {swing:.0f}%."))
+                if dte < 0:
+                    flags.append((2, "Expired. The next paper run will settle it."))
+                elif exit_dte is not None:
+                    left = dte - exit_dte
+                    if left <= 0:
+                        flags.append((1, f"{dte} days left: at the {exit_dte}-day exit rule, so expect the bot to act."))
+                    elif left <= 5:
+                        flags.append((1, f"{exit_dte}-day exit rule starts in {left} day{'s' if left != 1 else ''}."))
+                elif dte <= 7:
+                    flags.append((1, f"Expires in {dte} day{'s' if dte != 1 else ''}."))
+                if stop and opt.get("mark") is not None and opt["mark"] >= opt["credit"] * stop:
+                    flags.append((2, f"At the stop: closing costs {opt['mark'] / opt['credit']:.1f}x what was collected."))
+                elif stop and opt.get("mark") is not None and opt["mark"] >= opt["credit"] * stop * 0.75:
+                    flags.append((1, f"Near the stop: closing costs {opt['mark'] / opt['credit']:.1f}x what was collected (stop is {stop:g}x)."))
+                if kept is not None and kept >= tp:
+                    flags.append((1, f"Profit goal reached ({tp:.0%}), so expect the bot to close it."))
+                elif kept is not None and kept >= tp * 0.8:
+                    flags.append((1, f"Almost at the {tp:.0%} profit goal."))
+            if shares and price and p.get("basis"):
+                if price < p["basis"]:
+                    flags.append((1, f'Shares are {(1 - price / p["basis"]) * 100:.1f}% below break-even (${p["basis"]:.2f} after premiums).'))
+            if not q:
+                flags.append((1, "No live price right now, so the distance can't be checked."))
+            rows.append({"sym": sym, "acct": short, "what": what, "dte": dte, "exp": opt["exp"] if opt else "", "price": price,
+                         "room": room, "swing": swing, "kept": kept, "tp": tp, "flags": sorted(flags, key=lambda f: -f[0]),
+                         "level": max([f[0] for f in flags] or [0]), "asof": asof})
+    return sorted(rows, key=lambda r: (-r["level"], r["dte"] if r["dte"] is not None else 999))
+
+
+def attention_html(now):
+    rows = attention_rows(now)
+    if not rows:
+        return '<section class="card" id="opt-attn"><h2>What needs attention</h2><p class="note">No open option positions.</p></section>'
+    color, word = {2: "#dc2626", 1: "#f59e0b", 0: "#16a34a"}, {2: "Needs attention", 1: "Keep an eye on", 0: "Fine"}
+    n = {k: sum(r["level"] == k for r in rows) for k in (2, 1, 0)}
+    out = ""
+    for r in rows:
+        facts = []
+        if r["dte"] is not None:
+            facts.append(("Days left", str(max(r["dte"], 0)), f'{datetime.strptime(r["exp"], "%Y-%m-%d"):%b %-d}'))
+        if r["price"]:
+            facts.append(("Price now", f'${r["price"]:,.2f}', ""))
+        if r["room"] is not None:
+            facts.append(("Room to strike", f'{r["room"]:.1f}%', f'normal swing {r["swing"]:.0f}%' if r["swing"] else ""))
+        if r["kept"] is not None:
+            facts.append(("Profit so far", f'{r["kept"]:.0%}', f'goal {r["tp"]:.0%} of premium'))
+        why = "".join(f"<li>{esc(t)}</li>" for _, t in r["flags"]) or "<li>Nothing to do.</li>"
+        out += (f'<div class="oa" style="border-left-color:{color[r["level"]]}"><div class="oah"><b>'
+                f'<a href="{esc(chart_url(r["sym"]))}">{esc(r["sym"])}</a></b><span>{esc(r["what"])}</span>'
+                f'<i style="color:{color[r["level"]]}">{word[r["level"]]}</i></div><div class="oaa">{esc(r["acct"])}</div>'
+                f'<div class="oaf">' + "".join(f'<div><small>{esc(a)}</small><strong>{esc(b)}</strong><small>{esc(c)}</small></div>'
+                                              for a, b, c in facts) + f'</div><ul>{why}</ul></div>')
+    asof = min((r["asof"] for r in rows if r["asof"]), default="")
+    when = f'{datetime.strptime(asof, "%Y-%m-%d"):%b %-d}' if asof else "the last paper run"
+    return (f'<section class="card" id="opt-attn"><h2>What needs attention</h2><div class="oas">'
+            + "".join(f'<span><i style="background:{color[k]}"></i>{n[k]} {word[k].lower()}</span>' for k in (2, 1, 0))
+            + f'</div>{out}<p class="fine">Paper accounts only. Stock prices are the newest from Yahoo; profit so far uses option '
+              f'prices from {esc(when)}. Checked against each account\'s own exit rules. "Normal swing" is an estimate from the '
+              f'last 2 months of price moves, not a prediction.</p></section>')
+
+
+ATTN_CSS = """
+.oas { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; font-weight: 600; margin-bottom: 10px; }
+.oas i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.oa { border-left: 4px solid; border-radius: 10px; background: rgba(255,255,255,.55); padding: 10px 12px; margin-bottom: 8px; }
+.oah { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; } .oah b a { color: inherit; text-decoration: none; font-size: 15px; }
+.oah span { font-size: 12.5px; } .oah i { margin-left: auto; font-style: normal; font-weight: 700; font-size: 11.5px; }
+.oaa { font-size: 11px; color: #6b6862; }
+.oaf { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; margin: 8px 0 6px; }
+.oaf small { display: block; font-size: 10.5px; color: #6b6862; } .oaf strong { font-size: 15px; font-variant-numeric: tabular-nums; }
+.oa ul { margin: 0; padding-left: 17px; font-size: 12.5px; }
+"""
+
+
+# ---- Daily: evening check-in (answers stay on the device, never in the page or the repo)
+
+def checkin_html():
+    days = {}
+    for key, m in TRADE_MARKETS.items():
+        for t in trades(m):
+            if t["kind"] in ACCOUNT_KINDS:
+                days.setdefault(t["day"], {})[key] = round(days.get(t["day"], {}).get(key, 0) + t["net"], 2)
+    return ('<section class="card wide" id="checkin"><div class="chead"><h2>Evening check-in</h2></div><div id="cibox"></div></section>'
+            + CHECKIN_JS.replace("__DAYS__", json.dumps(days)))
+
+
+CHECKIN_JS = r"""<script>
+(() => {
+  const KEY = 'myos-checkin', PL = __DAYS__, box = document.getElementById('cibox');
+  const MOOD = ['Rough', 'Okay', 'Good', 'Great'], PLAN = ['Yes', 'Partly', 'No'];
+  let all = {}; try { all = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const nyDay = back => { // before 4 AM New York still counts as the evening before
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23'})
+      .formatToParts(new Date()).map(x => [x.type, x.value]));
+    const d = new Date(Date.UTC(+p.year, +p.month - 1, +p.day)); d.setUTCDate(d.getUTCDate() - (+p.hour < 4 ? 1 : 0) - back);
+    return d.toISOString().slice(0, 10); };
+  const nice = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', {timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric'});
+  const usd = v => (v < 0 ? '−$' : '+$') + Math.abs(v).toLocaleString('en-US', {maximumFractionDigits: 0});
+  const net = d => PL[d] ? Object.values(PL[d]).reduce((a, b) => a + b, 0) : null;
+  const full = e => e && e.mood != null && e.plan != null;
+  let back = 0, ok = true;
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(all)); ok = true; } catch (e) { ok = false; } };
+  const btns = (name, opts, v) => '<div class="cib">' + opts.map((o, i) => '<button data-q="' + name + '" data-v="' + i + '" aria-pressed="' + (v === i) + '" class="' + (v === i ? 'on' : '') + '">' + o + '</button>').join('') + '</div>';
+  const pl = d => { const p = PL[d]; return p ? Object.keys(p).map(k => (k === 'gold' ? 'Gold ' : 'Nasdaq ') + '<b class="' + (p[k] >= 0 ? 'up' : 'down') + '">' + usd(p[k]) + '</b>').join(' · ') : ''; };
+  function state() {
+    const d = nyDay(back), e = all[d], el = document.getElementById('cist'); if (!el) return;
+    el.textContent = !ok ? 'Could not save on this device.' : full(e) ? '✓ Saved on this device' : e ? 'Saved so far. Answer both questions to count this day.' : '';
+  }
+  function insight() {
+    const ds = Object.keys(all).filter(d => full(all[d])).sort();
+    let n = 0, d = back === 0 && !full(all[nyDay(0)]) ? 1 : 0; while (full(all[nyDay(d)])) { n++; d++; }
+    const g = PLAN.map((_, i) => ds.filter(x => all[x].plan === i && net(x) !== null).map(net));
+    const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+    const off = g[1].concat(g[2]);
+    const cmp = g[0].length >= 5 && off.length >= 5
+      ? 'Average paper result: <b>' + usd(avg(g[0])) + '</b> on days you followed the plan (' + g[0].length + ') and <b>' + usd(avg(off)) + '</b> on days you didn\'t fully (' + off.length + '). A pattern to think about, not proof.'
+      : 'Plan vs results shows up after 5 trading days of each kind (now ' + g[0].length + ' followed, ' + off.length + ' not fully).';
+    return '<div class="cii"><div><b>' + n + '</b> day' + (n === 1 ? '' : 's') + ' in a row · <b>' + ds.length + '</b> check-in' + (ds.length === 1 ? '' : 's') + '</div><div class="dim">' + cmp + '</div></div>';
+  }
+  const past = () => { const ds = Object.keys(all).sort().reverse().filter(d => d !== nyDay(back)).slice(0, 60);
+    return ds.length ? '<details class="cip"><summary>Past check-ins (' + ds.length + ')</summary>' + ds.map(d => { const e = all[d];
+      return '<div class="cir"><b>' + nice(d) + '</b><span>' + (e.mood != null ? MOOD[e.mood] : '–') + ' · plan: ' + (e.plan != null ? PLAN[e.plan] : '–') + (pl(d) ? ' · ' + pl(d) : '') + '</span>' + (e.note ? '<p>' + esc(e.note) + '</p>' : '') + '</div>'; }).join('')
+      + '</details>' : ''; };
+  function extra() { document.getElementById('ciextra').innerHTML = insight() + past(); state(); }
+  function draw() {
+    const d = nyDay(back), e = all[d] || {};
+    box.innerHTML = '<div class="cid"><button data-back="0" class="' + (back ? '' : 'on') + '">Today</button><button data-back="1" class="' + (back ? 'on' : '') + '">Yesterday</button><span>' + nice(d) + '</span></div>'
+      + (pl(d) ? '<div class="cipl">Paper trades: ' + pl(d) + '</div>' : '')
+      + '<div class="ciq">How did the day go?</div>' + btns('mood', MOOD, e.mood)
+      + '<div class="ciq">Did you follow your plan?</div>' + btns('plan', PLAN, e.plan)
+      + '<label class="ciq" for="cinote">One lesson from today</label><textarea id="cinote" rows="2" maxlength="500" placeholder="Optional">' + esc(e.note || '') + '</textarea>'
+      + '<div class="cist" id="cist" role="status"></div><div id="ciextra"></div>'
+      + '<div class="cif"><button id="cicopy">Copy all check-ins</button><span>Private: saved only on this device, so your phone and Mac each keep their own.</span></div>';
+    document.getElementById('cinote').oninput = ev => { const x = all[d] || (all[d] = {}); x.note = ev.target.value; if (!x.note && x.mood == null && x.plan == null) delete all[d]; save(); state(); };
+    extra();
+  }
+  box.onclick = ev => { const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.back != null) { back = +b.dataset.back; draw(); return; }
+    if (b.id === 'cicopy') { const t = Object.keys(all).sort().map(d => { const e = all[d]; return d + ' | ' + (MOOD[e.mood] || '-') + ' | plan: ' + (PLAN[e.plan] || '-') + ' | ' + (e.note || ''); }).join('\n');
+      const done = m => { b.textContent = m; setTimeout(() => { b.textContent = 'Copy all check-ins'; }, 2000); };
+      const old = () => { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); let r = false; try { r = document.execCommand('copy'); } catch (e) {} a.remove(); done(r ? 'Copied' : 'Copy failed'); };
+      if (!t) done('Nothing to copy yet'); else if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => done('Copied'), old); else old(); return; }
+    if (b.dataset.q) { const d = nyDay(back), x = all[d] || (all[d] = {}); x[b.dataset.q] = +b.dataset.v; save();
+      box.querySelectorAll('[data-q="' + b.dataset.q + '"]').forEach(y => { y.classList.toggle('on', y === b); y.setAttribute('aria-pressed', y === b); }); extra(); }
+  };
+  let shown = nyDay(0); draw();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && nyDay(0) !== shown) { shown = nyDay(0); back = 0; draw(); } });
+})();
+</script>"""
+
+CHECKIN_CSS = """
+#checkin { grid-column: 1 / -1; }
+.cid, .cib { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .cid span { margin-left: auto; font-size: 12.5px; color: rgba(255,255,255,.7); }
+#checkin button { border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); color: #fff; border-radius: 999px; cursor: pointer;
+  font: 600 13px -apple-system, sans-serif; padding: 9px 14px; }
+#checkin button.on { background: #f9b862; border-color: #f9b862; color: #1b130b; }
+#checkin .cid button { padding: 5px 12px; font-size: 12px; } .cib button { flex: 1; }
+.ciq { display: block; font-size: 14px; font-weight: 650; margin: 14px 0 6px; } .cipl { font-size: 13px; margin-top: 10px; }
+#cinote { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: rgba(0,0,0,.3); color: #fff;
+  font: 16px/1.4 -apple-system, sans-serif; resize: vertical; }
+.cist { min-height: 18px; margin-top: 4px; font-size: 12px; color: #f9b862; }
+.cii { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.22); font-size: 13px; } .cii .dim { margin-top: 3px; font-size: 12px; }
+.cip { margin-top: 10px; font-size: 13px; } .cip summary { cursor: pointer; color: #f9b862; font-weight: 600; }
+.cir { padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.08); } .cir span { margin-left: 8px; } .cir p { margin: 3px 0 0; color: rgba(255,255,255,.75); }
+.cif { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: 11.5px; color: rgba(255,255,255,.6); }
+#checkin .cif button { font-size: 11.5px; padding: 5px 11px; }
+"""
+
+
+# ---- Business: path to income (automatic steps come from the paper records; ticks and own steps stay on the device)
+
+def income_paths(now):
+    def auto(i, t, have, goal, sub):
+        return {"id": i, "t": t, "auto": True, "f": max(0, min(have / goal, 1)) if goal else 0, "sub": sub}
+
+    def manual(i, t):
+        return {"id": i, "t": t}
+    by_day = {}
+    for t in trades(TRADE_MARKETS["nasdaq"]):
+        if t["kind"] in ACCOUNT_KINDS:
+            by_day[t["day"]] = by_day.get(t["day"], 0) + t["net"]
+    net, best = sum(by_day.values()), max(by_day.values(), default=0)
+    share = best / net if net > 0 else None
+    script = [auto("days", "15 paper trading days on Nasdaq", len(by_day), 15, f"{len(by_day)} of 15"),
+              auto("target", f"Paper profit reaches {money(PROFIT_TARGET, False)}", net, PROFIT_TARGET, f"{money(net)} so far"),
+              {"id": "even", "t": f"Best day is {CONSISTENCY:.0%} of the profit or less", "auto": True,
+               "f": 1 if share is not None and share <= CONSISTENCY else 0,
+               "sub": f"{share:.0%} now" if share is not None else "no profit yet"},
+              manual("buy", "New evaluation account bought"), manual("pass", "Evaluation passed"), manual("pay", "First payout received")]
+    try:
+        st = json.loads((REPO / "paper-trading" / "wheel" / "state.json").read_text())
+        days = (now.date() - datetime.strptime(st["started"], "%Y-%m-%d").date()).days
+        up = (st["history"][-1]["equity_usd"] / st["start_usd"] - 1) * 100
+        wheel = [auto("days", "3 months of wheel paper trading", days, 90, f"day {days} of 90"),
+                 {"id": "ahead", "t": "Wheel paper account is ahead", "auto": True, "f": 1 if up > 0 else 0, "sub": f"{up:+.1f}% now"}]
+    except Exception:
+        wheel = []
+    views = ""
+    try:
+        last = {}
+        with open(BIZ / "data" / "youtube-views.csv", newline="") as f:
+            for r in csv.DictReader(f):
+                k = (r["channel"], r["video_id"])
+                if k not in last or r["checked"] > last[k]["checked"]:
+                    last[k] = r
+        views = f'{sum(int(r["views"] or 0) for r in last.values()):,} views across {len({k[0] for k in last})} channels'
+    except Exception:
+        pass
+    return [
+        {"id": "script", "n": "Trading script", "steps": script},
+        {"id": "book", "n": "Book", "steps": [
+            manual("proof", "Printed proof in hand"), manual("read", "Proofread on paper"), manual("cpa", "Tax chapters checked by a CPA"),
+            manual("isbn", "ISBN received"), manual("sale", "Book on sale"), manual("sold", "First copy sold")]},
+        {"id": "yt", "n": "YouTube", "note": views, "subs": True, "steps": [
+            {"id": "s500", "t": "500 subscribers on one channel", "auto": True, "subs": 500},
+            {"id": "s1000", "t": "1,000 subscribers on one channel", "auto": True, "subs": 1000},
+            manual("ypp", "Accepted into YouTube's Partner Program"), manual("paid", "First YouTube payment")]},
+        {"id": "options", "n": "Real-money options", "steps": wheel + [
+            manual("broker", "Broker approved you for options"), manual("first", "First real trade placed"),
+            manual("month", "First full month finished ahead")]},
+    ]
+
+
+def income_html(now):
+    return f"""<div class="mkt" id="m-income">
+<header><div><div class="kicker">PATH TO INCOME</div><h1>What gets you paid</h1></div><div class="updated">{now:%b %-d, %-I:%M %p} NY</div></header>
+<div id="incbox"></div>
+<p class="fine" style="margin:0 4px">Steps marked "auto" fill in from the paper trading records. Your ticks, subscriber count and added
+steps are saved only on this device, so your phone and Mac each keep their own. Bars show steps finished, not a promise of income.</p>
+</div>{INCOME_JS.replace("__PATHS__", json.dumps(income_paths(now)).replace("</", "<" + chr(92) + "/"))}"""
+
+
+INCOME_JS = r"""<script>
+(() => {
+  const KEY = 'myos-income', PATHS = __PATHS__, box = document.getElementById('incbox');
+  const open = {};
+  let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
+  s.done = s.done || {}; s.own = s.own || {};
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  let bad = false; const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); bad = false; } catch (e) { bad = true; } };
+  const frac = (p, x) => x.subs ? Math.min((s.subs || 0) / x.subs, 1) : x.auto ? x.f : s.done[p.id + ':' + x.id] ? 1 : 0;
+  function draw() {
+    box.innerHTML = (bad ? '<p class="fine" style="color:#fff">Could not save on this device.</p>' : '') + PATHS.map(p => {
+      const steps = p.steps.concat((s.own[p.id] || []).map(o => ({id: o.id, t: o.t, own: true})));
+      const fr = steps.map(x => frac(p, x)), done = fr.filter(f => f >= 1).length, next = steps.find((x, i) => fr[i] < 1);
+      const pct = steps.length ? Math.floor(fr.reduce((a, b) => a + b, 0) / steps.length * 100) : 0;
+      return '<section class="card inc" id="inc-' + p.id + '"><div class="inh"><h3>' + esc(p.n) + '</h3><span>' + done + ' of ' + steps.length + ' steps</span></div>'
+        + '<div class="inb" role="progressbar" aria-label="' + esc(p.n) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></div>'
+        + '<div class="inn">' + (next ? '<b>Next:</b> ' + esc(next.t) : '<b>All steps done</b>') + '</div>'
+        + (p.subs ? '<label class="ins">Subscribers on your biggest channel <input type="number" min="0" inputmode="numeric" data-subs value="' + (s.subs || '') + '" placeholder="0"></label>' : '')
+        + (p.note ? '<div class="fine">' + esc(p.note) + '</div>' : '')
+        + '<details data-d="' + p.id + '"' + (open[p.id] ? ' open' : '') + '><summary>All steps</summary>' + steps.map((x, i) => { const on = fr[i] >= 1, sub = x.subs ? (s.subs || 0).toLocaleString('en-US') + ' of ' + x.subs.toLocaleString('en-US') : x.sub;
+          return x.auto ? '<div class="inr' + (on ? ' on' : '') + '"><span class="ina">' + (on ? '✓' : 'auto') + '</span><span>' + esc(x.t) + '<small>' + esc(sub || '') + '</small></span></div>'
+            : '<div class="inr' + (on ? ' on' : '') + '"><label><input type="checkbox" data-s="' + p.id + ':' + esc(x.id) + '"' + (on ? ' checked' : '') + '><span>' + esc(x.t) + '</span></label>' + (x.own ? '<button data-rm="' + p.id + ':' + esc(x.id) + '" aria-label="Remove step">×</button>' : '') + '</div>'; }).join('')
+        + '<form data-p="' + p.id + '"><input maxlength="120" placeholder="Add your own step" aria-label="Add your own step"><button>Add</button></form></details></section>'; }).join('');
+    box.querySelectorAll('details').forEach(d => d.ontoggle = () => { open[d.dataset.d] = d.open; });
+  }
+
+  box.onchange = e => { const t = e.target;
+    if (t.dataset.s) { if (t.checked) s.done[t.dataset.s] = 1; else delete s.done[t.dataset.s]; save(); draw(); }
+    else if (t.dataset.subs != null) { s.subs = Math.max(0, Math.floor(+t.value || 0)); save(); draw(); } };
+  box.onclick = e => { const b = e.target.closest('[data-rm]'); if (!b) return; const [p, id] = b.dataset.rm.split(':');
+    s.own[p] = (s.own[p] || []).filter(o => o.id !== id); delete s.done[b.dataset.rm]; save(); draw(); };
+  box.onsubmit = e => { e.preventDefault(); const f = e.target, v = f.querySelector('input').value.trim(); if (!v) return;
+    (s.own[f.dataset.p] = s.own[f.dataset.p] || []).push({id: 'u' + Date.now(), t: v}); save(); draw(); };
+  draw();
+})();
+</script>"""
+
+INCOME_CSS = """
+.inh { display: flex; justify-content: space-between; align-items: baseline; } .inh h3 { margin: 0; font-size: 16px; } .inh span { font-size: 12px; color: #6b6862; }
+.inb { height: 10px; border-radius: 999px; background: rgba(0,0,0,.10); overflow: hidden; margin: 8px 0; } .inb i { display: block; height: 100%; border-radius: 999px; background: #16a34a; }
+.inn { font-size: 13.5px; } .ins { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12.5px; }
+.inc input[type=number], .inc form input { border: 1px solid rgba(0,0,0,.18); border-radius: 9px; background: rgba(255,255,255,.8); color: #1b1a18; padding: 7px 10px; font: 16px -apple-system, sans-serif; }
+.inc input[type=number] { width: 110px; } .inc form { display: flex; gap: 6px; margin-top: 8px; } .inc form input { flex: 1; min-width: 0; }
+.inc form button { border: 0; border-radius: 9px; background: #1b1a18; color: #fff; font: 600 13px -apple-system, sans-serif; padding: 0 14px; cursor: pointer; }
+.inc details { margin-top: 8px; } .inc summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: #6b6862; }
+.inr { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,.07); font-size: 13.5px; }
+.inr label { display: flex; align-items: center; gap: 10px; flex: 1; cursor: pointer; } .inr input[type=checkbox] { width: 18px; height: 18px; margin: 0 9px; accent-color: #16a34a; flex: none; }
+.inr small { display: block; font-size: 11.5px; color: #6b6862; } .inr.on > span:last-child, .inr.on label span { color: #6b6862; }
+.ina { width: 36px; flex: none; text-align: center; font-size: 10.5px; font-weight: 700; color: #6b6862; } .inr.on .ina { color: #15803d; font-size: 15px; }
+.inr button { border: 0; background: none; color: #6b6862; font-size: 20px; cursor: pointer; padding: 0 8px; }
 """
 
 
@@ -4731,10 +5083,10 @@ def daily_html(now):
 def build_daily():
     now = datetime.now(NY)
     body = daily_html(now)
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{DAILY_CSS}</style></head><body>
-<header><div><div class="kicker">DAILY</div><h1>Morning briefs</h1></div>
-<div class="updated">A new one each morning after 6 AM NY</div></header>
-<div class="dash">{body}</div>
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{DAILY_CSS}{CHECKIN_CSS}</style></head><body>
+<header><div><div class="kicker">DAILY</div><h1>Check-in and morning briefs</h1></div>
+<div class="updated">A new brief each morning after 6 AM NY</div></header>
+<div class="dash">{checkin_html()}{body}</div>
 <footer>Each morning's snapshot is saved and kept for 60 days, newest first. Tap a day to open it.</footer>
 </body></html>"""
     (OUT / "daily.html").write_text(page)
@@ -5263,11 +5615,18 @@ day they start (Sunday night = Sunday), and trading weeks run Sunday to Friday.<
 </div>"""
 
 
+def build_insights():
+    """Days like today, ripple map, attention radar, government money, big money and economy (see insights.py)."""
+    import insights
+    insights.build(sys.modules[__name__])
+
+
 def build_business(now=None):
     now = now or datetime.now(NY)
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{TRADING_CSS}{LAB_CSS}{BIZ_CSS}</style></head><body>
-<nav class="seg"><button data-m="subs">Subscriptions</button><button data-m="biz">Projects</button></nav>
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{TRADING_CSS}{LAB_CSS}{BIZ_CSS}{INCOME_CSS}</style></head><body>
+<nav class="seg"><button data-m="subs">Subscriptions</button><button data-m="biz">Projects</button><button data-m="income">Path to income</button></nav>
 {subscriptions_html(now)}
+{income_html(now)}
 {business_html(now)}
 <footer>Business numbers from the free trackers and cost logs (no AI used to build this page).</footer>
 <script>
@@ -5290,7 +5649,7 @@ def build_trading():
     parts += pnl_html(now) + week_html(now) + options_html(now) + whatif_html(now) + whatif100_html(now)
     rp_html, rp_js = replay_html(now)
     parts += rp_html + calendar_html(now) + news_impact_html(now)
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{TRADING_CSS}{SAFETY_CSS}{WEEK_CSS}{LAB_CSS}</style></head><body>
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{TRADING_CSS}{SAFETY_CSS}{WEEK_CSS}{LAB_CSS}{ATTN_CSS}</style></head><body>
 <nav class="seg">{"".join(f'<button data-m="{k}">{esc(n)}</button>' for k, n in
                            [(k, m["name"]) for k, m in TRADE_MARKETS.items()] + [(k, m["name"]) for k, m in TRACKERS.items()] + [("pnl", "P&L"), ("week", "Both + week"), ("lab", "What-if"), ("lab100", "100K what-if"), ("replay", "Replay"), ("cal", "Calendar"),
                             ("news", "News impact"), ("options", "Options")])}</nav>
@@ -6234,12 +6593,14 @@ if __name__ == "__main__":
         build_world()
     if what in ("metals", "all"):
         build_metals()
+    if what in ("insights", "all"):
+        build_insights()
     if what == "business":
         build_business()
     if what in ("daily", "all"):
         build_daily()
     if what == "all":
         build_brief()
-    if what in ("search", "brief", "trading", "crypto", "metals", "world", "links", "daily", "business", "all"):
+    if what in ("search", "brief", "trading", "crypto", "metals", "world", "links", "daily", "business", "insights", "all"):
         build_search()
     print("ok", what)
