@@ -101,7 +101,107 @@
     "98797549",
     "ac8aa7d0",
     "abc379e3",
-    "2955ca34"
+    "2955ca34",
+    "7776a374",
+    "e242d4ad",
+    "cd6e62a2",
+    "b243afa1",
+    "0a63b9b4",
+    "a887541b",
+    "1a0dbbe3",
+    "ddb3b083",
+    "c5fefdf5",
+    "3b7eeb16",
+    "69346e84",
+    "2c3eb896",
+    "2e99ae0a",
+    "0334e779",
+    "f836f5c9",
+    "357319e1",
+    "fd3b19d9",
+    "11f3e689",
+    "78474ccd",
+    "167081f1",
+    "b1a16693",
+    "148fa137",
+    "668a6a10",
+    "3bb4ecf2",
+    "901e095d",
+    "6e28d9c1",
+    "3dbfa6d3",
+    "0e9a91c7",
+    "ffd8333f",
+    "dbd251df",
+    "533d3bcd",
+    "6eba08da",
+    "56766e64",
+    "141b7aac",
+    "ad341474",
+    "0c67f3ef",
+    "3adc823c",
+    "6c044e37",
+    "f4bc46ea",
+    "63a35b58",
+    "3dd27722",
+    "750362b6",
+    "a6092f56",
+    "70496834",
+    "e7bddcc7",
+    "a2342a02",
+    "1764056e",
+    "d8165b45",
+    "86e143a2",
+    "43d46910",
+    "ec321b7e",
+    "4a6a5eba",
+    "e96f2507",
+    "9a8e153e",
+    "dd94aa69",
+    "778cc095",
+    "1f370fff",
+    "7110909a",
+    "541e40a7",
+    "74cbe4cb",
+    "50ebb506",
+    "a05f9d8a",
+    "45bf36d8",
+    "e74bd1c6",
+    "1d732844",
+    "d25bdafd",
+    "312745d7",
+    "f69d082a",
+    "bab4a66d",
+    "acc03485",
+    "18614eeb",
+    "7f31bbeb",
+    "f2807259",
+    "2a0b7a2d",
+    "d7c20469",
+    "13b51ce7",
+    "be84b3e3",
+    "62b62ed0",
+    "ec20502a",
+    "715ae210",
+    "57bbb580",
+    "b048503a",
+    "a478bb65",
+    "2e0bf518",
+    "2738e434",
+    "84436a0b",
+    "cbb79c46",
+    "c15283f0",
+    "8b5ed260",
+    "4b2f1e26",
+    "3a4d7dac",
+    "bf09ed5d",
+    "a561ad8b",
+    "ad4067d2",
+    "f25fc49f",
+    "99122efb",
+    "9b348046",
+    "700f12e4",
+    "bdf2e877",
+    "e742cb4a"
    ],
    "best": [
     [
@@ -116,6 +216,30 @@
     ],
     [
      [
+      "push",
+      "1.5"
+     ],
+     [
+      "room",
+      "3"
+     ],
+     [
+      "trail",
+      "be"
+     ]
+    ],
+    [
+     [
+      "trail",
+      "be"
+     ]
+    ],
+    [
+     [
+      "margin",
+      "6"
+     ],
+     [
       "trail",
       "be"
      ]
@@ -124,6 +248,82 @@
      [
       "trail",
       "b5"
+     ]
+    ],
+    [
+     [
+      "margin",
+      "6"
+     ],
+     [
+      "near_key",
+      "15"
+     ],
+     [
+      "trail",
+      "b5"
+     ]
+    ],
+    [
+     [
+      "plan",
+      "1122"
+     ],
+     [
+      "trail",
+      "t2"
+     ]
+    ],
+    [
+     [
+      "margin",
+      "6"
+     ],
+     [
+      "push",
+      "1.5"
+     ],
+     [
+      "trail",
+      "b15"
+     ]
+    ],
+    [
+     [
+      "after",
+      "75"
+     ],
+     [
+      "plan",
+      "1122"
+     ]
+    ],
+    [
+     [
+      "lookback",
+      "7"
+     ],
+     [
+      "trail",
+      "be"
+     ],
+     [
+      "tries",
+      "2"
+     ]
+    ],
+    [
+     [
+      "lookback",
+      "4"
+     ],
+     [
+      "margin",
+      "6"
+     ],
+     [
+      "plan",
+      "1221"
      ]
     ],
     [
@@ -168,6 +368,16 @@
     ],
     [
      [
+      "margin",
+      "3"
+     ],
+     [
+      "trail",
+      "b15"
+     ]
+    ],
+    [
+     [
       "trail",
       "b15"
      ]
@@ -184,24 +394,26 @@
     ],
     [
      [
+      "near_key",
+      "5"
+     ],
+     [
       "plan",
       "1221"
      ]
     ],
     [
      [
-      "lookback",
-      "7"
+      "near_key",
+      "30"
      ],
      [
-      "trail",
-      "be"
-     ]
-    ],
-    [
-     [
       "plan",
-      "2112"
+      "1122"
+     ],
+     [
+      "room",
+      "6"
      ]
     ]
    ],
@@ -234,29 +446,62 @@
      },
      "days": {},
      "status": "running"
+    },
+    {
+     "id": "6eba08da",
+     "idea": [
+      [
+       "push",
+       "1.5"
+      ],
+      [
+       "room",
+       "3"
+      ],
+      [
+       "trail",
+       "be"
+      ]
+     ],
+     "words": "Breakout candle must be 1.5x the normal size; stop 3 points beyond the candle; stop to the entry after Target 1",
+     "born": "2026-12-25",
+     "script": "ad580d89f6",
+     "old": {
+      "net": 9742,
+      "base": 7468,
+      "n": 29,
+      "t": 2.61,
+      "p": 2,
+      "l": 0,
+      "bp": 2,
+      "bl": 0,
+      "chance": 0.314
+     },
+     "days": {},
+     "status": "running"
     }
    ],
-   "nights": 1,
+   "nights": 2,
    "why": {
-    "risked more": 2,
-    "good enough": 12,
-    "only worked in one part": 13,
-    "made less": 69,
-    "one lucky day": 1,
-    "too few trades": 3
+    "one lucky day": 3,
+    "too few trades": 4,
+    "risked more": 6,
+    "good enough": 25,
+    "only worked in one part": 25,
+    "made less": 137
    },
    "script": "ad580d89f6",
    "last": {
-    "day": "2026-12-24",
+    "day": "2026-12-25",
     "tried": 100,
-    "good": 12,
+    "good": 13,
     "days": 35,
-    "bar": 2.98
+    "bar": 3.31
    },
    "held": {
-    "old": 92,
-    "new": 4,
-    "still": 6,
+    "old": 105,
+    "new": 27,
+    "still": 8,
     "k": 10,
     "a": 23,
     "b": 12
@@ -271,8 +516,20 @@
      "l": 0,
      "bp": 2,
      "bl": 0,
-     "chance": 0.013,
+     "chance": 0.03,
      "words": "Sell 1 / 1 / 2 and keep 2 runners; stop to the entry after Target 1"
+    },
+    {
+     "net": 9742,
+     "base": 7468,
+     "n": 29,
+     "t": 2.61,
+     "p": 2,
+     "l": 0,
+     "bp": 2,
+     "bl": 0,
+     "chance": 0.314,
+     "words": "Breakout candle must be 1.5x the normal size; stop 3 points beyond the candle; stop to the entry after Target 1"
     },
     {
      "net": 9456,
@@ -283,8 +540,20 @@
      "l": 0,
      "bp": 2,
      "bl": 0,
-     "chance": 0.177,
+     "chance": 0.363,
      "words": "Stop to the entry after Target 1"
+    },
+    {
+     "net": 9358,
+     "base": 7468,
+     "n": 28,
+     "t": 2.41,
+     "p": 2,
+     "l": 0,
+     "bp": 2,
+     "bl": 0,
+     "chance": 0.465,
+     "words": "Close must clear the line by 6 points; stop to the entry after Target 1"
     },
     {
      "net": 9100,
@@ -295,32 +564,8 @@
      "l": 0,
      "bp": 2,
      "bl": 0,
-     "chance": 0.308,
+     "chance": 0.593,
      "words": "Stop to 5 points behind the entry after Target 1"
-    },
-    {
-     "net": 9809,
-     "base": 7468,
-     "n": 29,
-     "t": 1.66,
-     "p": 2,
-     "l": 0,
-     "bp": 2,
-     "bl": 0,
-     "chance": 0.813,
-     "words": "Sell 1 / 1 / 2 and keep 2 runners"
-    },
-    {
-     "net": 9809,
-     "base": 7468,
-     "n": 29,
-     "t": 1.66,
-     "p": 2,
-     "l": 0,
-     "bp": 2,
-     "bl": 0,
-     "chance": 0.813,
-     "words": "Sell 1 / 1 / 2 and keep 2 runners; breakout candle must be 1.25x the normal size"
     }
    ]
   },
@@ -425,38 +670,194 @@
     "01aa0ace",
     "aed171ca",
     "afb2be2d",
-    "a19d4b19"
+    "a19d4b19",
+    "c9422c4f",
+    "d483d8d4",
+    "7dc3fdfa",
+    "f255b121",
+    "fee409de",
+    "91b57fe7",
+    "7590f6f2",
+    "3bd04240",
+    "6ad4b5e2",
+    "90c0e429",
+    "e6789bca",
+    "4fb90984",
+    "62f60d2d",
+    "136d95a0",
+    "de6cea86",
+    "4ab39082",
+    "ae528214",
+    "34c67d70",
+    "049da020",
+    "f975e985",
+    "bb5be3cb",
+    "29ed606a",
+    "06a28452",
+    "1732bee2",
+    "8fb5c61b",
+    "218f7f96",
+    "a6b9cef3",
+    "693b135e",
+    "bc80d385",
+    "6094ff48",
+    "e8785d47",
+    "f03b2cc3",
+    "3cd51acb",
+    "ed37d029",
+    "f81bb7cb",
+    "b72aa95e",
+    "a57a296b",
+    "6dac0850",
+    "dea8c258",
+    "89b90b41",
+    "6ef7ecf2",
+    "abfb5107",
+    "a2424b99",
+    "a681339b",
+    "384f223e",
+    "42df6fb4",
+    "8a09b13c",
+    "3f22aa13",
+    "b812584d",
+    "2a327eba",
+    "38420232",
+    "aa9805ec",
+    "53117261",
+    "993b828b",
+    "5c10235e",
+    "db27fa9e",
+    "191e494f",
+    "65283515",
+    "6ce11f94",
+    "cd3801f9",
+    "4fb0bb05",
+    "1635e445",
+    "2826029d",
+    "c7bbcc90",
+    "2c01abaa",
+    "fa139123",
+    "032d528c",
+    "19bfdc3a",
+    "40e4a830",
+    "d6997266",
+    "9a861612",
+    "8901e793",
+    "a363b3c4",
+    "6081b333",
+    "eb27703b",
+    "461a45ea",
+    "0f7e7841",
+    "79050544",
+    "e9524407",
+    "a053b755",
+    "1fec3553",
+    "b37ff11f",
+    "fdf115ec",
+    "c21f5fca",
+    "4bd98cb8",
+    "fc42d36a",
+    "44ee1db8",
+    "e0374d0f",
+    "b71a008b",
+    "396e77ff",
+    "84865e17",
+    "61c4a51a",
+    "9d397f70",
+    "6db39e96",
+    "a1841a65",
+    "12b8bb87",
+    "1cc7482f",
+    "e2e2d09f",
+    "096f4f60",
+    "08208a38"
    ],
-   "best": [],
-   "trials": [],
-   "nights": 1,
+   "best": [
+    [
+     [
+      "push",
+      "1.25"
+     ],
+     [
+      "targets",
+      "6-40"
+     ]
+    ]
+   ],
+   "trials": [
+    {
+     "id": "c7bbcc90",
+     "idea": [
+      [
+       "push",
+       "1.25"
+      ],
+      [
+       "targets",
+       "6-40"
+      ]
+     ],
+     "words": "Breakout candle must be 1.25x the normal size; targets every 6 points, runner to 40",
+     "born": "2026-12-25",
+     "script": "405662cd69",
+     "old": {
+      "net": 6269,
+      "base": 4658,
+      "n": 56,
+      "t": 1.18,
+      "p": 2,
+      "l": 0,
+      "bp": 1,
+      "bl": 0,
+      "chance": 0.997
+     },
+     "days": {},
+     "status": "running"
+    }
+   ],
+   "nights": 2,
    "why": {
-    "risked more": 3,
-    "one lucky day": 1,
-    "made less": 76,
-    "only worked in one part": 17,
-    "too few trades": 3
+    "one lucky day": 4,
+    "too few trades": 3,
+    "risked more": 6,
+    "good enough": 1,
+    "lost more accounts": 1,
+    "only worked in one part": 24,
+    "made less": 161
    },
    "script": "405662cd69",
    "last": {
-    "day": "2026-12-24",
+    "day": "2026-12-25",
     "tried": 100,
-    "good": 0,
+    "good": 1,
     "days": 43,
-    "bar": 3.08
+    "bar": 3.41
    },
    "held": {
-    "old": 52,
-    "new": -23,
-    "still": 2,
+    "old": 44,
+    "new": 9,
+    "still": 7,
     "k": 10,
     "a": 28,
     "b": 15
    },
-   "top": []
+   "top": [
+    {
+     "net": 6269,
+     "base": 4658,
+     "n": 56,
+     "t": 1.18,
+     "p": 2,
+     "l": 0,
+     "bp": 1,
+     "bl": 0,
+     "chance": 0.997,
+     "words": "Breakout candle must be 1.25x the normal size; targets every 6 points, runner to 40"
+    }
+   ]
   }
  },
- "day": "2026-12-24",
- "at": "2026-12-24T20:33-05:00",
- "took": 77
+ "day": "2026-12-25",
+ "at": "2026-12-25T12:17-05:00",
+ "took": 196
 }
