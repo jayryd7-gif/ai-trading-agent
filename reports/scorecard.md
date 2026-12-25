@@ -1,6 +1,6 @@
 # Brief scorecard
 
-Updated 2026-12-24 20:29 New York time. Scored briefs: 32. Waiting to be scored: 0.
+Updated 2026-12-25 12:20 New York time. Scored briefs: 32. Waiting to be scored: 0.
 
 > **Too few directional calls to trust any of this yet.** There are 6 Bullish or Bearish calls scored. Treat results as noise until there are at least 30, and preferably many more.
 
