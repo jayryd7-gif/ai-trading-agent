@@ -5794,16 +5794,17 @@ pick(document.getElementById('m-' + k0) ? k0 : 'subs');
 
 
 def build_trading():
+    import researchpage
     import sizemap
     sync_repo()
     now = datetime.now(NY)
     parts = "".join(market_html(m, now) for m in list(TRADE_MARKETS.values()) + list(TRACKERS.values()))
-    parts += pnl_html(now) + week_html(now) + options_html(now) + whatif_html(now) + sizemap.build(sys.modules[__name__], lab_data(now), now) + whatif100_html(now)
+    parts += pnl_html(now) + week_html(now) + options_html(now) + whatif_html(now) + sizemap.build(sys.modules[__name__], lab_data(now), now) + researchpage.build(sys.modules[__name__], now) + whatif100_html(now)
     rp_html, rp_js = replay_html(now)
     parts += rp_html + calendar_html(now) + news_impact_html(now)
     page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{TRADING_CSS}{SAFETY_CSS}{WEEK_CSS}{LAB_CSS}{ATTN_CSS}</style></head><body>
 <nav class="seg">{"".join(f'<button data-m="{k}">{esc(n)}</button>' for k, n in
-                           [(k, m["name"]) for k, m in TRADE_MARKETS.items()] + [(k, m["name"]) for k, m in TRACKERS.items()] + [("pnl", "P&L"), ("week", "Both + week"), ("lab", "What-if"), ("size", "Size map"), ("lab100", "100K what-if"), ("replay", "Replay"), ("cal", "Calendar"),
+                           [(k, m["name"]) for k, m in TRADE_MARKETS.items()] + [(k, m["name"]) for k, m in TRACKERS.items()] + [("pnl", "P&L"), ("week", "Both + week"), ("lab", "What-if"), ("size", "Size map"), ("research", "Researcher"), ("lab100", "100K what-if"), ("replay", "Replay"), ("cal", "Calendar"),
                             ("news", "News impact"), ("options", "Options")])}</nav>
 {parts}
 <footer>From ai-trading-agent: the paper and live CSVs, mamba logs and charts (synced from GitHub, never edited).</footer>

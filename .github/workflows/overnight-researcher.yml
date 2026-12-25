@@ -1,0 +1,48 @@
+name: Overnight Researcher
+
+# Tries small changes to the Nasdaq and gold scripts on past prices and tracks the best ones on new days only.
+# It only suggests: it never changes a script, an alert or a paper account. Plain code, no AI, no cost.
+on:
+  schedule:
+    # Time is UTC: 5:25-6:25 AM New York, after gold's night has finished.
+    - cron: "25 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: overnight-researcher
+  cancel-in-progress: false
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    env:
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}   # your private phone-alert topic, used only when an idea passes
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install tools
+        run: pip install yfinance
+
+      - name: Try tonight's ideas and score the trials
+        run: python agents/researcher.py
+
+      - name: Save the results
+        run: |
+          git config user.name "overnight-researcher"
+          git config user.email "overnight-researcher@users.noreply.github.com"
+          git add paper-trading/researcher.json
+          git diff --cached --quiet && { echo "Nothing new"; exit 0; }
+          git commit -m "Overnight research $(date -u +'%F')"
+          for attempt in 1 2 3; do
+            git pull --rebase && git push && exit 0
+            sleep 5
+          done
+          exit 1

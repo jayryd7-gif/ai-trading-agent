@@ -1,0 +1,462 @@
+{
+ "markets": {
+  "nasdaq": {
+   "tried": [
+    "9ffea537",
+    "7c7342dd",
+    "601ad84f",
+    "c448ffed",
+    "b750d04c",
+    "93d49030",
+    "4fe0fefc",
+    "0a14643f",
+    "7a071e94",
+    "b15f3a6c",
+    "f387166f",
+    "965be1ac",
+    "77f04cc4",
+    "dd5a6d84",
+    "850d69bf",
+    "c12096c9",
+    "8e433047",
+    "119eb756",
+    "3dcffa90",
+    "3cdce5f8",
+    "63229f07",
+    "3c32b891",
+    "e527b42f",
+    "f085562c",
+    "481b837e",
+    "47790984",
+    "0f92bf12",
+    "2f3a8d2f",
+    "7f98e0d4",
+    "e3c668e8",
+    "88b69a91",
+    "f72d0113",
+    "a847f8b6",
+    "60e67ef3",
+    "2a1f854f",
+    "ceeea738",
+    "eecd9558",
+    "7adfb388",
+    "88d5c86b",
+    "79dca8be",
+    "47126d0c",
+    "015fcddc",
+    "712f3aa2",
+    "48053871",
+    "c54a99dd",
+    "aeaff965",
+    "e56174a6",
+    "49177b6e",
+    "4edc480d",
+    "4436f473",
+    "4f9c3b56",
+    "1dc8345f",
+    "e1a44044",
+    "353b7580",
+    "344b8c5b",
+    "8a5c1cd8",
+    "5d48cafb",
+    "765faa34",
+    "30defc3a",
+    "03ca15b1",
+    "d9014338",
+    "5e75b2cf",
+    "9509367f",
+    "d5f6264d",
+    "9c8136bc",
+    "731d0e16",
+    "871e4657",
+    "37e4dfb6",
+    "3ad63f00",
+    "e5751a0b",
+    "efadd4f1",
+    "21322450",
+    "4429c834",
+    "a3a42d40",
+    "1b8184a3",
+    "48a7fdc4",
+    "f386f5cb",
+    "3fcdef3c",
+    "b64369df",
+    "2090ecc8",
+    "79c986cc",
+    "4c36767a",
+    "b91598b0",
+    "97a6967d",
+    "5a3f7d56",
+    "3ded5ebf",
+    "27b68318",
+    "4fa72580",
+    "98943ed5",
+    "76304da7",
+    "10073f67",
+    "c30e7e52",
+    "70c7e642",
+    "80784a74",
+    "51b0b1ec",
+    "ae8d7e05",
+    "98797549",
+    "ac8aa7d0",
+    "abc379e3",
+    "2955ca34"
+   ],
+   "best": [
+    [
+     [
+      "plan",
+      "1122"
+     ],
+     [
+      "trail",
+      "be"
+     ]
+    ],
+    [
+     [
+      "trail",
+      "be"
+     ]
+    ],
+    [
+     [
+      "trail",
+      "b5"
+     ]
+    ],
+    [
+     [
+      "plan",
+      "1122"
+     ]
+    ],
+    [
+     [
+      "plan",
+      "1122"
+     ],
+     [
+      "push",
+      "1.25"
+     ]
+    ],
+    [
+     [
+      "near_key",
+      "5"
+     ],
+     [
+      "plan",
+      "1122"
+     ],
+     [
+      "push",
+      "1.25"
+     ]
+    ],
+    [
+     [
+      "margin",
+      "6"
+     ],
+     [
+      "trail",
+      "b15"
+     ]
+    ],
+    [
+     [
+      "trail",
+      "b15"
+     ]
+    ],
+    [
+     [
+      "room",
+      "10"
+     ],
+     [
+      "trail",
+      "b5"
+     ]
+    ],
+    [
+     [
+      "plan",
+      "1221"
+     ]
+    ],
+    [
+     [
+      "lookback",
+      "7"
+     ],
+     [
+      "trail",
+      "be"
+     ]
+    ],
+    [
+     [
+      "plan",
+      "2112"
+     ]
+    ]
+   ],
+   "trials": [
+    {
+     "id": "b64369df",
+     "idea": [
+      [
+       "plan",
+       "1122"
+      ],
+      [
+       "trail",
+       "be"
+      ]
+     ],
+     "words": "Sell 1 / 1 / 2 and keep 2 runners; stop to the entry after Target 1",
+     "born": "2026-12-24",
+     "script": "ad580d89f6",
+     "old": {
+      "net": 12331,
+      "base": 7468,
+      "n": 29,
+      "t": 3.51,
+      "p": 2,
+      "l": 0,
+      "bp": 2,
+      "bl": 0,
+      "chance": 0.013
+     },
+     "days": {},
+     "status": "running"
+    }
+   ],
+   "nights": 1,
+   "why": {
+    "risked more": 2,
+    "good enough": 12,
+    "only worked in one part": 13,
+    "made less": 69,
+    "one lucky day": 1,
+    "too few trades": 3
+   },
+   "script": "ad580d89f6",
+   "last": {
+    "day": "2026-12-24",
+    "tried": 100,
+    "good": 12,
+    "days": 35,
+    "bar": 2.98
+   },
+   "held": {
+    "old": 92,
+    "new": 4,
+    "still": 6,
+    "k": 10,
+    "a": 23,
+    "b": 12
+   },
+   "top": [
+    {
+     "net": 12331,
+     "base": 7468,
+     "n": 29,
+     "t": 3.51,
+     "p": 2,
+     "l": 0,
+     "bp": 2,
+     "bl": 0,
+     "chance": 0.013,
+     "words": "Sell 1 / 1 / 2 and keep 2 runners; stop to the entry after Target 1"
+    },
+    {
+     "net": 9456,
+     "base": 7468,
+     "n": 29,
+     "t": 2.52,
+     "p": 2,
+     "l": 0,
+     "bp": 2,
+     "bl": 0,
+     "chance": 0.177,
+     "words": "Stop to the entry after Target 1"
+    },
+    {
+     "net": 9100,
+     "base": 7468,
+     "n": 29,
+     "t": 2.28,
+     "p": 2,
+     "l": 0,
+     "bp": 2,
+     "bl": 0,
+     "chance": 0.308,
+     "words": "Stop to 5 points behind the entry after Target 1"
+    },
+    {
+     "net": 9809,
+     "base": 7468,
+     "n": 29,
+     "t": 1.66,
+     "p": 2,
+     "l": 0,
+     "bp": 2,
+     "bl": 0,
+     "chance": 0.813,
+     "words": "Sell 1 / 1 / 2 and keep 2 runners"
+    },
+    {
+     "net": 9809,
+     "base": 7468,
+     "n": 29,
+     "t": 1.66,
+     "p": 2,
+     "l": 0,
+     "bp": 2,
+     "bl": 0,
+     "chance": 0.813,
+     "words": "Sell 1 / 1 / 2 and keep 2 runners; breakout candle must be 1.25x the normal size"
+    }
+   ]
+  },
+  "gold": {
+   "tried": [
+    "da37bf5d",
+    "c1d00339",
+    "9d96a98c",
+    "3cb32af2",
+    "bd8b2797",
+    "612e30e1",
+    "3f5b09e8",
+    "8b9f8ece",
+    "c9310627",
+    "229cacd8",
+    "69d1accf",
+    "845decf7",
+    "a053d9ae",
+    "6568d944",
+    "a553d3cd",
+    "3d58bf87",
+    "73523fc6",
+    "6648b54d",
+    "40930fe5",
+    "35dd995f",
+    "6fc10c51",
+    "02d2e508",
+    "65ce13a8",
+    "1cff28ba",
+    "ec453317",
+    "d2c0b7b1",
+    "95ca29d7",
+    "8f76d047",
+    "164806f9",
+    "56aecc50",
+    "a78ddc83",
+    "f33633a8",
+    "f56ea4e0",
+    "c3a8a05b",
+    "259538ec",
+    "115836ad",
+    "3a154490",
+    "f0b8afde",
+    "a918af20",
+    "2e08e4a8",
+    "4e1ca0e8",
+    "76a308b4",
+    "8f7b6714",
+    "86b50d8a",
+    "ac45aedd",
+    "08e76216",
+    "b1f386e2",
+    "4a75db74",
+    "de3bd28b",
+    "e36c29dc",
+    "cf9d8371",
+    "876882d2",
+    "35c416ca",
+    "1feea8f6",
+    "cd03a453",
+    "a444b382",
+    "35ae4ceb",
+    "0dfbe40e",
+    "b2b79d36",
+    "c702b12b",
+    "339070cf",
+    "e1b9c455",
+    "70d51f6e",
+    "3bac5675",
+    "09561c70",
+    "2ef29911",
+    "376650b3",
+    "03eda21e",
+    "bfcb19a2",
+    "7f68b880",
+    "e91234b4",
+    "c0fdf378",
+    "c38ac467",
+    "f70fda4a",
+    "d55909a4",
+    "c5a500d5",
+    "462aa747",
+    "32389d1b",
+    "6dee7445",
+    "2252c1ac",
+    "d2366368",
+    "09f4f6a8",
+    "566827aa",
+    "fdd3e41a",
+    "50ab55d3",
+    "ce64ad0a",
+    "3f6bbbca",
+    "1672dd67",
+    "e6bf9c51",
+    "f628d269",
+    "ef809064",
+    "0ac7ae32",
+    "8ec901dc",
+    "88cb3cf5",
+    "8a88ac75",
+    "ff6cef90",
+    "01aa0ace",
+    "aed171ca",
+    "afb2be2d",
+    "a19d4b19"
+   ],
+   "best": [],
+   "trials": [],
+   "nights": 1,
+   "why": {
+    "risked more": 3,
+    "one lucky day": 1,
+    "made less": 76,
+    "only worked in one part": 17,
+    "too few trades": 3
+   },
+   "script": "405662cd69",
+   "last": {
+    "day": "2026-12-24",
+    "tried": 100,
+    "good": 0,
+    "days": 43,
+    "bar": 3.08
+   },
+   "held": {
+    "old": 52,
+    "new": -23,
+    "still": 2,
+    "k": 10,
+    "a": 28,
+    "b": 15
+   },
+   "top": []
+  }
+ },
+ "day": "2026-12-24",
+ "at": "2026-12-24T20:33-05:00",
+ "took": 77
+}
