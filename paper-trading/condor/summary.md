@@ -1,6 +1,6 @@
 # Iron condor paper account ($10K CAD)
 
-Updated 2026-12-24 18:42 New York. Started 2026-11-16. Goal: steady monthly cash flow from SPY/QQQ iron condors.
+Updated 2026-12-25 18:31 New York. Started 2026-11-16. Goal: steady monthly cash flow from SPY/QQQ iron condors.
 
 | | |
 |---|---|

@@ -16,3 +16,5 @@ time_ny,ticker,action,type,strike,expiry,contracts,price,pnl_usd,cash_usd,note
 2026-12-21 20:47,AAL,BOUGHT BACK,put,11.0,2027-01-15,1,0.14,12.45,5768.14,Hit 50% profit.
 2026-12-21 20:47,F,SOLD,put,11.5,2027-01-29,1,0.15,,5782.99,"1 cash-secured put, delta 0.35, IV 34%, 39 days. Stock $11.86. Ties up $1,150."
 2026-12-21 20:47,NU,SOLD,put,11.5,2027-01-29,1,0.13,,5795.59,"1 cash-secured put, delta 0.20, IV 43%, 39 days. Stock $12.76. Ties up $1,150."
+2026-12-25 18:31,VALE,BOUGHT BACK,put,9.0,2027-01-15,1,0.1,5.7,5785.44,21 days left and out of the money.
+2026-12-25 18:31,RIVN,SOLD,put,11.5,2027-01-29,1,0.26,,5810.79,"1 cash-secured put, delta 0.19, IV 55%, 35 days. Stock $13.15. Ties up $1,150."

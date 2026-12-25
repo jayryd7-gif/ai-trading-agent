@@ -17,3 +17,5 @@
 - **2026-12-21 20:47 NY** BOUGHT BACK AAL $11.0 put exp 2027-01-15 at $0.14, P/L $+12 USD (+18 CAD). Hit 50% profit.
 - **2026-12-21 20:47 NY** SOLD F $11.5 put exp 2027-01-29 at $0.15. 1 cash-secured put, delta 0.35, IV 34%, 39 days. Stock $11.86. Ties up $1,150.
 - **2026-12-21 20:47 NY** SOLD NU $11.5 put exp 2027-01-29 at $0.13. 1 cash-secured put, delta 0.20, IV 43%, 39 days. Stock $12.76. Ties up $1,150.
+- **2026-12-25 18:31 NY** BOUGHT BACK VALE $9.0 put exp 2027-01-15 at $0.10, P/L $+6 USD (+8 CAD). 21 days left and out of the money.
+- **2026-12-25 18:31 NY** SOLD RIVN $11.5 put exp 2027-01-29 at $0.26. 1 cash-secured put, delta 0.19, IV 55%, 35 days. Stock $13.15. Ties up $1,150.
