@@ -1,11 +1,12 @@
 """
 insights.py - the Insights page of My OS (the same file sits next to build_panels.py on the Mac and panels.py for the phone).
 
-Seven cards: Next up (stocks and altcoins), Days like today, Ripple map, Attention radar, Government money, Big money tracker, Economy X-ray.
-Free public data, no keys, no AI: Yahoo prices, Wikipedia page views, USAspending.gov, CoinGecko, CFTC, fund filings
+Eight cards: Next up (stocks and altcoins), Days like today, Ripple map, Insider buying, Attention radar, Government money, Big money tracker, Economy X-ray.
+Free public data, no keys, no AI: Yahoo prices, Wikipedia page views, USAspending.gov, CoinGecko, openinsider.com (SEC Form 4 filings), CFTC, fund filings
 (SEC list + 13f.info holdings), BLS, Treasury, New York Fed, Freddie Mac. Every card falls back to its last saved
 data if a source is down, and says how old it is.
 """
+import html
 import json
 import math
 import re
@@ -85,6 +86,11 @@ def nice(d, year=False):
 
 def cls(v):
     return "up" if v >= 0 else "down"
+
+
+def pc(v, n=1):
+    """+1.2% with no "-0.0%"."""
+    return f"{round(v, n) + 0.0:+.{n}f}%"
 
 
 def big(v):
@@ -638,6 +644,106 @@ def ripple_data():
     return out
 
 
+# (key, button, what counts, symbol, size of the one-day move in %): None = Fed decisions
+EVENTS = [("cut", "Fed cuts rates", "The Fed lowered its rate", None, -1), ("hike", "Fed raises rates", "The Fed raised its rate", None, 1),
+          ("oilup", "Oil jumps", "Oil rose 5% or more in a day", "CL=F", 5), ("oildn", "Oil drops", "Oil fell 5% or more in a day", "CL=F", -5),
+          ("fear", "Fear spikes", "The VIX fear index rose 20% or more in a day", "^VIX", 20), ("nqdn", "Nasdaq drops", "Nasdaq fell 3% or more in a day", "QQQ", -3),
+          ("nqup", "Nasdaq jumps", "Nasdaq rose 3% or more in a day", "QQQ", 3), ("gold", "Gold jumps", "Gold rose 2.5% or more in a day", "GC=F", 2.5),
+          ("btcdn", "Bitcoin drops", "Bitcoin fell 8% or more in a day", "BTC-USD", -8), ("usd", "Dollar jumps", "The dollar rose 1% or more in a day", "DX-Y.NYB", 1)]
+EVENT_SHOW = [("QQQ", "Nasdaq"), ("GC=F", "Gold"), ("BTC-USD", "Bitcoin"), ("DX-Y.NYB", "Dollar")]
+EVENT_STEPS = [("d", "That day", 0), ("w", "1 week on", 5), ("m", "1 month on", 21)]
+
+
+def fed_days(cal):
+    """[(decision day, change)] from the New York Fed's daily target range. A new range starts the day after the decision."""
+    r = jget(f"https://markets.newyorkfed.org/api/rates/unsecured/effr/search.json?startDate=2010-01-01&endDate={cal[-1]}&type=rate")["refRates"]
+    out, prev = [], None
+    for x in sorted(r, key=lambda x: x["effectiveDate"]):
+        top = x.get("targetRateTo") or x.get("targetRateFrom")
+        if prev is not None and top and top != prev:
+            d = x["effectiveDate"]
+            before = [c for c in cal if c < d]
+            monday = datetime.strptime(d, "%Y-%m-%d").weekday() == 0     # an emergency weekend decision: Monday is the first day it traded
+            if before:
+                out.append((d if monday and d in cal else before[-1], top - prev))
+        prev = top or prev
+    return out
+
+
+def event_data():
+    h = histories(sorted({e[3] for e in EVENTS if e[3]} | {x[0] for x in EVENT_SHOW}), "2010-01-01")
+    cal = sorted(h.get("QQQ") or {})
+    if len(cal) < 2000:
+        raise ValueError("not enough price history")
+    lined = {}
+    for s, H in h.items():       # each market's last close on or before every Nasdaq trading day
+        ds, j, row = sorted(H), 0, []
+        for c in cal:
+            while j < len(ds) and ds[j] <= c:
+                j += 1
+            fresh = j and (datetime.strptime(c, "%Y-%m-%d") - datetime.strptime(ds[j - 1], "%Y-%m-%d")).days <= 4
+            row.append(H[ds[j - 1]][1] if fresh else None)
+        lined[s] = row
+    pct = lambda s, a, b: (lined[s][b] / lined[s][a] - 1) * 100 if 0 <= a and b < len(cal) and lined[s][a] and lined[s][b] else None
+    at = {c: i for i, c in enumerate(cal)}
+    try:
+        fed = fed_days(cal)
+    except Exception as e:
+        print("fed days", type(e).__name__, str(e)[:80])
+        fed = []
+    usual = {}
+    for s, _ in EVENT_SHOW:
+        for k, _, n in EVENT_STEPS:
+            v = [x for x in (pct(s, i - 1 if n == 0 else i, i + n) for i in range(1, len(cal))) if x is not None]
+            usual[f"{s}|{k}"] = [mean(x > 0 for x in v) * 100, median(v)] if v else None
+    out = []
+    for key, name, what, sym, size in EVENTS:
+        if sym is None:
+            hits = [(at[d], c) for d, c in fed if d in at and c * size > 0]
+        else:
+            hits = [(i, x) for i in range(1, len(cal)) for x in [pct(sym, i - 1, i)] if x is not None and (x >= size if size > 0 else x <= size)]
+            apart = []
+            for i, x in hits:       # a cluster of wild days is one event, or one crash would count ten times
+                if not apart or i - apart[-1][0] > 10:
+                    apart.append((i, x))
+            hits = apart
+        if len(hits) < 5:
+            continue
+        rows = [{"d": cal[i], "x": x, "r": {s: [pct(s, i - 1 if n == 0 else i, i + n) for _, _, n in EVENT_STEPS] for s, _ in EVENT_SHOW}} for i, x in hits]
+        out.append({"k": key, "n": name, "what": what, "fed": sym is None, "rows": rows, "ago": len(cal) - 1 - hits[-1][0]})
+    if not out:
+        raise ValueError("no events")
+    return {"ev": out, "usual": usual, "day": cal[-1]}
+
+
+def event_view(d):
+    if not d:
+        return '<div class="dim">Event history is unavailable right now.</div>'
+    cell = lambda v: "<td>–</td>" if v is None else f'<td class="{cls(round(v, 1))}">{pc(v)}</td>'
+    views = []
+    for e in d["ev"]:
+        stat = ""
+        for s, n in EVENT_SHOW:
+            tds, k = "", 0
+            for j, (step, _, _) in enumerate(EVENT_STEPS):
+                v = [r["r"][s][j] for r in e["rows"] if r["r"][s][j] is not None]
+                k = max(k, len(v))
+                u = d["usual"].get(f"{s}|{step}")
+                tds += (f'<td><b class="{cls(round(median(v), 1))}">{pc(median(v))}</b><small>rose {sum(x > 0 for x in v)} of {len(v)}</small><small class="dim">usually {u[0]:.0f}%</small></td>'
+                        if v and u else "<td>–</td>")
+            stat += f"<tr><td>{n}</td>{tds}</tr>"
+        last = "".join(f'<tr><td>{nice(r["d"], True)} <i class="dim">{format(r["x"], "+.2f") + " pts" if e["fed"] else format(r["x"], "+.1f") + "%"}</i></td>'
+                       + "".join(cell(r["r"][s][1]) for s, _ in EVENT_SHOW) + "</tr>" for r in e["rows"][:-9:-1])
+        n = len(e["rows"])
+        views.append((("● " if e["ago"] <= 5 else "") + e["n"],
+                      f'<p>{P.esc(e["what"])}: <b>{n} times</b> since 2010, last on {nice(e["rows"][-1]["d"], True)}.{" <b>That is within the last week.</b>" if e["ago"] <= 5 else ""}'
+                      f'{" Few cases, so treat this as history, not a pattern." if n < 20 else ""}</p>'
+                      f'<div class="hscroll"><table class="tbl iev2"><tr><th>Typical move</th>{"".join(f"<th>{x[1]}</th>" for x in EVENT_STEPS)}</tr>{stat}</table></div>'
+                      f'<h3 class="ih">The last {min(n, 8)} times, one week later</h3><div class="hscroll"><table class="tbl iev3"><tr><th>Day</th>{"".join(f"<th>{x[1]}</th>" for x in EVENT_SHOW)}</tr>{last}</table></div>'))
+    return switch(views, "events") + ('<div class="fine">Typical = the middle result. "Usually" is how often that market rises over any stretch of the same length, so a gap from it is what matters. '
+                                      'Wild days within two weeks of each other count once. Bitcoin prices start in 2014.</div>')
+
+
 def ripple_svg(r):
     W, n = 360, len(r["links"])
     H = 30 + n * 44
@@ -679,10 +785,151 @@ def ripple_card(now):
                       f'<p>{P.esc(r["why"])}</p><div class="irip">{ripple_svg(r)}</div><div class="hscroll"><table class="tbl"><tr><th>Then</th><th>Usually moves</th>'
                       f'<th>Same day</th><th>Next 5 days</th><th>Times</th></tr>{rows}</table></div>'
                       f'<div class="fine">Latest day: {nice(r["day"])}. {r["k"]} big moves since 2010 (1.5x its usual daily swing or more).</div>'))
-    return P.card("Ripple map", f'<div class="ilead">{lead}</div>' + switch(views, "ripple"),
-                  "Pick a starting point to see what usually moves with it. The percentage is how often the link held on the same day as a big move; "
+    ev, _ = cached("events", 5, event_data, now)
+    return P.card("Ripple map", switch([("When it happened before", event_view(ev)), ("What moves together", f'<div class="ilead">{lead}</div>' + switch(views, "ripple"))], "ripmode"),
+                  "When it happened before: pick an event to see how Nasdaq, gold, Bitcoin and the dollar moved each time. What moves together: pick a starting point to see what usually moves with it. The percentage is how often the link held on the same day as a big move; "
                   "50% is a coin flip. Green lines are holding now, red are not, thicker means more reliable. 'Next 5 days' is what followed after the "
                   "move, next to how often that happens over any 5 days. Moving together doesn't prove one caused the other.", "wide", "i-ripple")
+
+
+# ====================================================================== 2b. INSIDER BUYING (SEC Form 4, read through openinsider.com)
+
+INSIDER_MIN = 25     # thousands of dollars, so token purchases don't count
+
+
+def insider_rows(d1, d2):
+    """Open-market purchases by officers and directors, filed between two days. Newest first."""
+    q = urllib.parse.urlencode({"pl": 2, "fd": -1, "fdr": f"{d1:%m/%d/%Y} - {d2:%m/%d/%Y}", "xp": 1, "vl": INSIDER_MIN, "isofficer": 1, "isceo": 1, "iscfo": 1, "isdirector": 1, "cnt": 1000, "page": 1})
+    h = P.get("http://openinsider.com/screener?" + q, 60)
+    h = h.decode("utf-8", "replace") if isinstance(h, bytes) else h
+    table = re.search(r'<table[^>]*class="tinytable".*?</table>', h, re.S)
+    if not table:
+        raise ValueError("no insider table")
+    num = lambda x: float(re.sub(r"[^\d.]", "", x) or 0)
+    out, seen = [], set()
+    for tr in re.findall(r"<tr.*?</tr>", table.group(), re.S)[1:]:
+        td = re.findall(r"<td.*?</td>", tr, re.S)
+        if len(td) < 13:
+            continue
+        c = [html.unescape(re.sub(r"<[^>]+>", "", x)).strip() for x in td]
+        tick, link = re.search(r'href="/([A-Za-z][A-Za-z.\-]{0,6})"', td[3]), re.search(r'href="https?://(www\.sec\.gov/[^"\s]+)"', td[1])
+        if not tick or not c[7].startswith("P") or re.search(r"\b(fund|funds|bdc)\b", c[4], re.I):
+            continue
+        own = c[11].replace(">", "").replace("%", "").replace("+", "").replace(",", "")
+        x = {"f": c[1][:10], "d": c[2][:10], "t": tick.group(1).upper(), "n": c[4], "who": c[5], "role": c[6], "p": num(c[8]), "v": num(c[12]),
+             "own": "new" if c[11].lower() == "new" else own if own.lstrip("-").isdigit() else "", "u": "https://" + link.group(1) if link else ""}
+        key = (x["t"], x["who"], x["d"], round(x["v"], -2))      # a corrected filing repeats the first one
+        if key not in seen:
+            seen.add(key)
+            out.append(x)
+    return out
+
+
+def insider_groups(rows):
+    """One entry per company: who bought, how much, at what average price."""
+    by = {}
+    for x in rows:
+        by.setdefault(x["t"], []).append(x)
+    out = []
+    for t, xs in by.items():
+        v, sh = sum(x["v"] for x in xs), sum(x["v"] / x["p"] for x in xs if x["p"])
+        people = {}
+        for x in xs:
+            q = people.setdefault(x["who"], {"who": x["who"], "role": x["role"], "v": 0, "own": x["own"], "u": x["u"], "d": x["d"]})
+            q["v"] += x["v"]
+        if sh:
+            out.append({"t": t, "n": xs[0]["n"], "v": v, "p": v / sh, "k": len(people), "f": max(x["f"] for x in xs), "first": min(x["f"] for x in xs),
+                        "boss": any(re.search(r"\b(CEO|CFO|Pres)\b", x["role"]) for x in xs), "who": sorted(people.values(), key=lambda q: -q["v"])[:6]})
+    return out
+
+
+def same_money(x, H):
+    """False if the price paid is outside the stock's real range around the purchases: another currency, or a different share class."""
+    lo = (datetime.strptime(x["first"], "%Y-%m-%d") - timedelta(days=14)).strftime("%Y-%m-%d")
+    near = [H[d][1] for d in H if lo <= d <= x["f"]]
+    return bool(near) and min(near) * .75 <= x["p"] <= max(near) * 1.25
+
+
+def insider_data(now):
+    rows = insider_rows(now.date() - timedelta(days=30), now.date())
+    if len(rows) < 10:
+        raise ValueError("too few insider filings")
+    g = [x for x in insider_groups(rows) if x["p"] >= 2]
+    many = sorted((x for x in g if x["k"] >= 2), key=lambda x: (-x["k"], -x["v"]))[:20]
+    boss = sorted((x for x in g if x["boss"]), key=lambda x: -x["v"])[:20]
+    want = {x["t"] for x in many + boss}
+    h = histories([t.replace(".", "-") for t in sorted(want)], (now - timedelta(days=370)).strftime("%Y-%m-%d"))
+    many, boss = ([x for x in xs if same_money(x, h.get(x["t"].replace(".", "-")) or {})][:12] for xs in (many, boss))
+    for x in many + boss:
+        H = h.get(x["t"].replace(".", "-")) or {}
+        ds = sorted(H)
+        x["now"] = H[ds[-1]][1] if ds else None
+        x["hi"] = max(H[d][1] for d in ds) if len(ds) > 200 else None
+    return {"many": many, "boss": boss, "n": len(rows), "c": len(g), "all": sum(x["k"] >= 2 for x in g)}
+
+
+def insider_check(now):
+    """What happened after past clusters, bought at the open after each 30-day window ended, against the S&P 500."""
+    out, missing = [], 0
+    for back in (330, 270, 210, 150):
+        end = now.date() - timedelta(days=back)
+        g = [x for x in insider_groups(insider_rows(end - timedelta(days=30), end)) if x["k"] >= 2 and x["p"] >= 2]
+        h = histories(["SPY"] + [x["t"].replace(".", "-") for x in g], (end - timedelta(days=40)).strftime("%Y-%m-%d"))
+        spy = h.get("SPY") or {}
+        cal = [d for d in sorted(spy) if d > end.isoformat()]
+        if len(cal) < 64:
+            continue
+        for x in g:
+            H = h.get(x["t"].replace(".", "-")) or {}
+            if H and not same_money(x, H):
+                continue
+            r = [((H[cal[n]][1] / H[cal[0]][0] - 1) - (spy[cal[n]][1] / spy[cal[0]][0] - 1)) * 100 if cal[0] in H and cal[n] in H else None for n in (21, 63)]
+            if None in r:
+                missing += 1
+            else:
+                out.append(r)
+    if len(out) < 30:
+        raise ValueError("too few past clusters")
+    return {"k": len(out), "miss": missing, "m1": [median(r[0] for r in out), mean(r[0] > 0 for r in out) * 100], "m3": [median(r[1] for r in out), mean(r[1] > 0 for r in out) * 100]}
+
+
+def insider_card(now):
+    d, _ = cached("insider", 5, lambda: insider_data(now), now)
+    if not d:
+        return P.card("Insider buying", '<div class="dim">Insider filings are unavailable right now.</div>', "", "wide", "i-insider")
+    chk, _ = cached("insidercheck", 24 * 7, lambda: insider_check(now), now)
+    dollars = lambda v: f"${v / 1e6:.1f}M" if v >= 1e6 else f"${v / 1e3:.0f}K"
+    names = {"Dir": "Director", "Pres": "President", "COB": "Chairman", "10%": "owns 10%+"}
+    role = lambda r: ", ".join(names.get(w.strip(), w.strip()) for w in r.split(","))
+
+    def rows(xs):
+        h = ""
+        for x in xs:
+            px = ""
+            if x.get("now"):
+                gain = (x["now"] / x["p"] - 1) * 100
+                px = f'<span class="{cls(round(gain))}">{pc(gain, 0)} since</span>'
+            own = lambda q: "first shares" if q["own"] == "new" else f'holding +{q["own"]}%' if q["own"] not in ("", "0") else "small add"
+            who = "".join(f'<div class="ich"><b>{P.esc(q["who"])}</b> <i class="dim">{P.esc(role(q["role"]))}</i><span>{dollars(q["v"])} · {own(q)}'
+                          + (f' · <a class="iwn" href="{P.esc(q["u"])}">filing</a>' if q["u"] else "") + "</span></div>" for q in x["who"])
+            off = f' It is {(1 - x["now"] / x["hi"]) * 100:.0f}% below its 1-year high.' if x.get("now") and x.get("hi") else ""
+            now_px = f' Now ${x["now"]:,.2f}.' if x.get("now") else ""
+            h += (f'<details class="hot iins"><summary><b>{P.esc(x["t"])}</b> <i class="dim">{P.esc(x["n"])}</i><span class="n">{x["k"]} {"person" if x["k"] == 1 else "people"} · {dollars(x["v"])} {px}</span></summary>'
+                  f'<div class="fine">Average price paid ${x["p"]:,.2f}.{now_px}{off} Last filed {nice(x["f"])}. <a class="iwn" href="{P.esc(P.chart_url(x["t"]))}">Chart</a></div>{who}'
+                  + (f'<div class="fine">Showing the {len(x["who"])} biggest of {x["k"]} buyers.</div>' if x["k"] > len(x["who"]) else "") + "</details>")
+        return h or '<div class="dim">None in the last 30 days.</div>'
+    lead = f'<div class="ilead">In the last 30 days, insiders bought their own stock at <b>{d["c"]}</b> companies. At <b>{d["all"]}</b> of them, two or more people bought.</div>'
+    rec = ""
+    if chk:
+        a, b = chk["m1"], chk["m3"]
+        good = b[0] > 1 and b[1] > 52
+        rec = (f'<div class="iwarn"><b>Has following them worked?</b> {"It has helped lately" if good else "Not reliably lately"}. In {chk["k"]} past cases with two or more buyers, the typical stock did '
+               f'{a[0]:+.1f}% against the S&P 500 after a month ({a[1]:.0f}% beat it) and {b[0]:+.1f}% after three months ({b[1]:.0f}% beat it).'
+               + (f' {chk["miss"]} more had no prices, often because they were bought out or delisted.' if chk["miss"] else "") + "</div>")
+    return P.card("Insider buying", lead + switch([("Several people buying", rows(d["many"])), ("The top bosses", rows(d["boss"]))], "insider") + rec,
+                  f"Executives and directors must report buying their own company's stock to the SEC within two business days. This counts open-market purchases of ${INSIDER_MIN},000 or more, at stocks priced "
+                  "$2 and up, without funds. Tap a company to see who bought. 'Since' compares today's price with the average they paid. Bosses sell for many reasons but usually buy for one, "
+                  "and they can still be wrong. The past check takes four 30-day windows from the last year and buys the morning after each one ends. The biggest single buys and sells are on the Brief page. Read from openinsider.com, with links to the official filings.", "wide", "i-insider")
 
 
 # ====================================================================== 3. ATTENTION RADAR
@@ -909,6 +1156,31 @@ def line(vals, W=360, H=70):
             f'<polyline points="{pts}" fill="none" stroke="#f9b862" stroke-width="1.8"/></svg>')
 
 
+def fund_perf(funds, today):
+    """Each fund's biggest new or added stocks: the move since the filing came out, against the S&P 500."""
+    buys = {f["n"]: [c for c in f["ch"] if c["w"] > 0 and c["t"] and not c["o"]] for f in funds if (today - datetime.strptime(f["q"], "%Y-%m-%d").date()).days <= 200}
+    h = histories(["SPY"] + sorted({c["t"].replace(".", "-") for b in buys.values() for c in b}), (today - timedelta(days=240)).strftime("%Y-%m-%d"))
+    spy = h.get("SPY") or {}
+
+    def move(H, day):      # from the last close on or before that day
+        ds = sorted(H)
+        a = [d for d in ds if d <= day]
+        return (H[ds[-1]][1] / H[a[-1]][1] - 1) * 100 if a else None
+    out = []
+    for f in funds:
+        rows = []
+        for c in buys.get(f["n"], []):
+            H = h.get(c["t"].replace(".", "-")) or {}
+            q, s = move(H, f["q"]), move(H, f["filed"])
+            if q is not None and s is not None:
+                rows.append({"t": c["t"], "k": c["k"], "q": q, "s": s})
+        if rows and spy:
+            out.append({"n": f["n"], "filed": f["filed"], "q": f["q"], "rows": rows, "spy": move(spy, f["filed"]), "avg": mean(r["s"] for r in rows)})
+    if not out:
+        raise ValueError("no fund prices")
+    return sorted(out, key=lambda x: x["spy"] - x["avg"])
+
+
 def money_card(now):
     cot, _ = cached("cot", 11, cot_data, now)
     funds, _ = cached("funds", 23, fund_data, now)
@@ -945,7 +1217,18 @@ def money_card(now):
                    f'<div class="fine">What it held on {nice(f["q"], True)}, filed {nice(f["filed"])}. {f["cnt"]} positions.{" <b>This is old: no newer filing under this name, so it is left out of Where funds agree.</b>" if old(f) else ""}</div>'
                    f'<div class="itwo"><div class="isub"><h3>Biggest holdings</h3>{top}</div><div class="isub"><h3>Biggest changes</h3>{ch or "<div class=dim>No big changes.</div>"}</div></div></details>')
     fh = fh or '<div class="dim">Fund filings are unavailable right now.</div>'
-    return P.card("Big money tracker", switch([("Futures bets", fut), ("Fund by fund", fh), ("Where funds agree", agree or fh)], "money"),
+    perf = cached("fundperf", 11, lambda: fund_perf(funds, now.date()), now)[0] if funds else None
+    since = '<div class="dim">Prices for these are unavailable right now.</div>'
+    if perf:
+        won = sum(x["avg"] > x["spy"] for x in perf)
+        since = f'<div class="ilead">If you had copied their biggest buys the day the filing came out, <b>{won} of {len(perf)}</b> funds would be ahead of the S&P 500 so far.</div>'
+        for x in perf:
+            rows = "".join(f'<tr><td><a class="itk" href="{P.esc(P.chart_url(r["t"]))}">{P.esc(r["t"])}</a> <i class="dim">{word[r["k"]].lower()}</i></td><td class="{cls(r["q"])}">{r["q"]:+.1f}%</td>'
+                           f'<td class="{cls(r["s"])}">{r["s"]:+.1f}%</td></tr>' for r in x["rows"])
+            since += (f'<details class="hot"><summary>{P.esc(x["n"])}<span class="n"><span class="{cls(x["avg"])}">{x["avg"]:+.1f}%</span> vs S&P {x["spy"]:+.1f}%</span></summary>'
+                      f'<table class="tbl"><tr><th>Bought</th><th>Since {nice(x["q"])}</th><th>Since filed {nice(x["filed"])}</th></tr>{rows}</table></details>')
+        since += '<div class="fine">Only the buys among each fund\'s 8 biggest changes, weighted equally, without options. A few weeks or months says little about skill, and the fund may have sold since.</div>'
+    return P.card("Big money tracker", switch([("Futures bets", fut), ("Fund by fund", fh), ("Did their buys work?", since), ("Where funds agree", agree or fh)], "money"),
                   "Futures positions come from the CFTC every Friday and show Tuesday's numbers. Fund holdings come from 13F filings, due 45 days after each quarter, so "
                   "they can be months old and leave out short bets, cash and most foreign stocks. Stock splits can look like buying. For the big picture, not for timing trades.",
                   "wide", "i-money")
@@ -1130,6 +1413,9 @@ a.itk { display: inline-block; color: #f9b862; font-size: 11.5px; font-weight: 7
 .ichips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ibar { display: grid; grid-template-columns: minmax(90px, 38%) 1fr 54px; gap: 8px; align-items: center; font-size: 12px; padding: 4px 0; }
 .ibar i:not(.dim) { height: 8px; border-radius: 9px; background: rgba(255,255,255,.1); overflow: hidden; } .ibar i b { display: block; height: 100%; background: #f9b862; } .ibar em { font-style: normal; text-align: right; font-weight: 650; }
+.iev2 small { display: block; font-size: 11px; font-weight: 400; color: rgba(255,255,255,.65); } a.iwn { color: #f9b862; text-decoration: none; font-weight: 600; }
+@media (max-width: 480px) { table.iev2 th, table.iev2 td, table.iev3 th, table.iev3 td { padding: 6px 2px; font-size: 11.5px; } .iev2 small { font-size: 10.5px; } .iev3 td i { display: block; } }
+.iins .ich { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; } .iins .ich span { float: none; margin-left: auto; } .iins .ich i { font-style: normal; font-size: 11.5px; }
 .ich { font-size: 12.5px; padding: 4px 0; } .ich span { float: right; color: rgba(255,255,255,.7); }
 .iupc { max-width: 760px; margin: 0 auto 6px; } .iupc svg { display: block; width: 100%; height: auto; }
 .upn { font-weight: 500; font-size: 12px; color: rgba(255,255,255,.7); } .upp { font: 650 22px -apple-system, sans-serif; margin: 4px 0 6px; }
@@ -1151,7 +1437,7 @@ def build(panels):
     global P
     P = panels
     now = datetime.now(P.NY)
-    cards = [("i-next", "Next up", next_card), ("i-like", "Days like today", like_card), ("i-ripple", "Ripple map", ripple_card), ("i-wiki", "Attention", attention_card),
+    cards = [("i-next", "Next up", next_card), ("i-like", "Days like today", like_card), ("i-ripple", "Ripple map", ripple_card), ("i-insider", "Insider buying", insider_card), ("i-wiki", "Attention", attention_card),
              ("i-gov", "Government money", gov_card), ("i-money", "Big money", money_card), ("i-econ", "Economy", econ_card)]
 
     def run(c):
@@ -1160,7 +1446,7 @@ def build(panels):
         except Exception as e:
             print("insights card", c[1], type(e).__name__, str(e)[:160])
             return P.card(c[1], '<div class="dim">This card could not be built right now.</div>', "", "wide", c[0])
-    with ThreadPoolExecutor(7) as ex:
+    with ThreadPoolExecutor(8) as ex:
         body = "".join(ex.map(run, cards))
     chips = "".join(f'<a href="#{i}" target="_self">{P.esc(n)}</a>' for i, n, _ in cards)
     (P.OUT / "insights.html").write_text(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{P.BRIEF_CSS}{P.EXTRA_CSS}{CSS}</style></head><body>
