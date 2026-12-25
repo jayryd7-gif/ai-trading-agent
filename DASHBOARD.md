@@ -1,6 +1,6 @@
 # Agent dashboard
 
-Last updated 2026-12-25 12:41 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
+Last updated 2026-12-25 18:31 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
 
 **[📓 Open the Automated Trading Journal (Nasdaq + gold, TradersPost paper) →](AUTOMATED-TRADING-JOURNAL.md)** · **[🪙 Open the Crypto Dashboard →](CRYPTO-DASHBOARD.md)** · **[𝕏 Open the X Brief Dashboard →](X-DASHBOARD.md)**
 
@@ -21,8 +21,8 @@ Last updated 2026-12-25 12:41 New York time. Everything here is written by softw
 | 🔴 | World news brief | Overnight news and today's events: politics, economy, war, trade | 37 days ago | daily about 5-6 AM New York time |
 | 🔴 | Crypto research brief | Pumping coins, whales, government and adoption news | 37 days ago | daily about 5:30-6:30 AM New York time |
 | 🔴 | Stock research brief | Movers, AI, nuclear, minerals, earnings dates and estimates | 37 days ago | Mon, Wed, Fri about 6-7 AM New York time |
-| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | 18 hours ago | after each session ends |
-| 🟢 | Scorer | Checks each lean against what price did | under an hour ago | after each session ends |
+| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | 24 hours ago | after each session ends |
+| 🟢 | Scorer | Checks each lean against what price did | 6 hours ago | after each session ends |
 
 🟢 ran recently  🟡 a bit late  🔴 check it  ⚪ never ran
 
@@ -334,19 +334,19 @@ Two paper accounts run side by side: **ours** ($10K CAD, cheaper stocks) and a *
 
 | Account | Up / down % | Wins / losses | Open | Since |
 |---|---|---|---|---|
-| Ours ($10K CAD) | **+0.9%** | 4 / 1 | 4 | 2026-11-16 |
+| Ours ($10K CAD) | **+1.0%** | 5 / 1 | 4 | 2026-11-16 |
 | Ryan-style ($200K USD) | **+1.1%** | 3 / 0 | 1 | 2026-11-16 |
 
 ### Ours ($10K CAD)
 
-Updated 2026-12-23 18:49 New York. Started 2026-11-16.
+Updated 2026-12-25 18:31 New York. Started 2026-11-16.
 
 | | |
 |---|---|
-| Account value | **$10,092 CAD** ($7,052 USD) |
-| Up / down | **+92 CAD** (+0.9%) |
-| Closed trades | 4 wins, 1 losses |
-| Cash | $8,295 CAD, of which $4,580 CAD is set aside to cover the puts |
+| Account value | **$10,101 CAD** ($7,058 USD) |
+| Up / down | **+101 CAD** (+1.0%) |
+| Closed trades | 5 wins, 1 losses |
+| Cash | $8,316 CAD, of which $4,938 CAD is set aside to cover the puts |
 
 ![Account profit / loss](paper-trading/wheel/value.svg)
 
@@ -354,16 +354,16 @@ Updated 2026-12-23 18:49 New York. Started 2026-11-16.
 
 | Stock | Holding | Sold put on | Bought shares on | Got / paid | Option worth now | Stock now | Expiry | Up / down CAD | Up / down % |
 |---|---|---|---|---|---|---|---|---|---|
-| F | 1 put $11.5 | 2026-12-21 | - | got $0.15 | $0.12 | $12.59 | 2027-01-29 | 🟢 +5 | +0.3% |
-| NU | 1 put $11.5 | 2026-12-21 | - | got $0.13 | $0.09 | $13.24 | 2027-01-29 | 🟢 +5 | +0.3% |
-| SOFI | 100 shares + 1 call $14.5 | 2026-11-16 | 2026-12-18 | paid $14.00/share | $0.44 | $13.31 | 2027-01-29 | 🔴 -28 | -1.4% |
-| VALE | 1 put $9 | 2026-11-27 | - | got $0.16 | $0.10 | $9.73 | 2027-01-15 | 🟢 +8 | +0.6% |
+| F | 1 put $11.5 | 2026-12-21 | - | got $0.15 | $0.10 | $12.75 | 2027-01-29 | 🟢 +8 | +0.5% |
+| NU | 1 put $11.5 | 2026-12-21 | - | got $0.13 | $0.09 | $13.41 | 2027-01-29 | 🟢 +6 | +0.4% |
+| RIVN | 1 put $11.5 | 2026-12-25 | - | got $0.26 | $0.26 | $13.15 | 2027-01-29 | 🔴 -1 | -0.1% |
+| SOFI | 100 shares + 1 call $14.5 | 2026-11-16 | 2026-12-18 | paid $14.00/share | $0.45 | $13.36 | 2027-01-29 | 🔴 -22 | -1.1% |
 
 [Account](paper-trading/wheel/summary.md) · [Every move](paper-trading/wheel/journal.md)
 
 ### Ryan-style ($200K USD, his stocks)
 
-Updated 2026-12-24 18:42 New York. Started 2026-11-16.
+Updated 2026-12-25 18:31 New York. Started 2026-11-16.
 
 | | |
 |---|---|
@@ -386,7 +386,7 @@ Updated 2026-12-24 18:42 New York. Started 2026-11-16.
 
 A separate cash-flow test: SPY/QQQ iron condors, about 30 days out. Backtest: about $100-250 CAD a month, with drops of 16-30% along the way.
 
-Updated 2026-12-24 18:42 New York. Started 2026-11-16. Goal: steady monthly cash flow from SPY/QQQ iron condors.
+Updated 2026-12-25 18:31 New York. Started 2026-11-16. Goal: steady monthly cash flow from SPY/QQQ iron condors.
 
 | | |
 |---|---|
