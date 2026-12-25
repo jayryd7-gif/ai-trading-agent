@@ -30,7 +30,7 @@ WARN = (80, 95)
 # workflow file: (name, what it does, its cost logs; none = no AI, free)
 AGENTS = {
     "paper-trading.yml": ("Paper trader", "Runs the paper-trading scripts and logs the trades", ()),
-    "overnight-researcher.yml": ("Overnight researcher", "Tests small script changes every night and only suggests", ()),
+    "overnight-researcher.yml": ("Overnight researcher", "Tests script changes, checks the replays, runs the crash lab, scores the app and seals the trade record. Only suggests", ()),
     "ceo-check.yml": ("CEO check", "Checks that every agent did its job", ()),
     "myos-web.yml": ("My OS phone app", "Rebuilds the phone app every 30 minutes", ()),
     "crypto-bots.yml": ("Crypto bots", "Paper-trades the crypto strategies", ()),

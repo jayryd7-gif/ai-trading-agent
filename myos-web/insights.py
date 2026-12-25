@@ -10,6 +10,7 @@ import html
 import json
 import math
 import re
+import sys
 import time
 import urllib.parse
 import urllib.request
@@ -1437,12 +1438,14 @@ def build(panels):
     global P
     P = panels
     now = datetime.now(P.NY)
-    cards = [("i-next", "Next up", next_card), ("i-like", "Days like today", like_card), ("i-ripple", "Ripple map", ripple_card), ("i-insider", "Insider buying", insider_card), ("i-wiki", "Attention", attention_card),
-             ("i-gov", "Government money", gov_card), ("i-money", "Big money", money_card), ("i-econ", "Economy", econ_card)]
+    import jumps
+    import labpages
+    cards = [("i-jumps", "What just happened?", lambda t: jumps.card(t, sys.modules[__name__])), ("i-next", "Next up", next_card), ("i-like", "Days like today", like_card), ("i-ripple", "Ripple map", ripple_card), ("i-insider", "Insider buying", insider_card), ("i-wiki", "Attention", attention_card),
+             ("i-gov", "Government money", gov_card), ("i-money", "Big money", money_card), ("i-econ", "Economy", econ_card), ("i-grades", "App grades", lambda t: labpages.grades(P))]
 
     def run(c):
         try:
-            return c[2](now)
+            return c[2](now).replace('<div class="chead">', labpages.tag(P, c[0]) + '<div class="chead">', 1)
         except Exception as e:
             print("insights card", c[1], type(e).__name__, str(e)[:160])
             return P.card(c[1], '<div class="dim">This card could not be built right now.</div>', "", "wide", c[0])

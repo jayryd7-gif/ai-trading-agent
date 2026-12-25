@@ -439,6 +439,7 @@ def evidence_card(lab):
 
 def build(panels):
     global P, PROVEN
+    import labpages
     P = panels
     now = datetime.now(P.NY)
     try:
@@ -462,7 +463,7 @@ def build(panels):
     older = f'<h3 class="jold">Earlier days</h3>{"".join(cards[1:])}' if cards[1:] else ""
     (P.OUT / "journal.html").write_text(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{P.BRIEF_CSS}{P.EXTRA_CSS}{CSS}</style></head><body>
 <header><div><div class="kicker">TRADE JOURNAL</div><h1>Every trade, and why</h1></div><div class="updated">Updated {now:%-I:%M %p} NY</div></header>
-<div class="dash">{cards[0] if cards else '<section class="card wide">No trades logged yet.</section>'}{week_card(ts, now)}{health_card(ts, lab)}{slip_card(ts, lab)}{evidence_card(lab)}{grade_card(g)}{older}</div>
+<div class="dash">{cards[0] if cards else '<section class="card wide">No trades logged yet.</section>'}{week_card(ts, now)}{health_card(ts, lab)}{slip_card(ts, lab)}{evidence_card(lab)}{grade_card(g)}{labpages.proof(P)}{older}</div>
 <footer>Written from the scripts' own logs, no AI. Paper results. Hindsight always looks easy: test an idea on paper before changing a script.</footer>
 <script>document.querySelectorAll('.jn').forEach(n => {{ const k = 'myos-journal-' + n.dataset.d; try {{ n.value = localStorage.getItem(k) || ''; }} catch (e) {{}}
   n.oninput = () => {{ try {{ n.value ? localStorage.setItem(k, n.value) : localStorage.removeItem(k); }} catch (e) {{}} }}; }});</script>

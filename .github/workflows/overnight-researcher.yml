@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}   # your private phone-alert topic, used only when an idea passes
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -29,16 +29,36 @@ jobs:
           python-version: "3.12"
 
       - name: Install tools
-        run: pip install yfinance
+        run: pip install yfinance opentimestamps-client
 
       - name: Try tonight's ideas and score the trials
         run: python agents/researcher.py
 
+      # Each check runs even if another one failed, so one bad data source can't stop the rest.
+      - name: Truth check (minute-by-minute prices, saved for good)
+        if: always()
+        run: python agents/truth_check.py
+
+      - name: Crash lab
+        if: always()
+        run: python agents/crash_lab.py
+
+      - name: Write down and score what the app says
+        if: always()
+        run: python agents/self_grade.py
+
+      - name: Add new trades to the tamper-proof record
+        if: always()
+        run: python agents/trade_record.py
+
       - name: Save the results
+        if: always()
         run: |
           git config user.name "overnight-researcher"
           git config user.email "overnight-researcher@users.noreply.github.com"
-          git add paper-trading/researcher.json
+          for f in researcher.json truth.json crash.json app-calls.json trade-record.json minute proofs; do
+            [ -e paper-trading/$f ] && git add paper-trading/$f
+          done
           git diff --cached --quiet && { echo "Nothing new"; exit 0; }
           git commit -m "Overnight research $(date -u +'%F')"
           for attempt in 1 2 3; do
