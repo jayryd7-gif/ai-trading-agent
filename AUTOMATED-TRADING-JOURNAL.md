@@ -1,6 +1,6 @@
 # 📓 Automated Trading Journal
 
-Last updated 2026-12-24 21:34 New York time. [← Back to the main dashboard](DASHBOARD.md)
+Last updated 2026-12-25 01:53 New York time. [← Back to the main dashboard](DASHBOARD.md)
 
 Every automated script, its account and every trade: why it was taken, every target, what could have gone better and advice. Both run on TradersPost paper with the Tradeify Select 50K rules until they prove themselves; then each gets its own real account (one MNQ only, one MGC only).
 
@@ -84,7 +84,7 @@ Total slippage so far: **$0** over 4 trade(s) (per leg: + points = filled worse 
 | Mon Dec 21 | +$635 | +134 pts | 88 pts | 220 pts | 17.7 | – |  |
 | Thu Dec 17 | +$1,140 | +494 pts | 155 pts | 200 pts | 22.8 | – |  |
 
-*From Yahoo NQ=F (can differ a little from MNQ) and ^VIX, saved daily by agents/select50k_context.py. News days come from [news-days.csv](paper-trading/news-days.csv). Next: Thu Dec 24: Christmas Eve (early close 1:15 PM); Thu Dec 31: New Year's Eve (thin trading); Wed Jan 13: CPI 8:30 AM; Wed Jan 27: FOMC decision 2:00 PM.*
+*From Yahoo NQ=F (can differ a little from MNQ) and ^VIX, saved daily by agents/select50k_context.py. News days come from [news-days.csv](paper-trading/news-days.csv). Next: Thu Dec 31: New Year's Eve (thin trading); Wed Jan 13: CPI 8:30 AM; Wed Jan 27: FOMC decision 2:00 PM; Thu Feb 11: CPI 8:30 AM.*
 
 ## Nasdaq: More charts
 
@@ -348,7 +348,7 @@ Total slippage so far: **$0** over 4 trade(s) (per leg: + points = filled worse 
 | Sun Dec 20 | +$665 | — | 23 pts | 18 pts | — | – |  |
 | Thu Dec 17 | +$670 | +5 pts | 16 pts | 11 pts | 22.8 | – |  |
 
-*From Yahoo GC=F (can differ a little from MGC) and ^VIX, saved daily by agents/select50k_context.py. News days come from [news-days.csv](paper-trading/news-days.csv). Next: Thu Dec 24: Christmas Eve (early close 1:15 PM); Thu Dec 31: New Year's Eve (thin trading); Wed Jan 13: CPI 8:30 AM; Wed Jan 27: FOMC decision 2:00 PM.*
+*From Yahoo GC=F (can differ a little from MGC) and ^VIX, saved daily by agents/select50k_context.py. News days come from [news-days.csv](paper-trading/news-days.csv). Next: Thu Dec 31: New Year's Eve (thin trading); Wed Jan 13: CPI 8:30 AM; Wed Jan 27: FOMC decision 2:00 PM; Thu Feb 11: CPI 8:30 AM.*
 
 ## Gold: More charts
 
