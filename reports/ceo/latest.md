@@ -1,8 +1,8 @@
 # 👔 CEO check
 
-*Checked 2026-12-24 12:41 New York time. Plain code, no AI.*
+*Checked 2026-12-24 21:33 New York time. Plain code, no AI.*
 
-**❌ 9 broken rule(s)**: 8 passed, 0 warnings, 9 broken rules.
+**❌ 6 broken rule(s)**: 9 passed, 0 warnings, 6 broken rules.
 
 ### Futures paper trader
 
@@ -33,9 +33,7 @@
 
 ### Agent health
 
-- ❌ World brief failed on its last run. See its last-run-log.txt.
-- ❌ Crypto brief failed on its last run. See its last-run-log.txt.
-- ❌ Stock brief failed on its last run. See its last-run-log.txt.
+- ✅ Paused on purpose to save money: World brief, Crypto brief, Stock brief.
 
 ### Ready to run on its own?
 
