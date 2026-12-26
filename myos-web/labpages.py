@@ -32,7 +32,7 @@ def page(P, key, kicker, title, name, fn, foot):
             body = fn(P, d)
             when = f'Last ran {datetime.fromisoformat(d["at"]):%b %-d, %-I:%M %p} NY'
         else:
-            body = '<p class="note">This has not run yet. It runs every night at about 5:30 AM New York.</p>'
+            body = '<p class="note">This has not run yet. It runs every night before the 9:30 AM open, New York time.</p>'
     except Exception as e:
         print(key, "page", type(e).__name__, str(e)[:160])
         body = '<p class="note">The results could not be read right now.</p>'

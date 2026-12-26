@@ -4,8 +4,9 @@ name: Overnight Researcher
 # It only suggests: it never changes a script, an alert or a paper account. Plain code, no AI, no cost.
 on:
   schedule:
-    # Time is UTC: 5:25-6:25 AM New York, after gold's night has finished.
-    - cron: "25 10 * * *"
+    # Time is UTC: 1:25 AM New York (2:25 in summer). GitHub often starts it hours late (6 hours on Dec 25 and 26, 2026), so it is
+    # set early enough to still finish before the 9:30 open. If gold's night isn't over yet, that night is counted the next time.
+    - cron: "25 6 * * *"
   workflow_dispatch:
 
 permissions:

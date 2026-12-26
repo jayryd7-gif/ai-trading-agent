@@ -74,7 +74,7 @@ def build(panels, now):
         body = P.switcher([(P.TRADE_MARKETS[k]["name"], market(s)) for k, s in d["markets"].items() if k in P.TRADE_MARKETS], "rx")
         when = f'Last ran {datetime.fromisoformat(d["at"]):%b %-d, %-I:%M %p} NY'
     except FileNotFoundError:
-        body = '<p class="note">The researcher has not run yet. It runs every night at about 5:30 AM New York.</p>'
+        body = '<p class="note">The researcher has not run yet. It runs every night before the 9:30 AM open, New York time.</p>'
     except Exception as e:
         print("researcher page", type(e).__name__, str(e)[:160])
         body = '<p class="note">The researcher\'s results could not be read right now.</p>'
