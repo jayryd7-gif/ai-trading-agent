@@ -246,6 +246,11 @@ def usage_alert(panels):
     P = panels
     if not is_mac():
         return
+    try:                       # new ideas to pick from (claudeagents.py is on the Mac only)
+        import claudeagents
+        claudeagents.tell(P)
+    except ImportError:
+        pass
     now = datetime.now(UTC)
     st = P.load_state("claude-alerts", None) or {}
     if st.get("t") and (now - datetime.fromisoformat(st["t"])).total_seconds() < 270:
@@ -450,7 +455,14 @@ def build(panels):
     global P
     P = panels
     now = datetime.now(UTC)
-    mac, use, ags = is_mac(), None, board(now)
+    mac, use, C, team, tcss = is_mac(), None, None, "", ""
+    if mac:
+        try:                   # the Claude app's agents: private, so this file is never on the public phone page
+            import claudeagents as C
+            C.discover(P, __import__(__name__))
+        except ImportError:
+            C = None
+    ags, cl = board(now), []
     public = list(ags)
     if mac:
         try:
@@ -458,8 +470,14 @@ def build(panels):
         except Exception as e:
             print("agents: usage", type(e).__name__, str(e)[:120])
             use = {"events": [], "tasks": {}, "read": None}
-        ags += mac_board(now, use) + backup_row(now) + private_board(now)
-    n = lambda *s: sum(a["state"] in s for a in ags)
+        try:
+            data = C and C.load(P, __import__(__name__), now)
+            if data and data["team"]:
+                team, tcss, cl = C.section(P, __import__(__name__), data, now), C.CSS, C.counts(data)
+        except Exception as e:
+            print("agents: Claude app", type(e).__name__, str(e)[:120])
+        ags += ([] if cl else mac_board(now, use)) + backup_row(now) + private_board(now)
+    n = lambda *s: sum(a["state"] in s for a in ags) + sum(x in s for x in cl)
     top = (f'<div class="kgrid"><div class="k"><div class="kl">Live</div><div class="kv" style="color:#4ade80">{n("live", "running")}</div><div class="ks">{n("running")} running this minute</div></div>'
            f'<div class="k"><div class="kl">Need attention</div><div class="kv" style="color:{"#f87171" if n("failing") else "#4ade80"}">{n("failing")}</div><div class="ks">failed or missed runs</div></div>'
            f'<div class="k"><div class="kl">Off</div><div class="kv">{n("off")}</div><div class="ks">switched off or run by hand</div></div></div>')
@@ -468,9 +486,9 @@ def build(panels):
         x = sorted((a for a in ags if a["state"] in st), key=lambda a: (a["state"] != "running", -(a["last"].timestamp() if a["last"] else 0)))
         if x:
             lists += f'<h3 class="agh">{title} · {len(x)}</h3>' + "".join(agent_row(a, now) for a in x)
-    (P.OUT / "agents.html").write_text(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{P.BRIEF_CSS}{P.EXTRA_CSS}{CSS}</style></head><body>
+    (P.OUT / "agents.html").write_text(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{P.BRIEF_CSS}{P.EXTRA_CSS}{P.LOOK_CSS}{CSS}{tcss}</style></head><body>
 <header><div><div class="kicker">AGENTS</div><h1>Who's working for you</h1></div><div class="updated">Updated {now.astimezone(P.NY):%-I:%M %p} NY</div></header>
-<div class="dash">{P.card("Right now", top, "", "wide", "a-now")}{usage_card(now, use)}{credit_card(now, public)}
+<div class="dash">{P.card("Right now", top, "", "wide", "a-now")}{team}{usage_card(now, use)}{credit_card(now, public)}
 {P.card("Every agent", lists + '<div class="fine">Tap an agent for its next run and full costs. GitHub often starts agents a few hours late.</div>', "Live = its last run worked and another is scheduled. Off = no schedule; it only runs if you start it.", "wide", "a-list")}</div>
 </body></html>""")
 

@@ -606,7 +606,7 @@ def build_brief():
     chips = "".join(f'<a href="#{a}" target="_self">{t}</a>' for a, t in
                     (("glance", "Today"), ("since", "Since last look"), ("watch", "Watchlist"), ("markets", "Markets"), ("vol", "Volatility"), ("stocks", "Stocks"), ("insiders", "Insiders"), ("world", "World"), ("bonds", "Bonds"), ("sectors", "Sectors"), ("rotation", "Rotation"), ("news", "News"),
                      ("clock", "Market hours"), ("calendar", "Calendar")))
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{BRIEF_MORE_CSS}{VOL_CSS}{BRIEF5_CSS}{FRONT_CSS}</style></head><body>
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{BRIEF_MORE_CSS}{VOL_CSS}{BRIEF5_CSS}{LOOK_CSS}{FRONT_CSS}</style></head><body>
 <header><div><div class="kicker">DAILY BRIEF</div><h1>{now:%A, %B %-d}</h1></div>
 <div class="updated">Updated {now:%-I:%M %p} NY<br><button class="sw" id="readbtn">Aa Reading view</button></div></header>
 <nav class="chips">{chips}</nav>
@@ -679,13 +679,24 @@ def safe_card(fn, title):
         return card(title, f'<div class="dim">Unavailable right now ({esc(type(e).__name__)}).</div>')
 
 
-FRONT_CSS = """
-/* the front screen's look (Dec 26, 2026): the balance that matters most is big, more room, plain headings, darker cards */
+LOOK_CSS = """
+/* the look every page shares except Trading (Dec 26, 2026): more room, plain headings, darker cards. Goes before a page's own CSS */
 .dash { gap: 20px; margin-bottom: 20px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
 .card { padding: 20px; border-radius: 20px; min-width: 0; } .dash > .card, .cols .card { background: rgba(16,13,10,.62) !important; } .cols .card { margin-bottom: 20px; }
 header { margin: 6px 4px 16px; } h1 { font-size: 32px; letter-spacing: -.02em; } .updated { color: rgba(255,255,255,.85); }
 h2 { font: 650 16px/1.2 -apple-system, sans-serif; letter-spacing: -.01em; text-transform: none; color: #fff; margin-bottom: 14px; }
 .info summary { opacity: .5; transition: opacity .15s ease-in-out; } .info summary:hover, .info[open] summary { opacity: 1; }
+.grid { gap: 12px; } .tile { border-radius: 14px; padding: 12px 14px 8px; background: rgba(0,0,0,.24); transition: transform .15s ease-in-out, background .15s ease-in-out; } .tname { color: rgba(255,255,255,.72); } .tprice { font-size: 18px; letter-spacing: -.01em; }
+.chips { gap: 2px; padding: 5px 8px; margin: 0 0 16px; border-radius: 999px; background: rgba(20,16,12,.55); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.chips a { padding: 6px 10px; color: rgba(255,255,255,.78); background: transparent !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+@media (hover: hover) { .tile:hover { transform: scale(1.02); background: rgba(0,0,0,.4); } .chips a:hover { color: #fff; background: rgba(255,255,255,.12) !important; } }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid #f9b862; outline-offset: 2px; }
+@media (max-width: 640px) { .card { padding: 16px; } h1 { font-size: 28px; }
+  .grid, .dash .kgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+"""
+FRONT_CSS = """
+/* the front screen only: the balance that matters most is big */
 .glgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: dense; gap: 12px; }
 .gl { border: 0; border-radius: 16px; padding: 14px 16px; background: rgba(0,0,0,.26); display: flex; flex-direction: column; justify-content: center; }
 .gll { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: rgba(255,255,255,.7); } .gls { font-size: 12px; color: rgba(255,255,255,.66); } .glv { font-size: 18px; letter-spacing: -.01em; }
@@ -693,15 +704,23 @@ h2 { font: 650 16px/1.2 -apple-system, sans-serif; letter-spacing: -.01em; text-
 .g-main .glv { font-size: 44px; line-height: 1.1; letter-spacing: -.03em; margin: 6px 0; } .g-main .glv.up { color: #fff; }
 .g-next, .g-mood, .g-news { grid-column: span 2; } .g-next .glv { font-size: 22px; color: #f9b862; }
 .glnews { margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.08); font-size: 17px; }
-.grid { gap: 12px; } .tile { border-radius: 14px; padding: 12px 14px 8px; background: rgba(0,0,0,.24); transition: transform .15s ease-in-out, background .15s ease-in-out; } .tname { color: rgba(255,255,255,.72); } .tprice { font-size: 18px; letter-spacing: -.01em; }
-.chips { gap: 2px; padding: 5px 8px; margin: 0 0 16px; border-radius: 999px; background: rgba(20,16,12,.55); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-.chips a { padding: 6px 10px; color: rgba(255,255,255,.78); background: transparent !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-@media (hover: hover) { .tile:hover { transform: scale(1.02); background: rgba(0,0,0,.4); } .chips a:hover { color: #fff; background: rgba(255,255,255,.12) !important; } }
-a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid #f9b862; outline-offset: 2px; }
-@media (max-width: 640px) { .card { padding: 16px; } h1 { font-size: 28px; } .glgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .gl { padding: 13px 14px; } .g-main { grid-row: auto; padding: 18px; } .g-mood, .g-news { grid-column: auto; }
-  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (max-width: 640px) { .glgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .gl { padding: 13px 14px; } .g-main { grid-row: auto; padding: 18px; } .g-mood, .g-news { grid-column: auto; } }
 """
+BIZ_DARK_CSS = """
+/* Business: the same dark cards as the other pages (the Trading page keeps its white ones) */
+body { color: #f3efe7; } .good { color: #4ade80; } .bad { color: #f87171; } footer { color: rgba(255,255,255,.6); }
+.card { background: rgba(16,13,10,.62) !important; border: 1px solid rgba(255,255,255,.14); margin-bottom: 20px; }
+.kpi { background: rgba(0,0,0,.26); border-radius: 16px; padding: 14px 16px; box-shadow: none; } .card.kpi, .kpis .kpi { background: rgba(16,13,10,.62); } .kpis { gap: 12px; margin-bottom: 20px; } .kgrid { gap: 12px; }
+.klabel { font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0; } .klabel, .ksub, .fine, .note, .ks2, th, .cw, .legend2, .bzh span, .bz .pn span, .inh span, .inc summary, .inr small, .inr.on > span:last-child, .inr.on label span, .ina, .inr button { color: rgba(255,255,255,.68); }
+th { font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0; } th, td, .bz, .inr { border-color: rgba(255,255,255,.1); } .bz .pn, .bz a { color: #f3efe7; }
+.pills span, .lessons li, .lessons li.warn, .lessons li.good, .lessons li.past { background: rgba(255,255,255,.08); color: #f3efe7; }
+.gbar, .tbb, .inb, .sbbar { background: rgba(255,255,255,.13); } .gbar i { background: #fff; } .inr.on .ina { color: #4ade80; }
+.sbadge { background: rgba(255,255,255,.12); color: rgba(255,255,255,.8); } .sbadge.good { background: rgba(74,222,128,.18); color: #86efac; } .sbadge.warnb { background: rgba(249,184,98,.2); color: #f9b862; }
+.sw { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.16); color: rgba(255,255,255,.85); } .sw.on { background: #f9b862; border-color: #f9b862; color: #1b130b; }
+.inc input[type=number], .inc form input { background: rgba(0,0,0,.35); border-color: rgba(255,255,255,.2); color: #fff; } .inc form button { background: #f9b862; color: #1b130b; }
+"""
+
+
 GLANCE_KEYS = {"Nasdaq paper": "g-main", "Next trade window": "g-next", "Crypto mood": "g-mood", "Big US news today": "g-news"}
 
 
@@ -1053,12 +1072,12 @@ SEARCH_PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 :root { color-scheme: dark; } * { box-sizing: border-box; }
 body { margin: 0; padding: 14px 14px 20px; background: transparent; color: #f3efe7; font: 13px/1.45 -apple-system, BlinkMacSystemFont, sans-serif; }
 .kicker { font-size: 10px; font-weight: 800; letter-spacing: .16em; color: #f9b862; }
-h1 { margin: 2px 0 10px; font: 400 24px/1.1 Georgia, serif; }
-#q { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(249,184,98,.45); background: rgba(0,0,0,.35);
+h1 { margin: 2px 0 16px; font: 400 32px/1.1 Georgia, serif; letter-spacing: -.02em; }
+#q { width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(249,184,98,.45); background: rgba(0,0,0,.35);
      color: #fff; font: 16px -apple-system, sans-serif; outline: none; }
 .hint { font-size: 11px; color: rgba(255,255,255,.5); margin: 6px 2px 12px; }
-.r { display: block; width: 100%; text-align: left; cursor: pointer; margin: 0 0 8px; padding: 10px 12px; border-radius: 14px;
-     background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.11); color: inherit; font: inherit; }
+.r { display: block; width: 100%; text-align: left; cursor: pointer; margin: 0 0 12px; padding: 14px 16px; border-radius: 16px;
+     background: rgba(16,13,10,.62); border: 1px solid rgba(255,255,255,.11); color: inherit; font: inherit; }
 .r:hover { border-color: rgba(249,184,98,.5); }
 .w { font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #f9b862; }
 .t { font-weight: 650; font-size: 14px; margin: 2px 0; }
@@ -1667,7 +1686,7 @@ def build_crypto():
     chips = "".join(f'<a href="#{a}" target="_self">{t}</a>' for a, t in
                     (("c-overview", "Overview"), ("c-bubbles", "Bubbles"), ("c-mood", "Mood"), ("c-sectors", "Sectors"),
                      ("c-movers", "Movers"), ("c-coins", "Coins"), ("c-hl", "Hyperliquid"), ("c-whale", "Whales")))
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{CRYPTO_NEW_CSS}</style></head><body>
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{LOOK_CSS}{CRYPTO_NEW_CSS}</style></head><body>
 <header><div><div class="kicker">CRYPTO</div><h1>Crypto market</h1></div>
 <div class="updated">Updated {now:%-I:%M %p} NY</div></header>
 <nav class="chips">{chips}</nav>
@@ -1938,7 +1957,7 @@ def build_metals():
                     (("mt-prices", "Prices"), ("mt-today", "Today"), ("mt-news", "News"), ("mt-silver", "Silver"),
                      ("mt-gold", "Gold"), ("mt-copper", "Copper"), ("mt-ratio", "Ratio"), ("mt-grid", "Grid"),
                      ("mt-log", "Daily log"), ("mt-basics", "Basics")))
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{CRYPTO_NEW_CSS}{METALS_CSS}</style></head><body>
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{LOOK_CSS}{CRYPTO_NEW_CSS}{METALS_CSS}</style></head><body>
 <header><div><div class="kicker">PRECIOUS METALS</div><h1>Silver, gold and copper</h1></div>
 <div class="updated">Updated {now:%-I:%M %p} NY</div></header>
 <nav class="chips">{chips}</nav>
@@ -2440,7 +2459,7 @@ def build_world():
     cong = congress(now)
     chips = "".join(f'<a href="#{a}" target="_self">{t}</a>' for a, t in
                     (("w-speech", "Speeches"), ("w-follow", "Following"), ("w-odds", "Odds"), ("w-elect", "Elections"), ("w-choke", "Chokepoints"), ("w-dis", "Disasters"), ("w-cong", "Congress"), ("w-war", "War"), ("w-pol", "Politics"), ("w-us", "US states"), ("w-less", "Less covered")))
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{FOLLOW_CSS}{WORLD_MORE_CSS}{WORLD_NEW_CSS}{SPEECH_CSS}</style></head><body>
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{LOOK_CSS}{FOLLOW_CSS}{WORLD_MORE_CSS}{WORLD_NEW_CSS}{SPEECH_CSS}</style></head><body>
 <header><div><div class="kicker">WORLD</div><h1>What's happening</h1></div>
 <div class="updated">Updated {now:%-I:%M %p} NY</div></header>
 <nav class="chips">{chips}</nav>
@@ -3754,17 +3773,17 @@ LINKS_CSS = """
 * { box-sizing: border-box; }
 body { margin: 0; padding: 14px 14px 20px; color: #f3efe7;
        font: 13px/1.35 -apple-system, BlinkMacSystemFont, sans-serif; background: transparent; }
-h1 { margin: 2px 4px 2px; font: 400 22px/1.1 Georgia, serif; color: #fff; }
+h1 { margin: 2px 4px 2px; font: 400 32px/1.1 Georgia, serif; letter-spacing: -.02em; color: #fff; }
 .kicker { margin: 0 4px; font-size: 10px; font-weight: 800; letter-spacing: .16em; color: #f9b862; }
-h2 { margin: 18px 4px 8px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
-     color: rgba(255,255,255,.6); }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-a { display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 14px; text-decoration: none;
-    color: #fff; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.14); }
+h2 { margin: 24px 4px 12px; font: 650 16px/1.2 -apple-system, sans-serif; letter-spacing: -.01em; color: #fff; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+a { display: flex; gap: 10px; align-items: center; padding: 14px; border-radius: 16px; text-decoration: none;
+    color: #fff; background: rgba(16,13,10,.62) !important; border: 1px solid rgba(255,255,255,.14); transition: transform .15s ease-in-out; }
+@media (hover: hover) { a:hover { transform: scale(1.02); } } @media (prefers-reduced-motion: reduce) { a { transition: none; } }
 a:active { background: rgba(249,184,98,.3); }
 .i { font-size: 22px; width: 28px; text-align: center; }
 .t { font-weight: 650; font-size: 13.5px; }
-.s { font-size: 11px; color: rgba(255,255,255,.6); }
+.s { font-size: 12px; color: rgba(255,255,255,.7); }
 @media (max-width: 360px) { .grid { grid-template-columns: 1fr; } }
 """
 
@@ -5244,7 +5263,7 @@ def build_daily():
     body = daily_html(now)
     import earnings
     earn = safe_card(lambda: earnings.daily_card(sys.modules[__name__], now), "Today's earnings")
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{DAILY_CSS}{CHECKIN_CSS}{earnings.DAILY_CARD_CSS}</style></head><body>
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{LOOK_CSS}{DAILY_CSS}{CHECKIN_CSS}{earnings.DAILY_CARD_CSS}</style></head><body>
 <header><div><div class="kicker">DAILY</div><h1>Check-in and morning briefs</h1></div>
 <div class="updated">A new brief each morning after 6 AM NY</div></header>
 <div class="dash">{earn}{checkin_html()}{body}</div>
@@ -5415,7 +5434,7 @@ setInterval(load, 20 * 60e3);
 def build_weather():
     now = datetime.now(NY)
     page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>{BRIEF_CSS}{EXTRA_CSS}{WEATHER_CSS}</style></head><body>
+<style>{BRIEF_CSS}{EXTRA_CSS}{LOOK_CSS}{WEATHER_CSS}</style></head><body>
 <header><div><div class="kicker">WEATHER</div><h1>Today's weather</h1></div><div class="updated">Live · refreshes every 20 minutes</div></header>
 <div class="dash">
 {card("Right now", '<div id="wxnow"><div class="dim">Loading…</div></div><div class="wx-set"><button class="sw" id="wxme">📍 Use my location</button>'
@@ -5562,7 +5581,7 @@ def build_learn():
     save_state("learn", hist)
     days = sorted(hist, reverse=True)
     blocks = "".join(learn_block(hist[d], i == 0) for i, d in enumerate(days))
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{LEARN_CSS}</style></head><body>
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{LOOK_CSS}{LEARN_CSS}</style></head><body>
 <header><div><div class="kicker">LEARN</div><h1>Something new every day</h1></div>
 <div class="updated">A new word, history and money tip each morning</div></header>
 <div class="dash">{blocks}</div>
@@ -5802,7 +5821,7 @@ def build_earnings():
 
 def build_business(now=None):
     now = now or datetime.now(NY)
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{TRADING_CSS}{LAB_CSS}{BIZ_CSS}{INCOME_CSS}</style></head><body>
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{TRADING_CSS}{LAB_CSS}{BIZ_CSS}{INCOME_CSS}{LOOK_CSS}{BIZ_DARK_CSS}</style></head><body>
 <nav class="seg"><button data-m="subs">Subscriptions</button><button data-m="biz">Projects</button><button data-m="income">Path to income</button></nav>
 {subscriptions_html(now)}
 {income_html(now)}

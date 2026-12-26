@@ -461,7 +461,7 @@ def build(panels):
         return dt.weekday() in P.WINDOWS["gold"]["days"] and not P.no_session("gold", dt) and now < (dt + timedelta(days=1, hours=4)).replace(tzinfo=P.NY)
     cards = [day_card(d, x, now, ctx, i == 0, waiting(d)) for i, (d, x) in enumerate(sorted(days.items(), reverse=True))]
     older = f'<h3 class="jold">Earlier days</h3>{"".join(cards[1:])}' if cards[1:] else ""
-    (P.OUT / "journal.html").write_text(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{P.BRIEF_CSS}{P.EXTRA_CSS}{CSS}</style></head><body>
+    (P.OUT / "journal.html").write_text(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{P.BRIEF_CSS}{P.EXTRA_CSS}{P.LOOK_CSS}{CSS}</style></head><body>
 <header><div><div class="kicker">TRADE JOURNAL</div><h1>Every trade, and why</h1></div><div class="updated">Updated {now:%-I:%M %p} NY</div></header>
 <div class="dash">{cards[0] if cards else '<section class="card wide">No trades logged yet.</section>'}{week_card(ts, now)}{health_card(ts, lab)}{slip_card(ts, lab)}{evidence_card(lab)}{grade_card(g)}{labpages.proof(P)}{older}</div>
 <footer>Written from the scripts' own logs, no AI. Paper results. Hindsight always looks easy: test an idea on paper before changing a script.</footer>

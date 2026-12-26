@@ -1452,7 +1452,7 @@ def build(panels):
     with ThreadPoolExecutor(8) as ex:
         body = "".join(ex.map(run, cards))
     chips = "".join(f'<a href="#{i}" target="_self">{P.esc(n)}</a>' for i, n, _ in cards)
-    (P.OUT / "insights.html").write_text(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{P.BRIEF_CSS}{P.EXTRA_CSS}{CSS}</style></head><body>
+    (P.OUT / "insights.html").write_text(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{P.BRIEF_CSS}{P.EXTRA_CSS}{P.LOOK_CSS}{CSS}</style></head><body>
 <header><div><div class="kicker">INSIGHTS</div><h1>The bigger picture</h1></div><div class="updated">Updated {now:%-I:%M %p} NY</div></header>
 <nav class="chips">{chips}</nav>
 <div class="dash">{body}</div>

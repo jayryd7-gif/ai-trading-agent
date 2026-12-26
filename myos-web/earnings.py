@@ -313,7 +313,7 @@ def build(panels):
     px = {s: [r2(q[0]), r2(q[1])] for s, q in qs.items() if q[0]}
     data = {"days": out, "co": det, "px": px, "hol": {d: HOLIDAYS[d] for d in days if d in HOLIDAYS}, "nq": sorted(P.NQ_HEAVY), "later": later, "mine": own}
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    (P.OUT / "earnings.html").write_text(PAGE.replace("__CSS__", P.BRIEF_CSS + P.EXTRA_CSS + CSS).replace("__UPD__", f"{now:%-I:%M %p}")
+    (P.OUT / "earnings.html").write_text(PAGE.replace("__CSS__", P.BRIEF_CSS + P.EXTRA_CSS + P.LOOK_CSS + CSS).replace("__UPD__", f"{now:%-I:%M %p}")
                                          .replace("__INFO__", P.info(NOTE)).replace("__DATA__", blob))
 
 
