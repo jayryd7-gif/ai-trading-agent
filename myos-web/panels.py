@@ -606,7 +606,7 @@ def build_brief():
     chips = "".join(f'<a href="#{a}" target="_self">{t}</a>' for a, t in
                     (("glance", "Today"), ("since", "Since last look"), ("watch", "Watchlist"), ("markets", "Markets"), ("vol", "Volatility"), ("stocks", "Stocks"), ("insiders", "Insiders"), ("world", "World"), ("bonds", "Bonds"), ("sectors", "Sectors"), ("rotation", "Rotation"), ("news", "News"),
                      ("clock", "Market hours"), ("calendar", "Calendar")))
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{BRIEF_MORE_CSS}{VOL_CSS}{BRIEF5_CSS}</style></head><body>
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{BRIEF_CSS}{EXTRA_CSS}{BRIEF_MORE_CSS}{VOL_CSS}{BRIEF5_CSS}{FRONT_CSS}</style></head><body>
 <header><div><div class="kicker">DAILY BRIEF</div><h1>{now:%A, %B %-d}</h1></div>
 <div class="updated">Updated {now:%-I:%M %p} NY<br><button class="sw" id="readbtn">Aa Reading view</button></div></header>
 <nav class="chips">{chips}</nav>
@@ -679,6 +679,32 @@ def safe_card(fn, title):
         return card(title, f'<div class="dim">Unavailable right now ({esc(type(e).__name__)}).</div>')
 
 
+FRONT_CSS = """
+/* the front screen's look (Dec 26, 2026): the balance that matters most is big, more room, plain headings, darker cards */
+.dash { gap: 20px; margin-bottom: 20px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.card { padding: 20px; border-radius: 20px; min-width: 0; } .dash > .card, .cols .card { background: rgba(16,13,10,.62) !important; } .cols .card { margin-bottom: 20px; }
+header { margin: 6px 4px 16px; } h1 { font-size: 32px; letter-spacing: -.02em; } .updated { color: rgba(255,255,255,.85); }
+h2 { font: 650 16px/1.2 -apple-system, sans-serif; letter-spacing: -.01em; text-transform: none; color: #fff; margin-bottom: 14px; }
+.info summary { opacity: .5; transition: opacity .15s ease-in-out; } .info summary:hover, .info[open] summary { opacity: 1; }
+.glgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: dense; gap: 12px; }
+.gl { border: 0; border-radius: 16px; padding: 14px 16px; background: rgba(0,0,0,.26); display: flex; flex-direction: column; justify-content: center; }
+.gll { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: rgba(255,255,255,.7); } .gls { font-size: 12px; color: rgba(255,255,255,.66); } .glv { font-size: 18px; letter-spacing: -.01em; }
+.g-main { grid-column: span 2; grid-row: span 2; padding: 22px; background: linear-gradient(140deg, rgba(249,184,98,.2), rgba(0,0,0,.3)); } .g-main .gll, .g-main .gls { font-size: 14px; }
+.g-main .glv { font-size: 44px; line-height: 1.1; letter-spacing: -.03em; margin: 6px 0; } .g-main .glv.up { color: #fff; }
+.g-next, .g-mood, .g-news { grid-column: span 2; } .g-next .glv { font-size: 22px; color: #f9b862; }
+.glnews { margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.08); font-size: 17px; }
+.grid { gap: 12px; } .tile { border-radius: 14px; padding: 12px 14px 8px; background: rgba(0,0,0,.24); transition: transform .15s ease-in-out, background .15s ease-in-out; } .tname { color: rgba(255,255,255,.72); } .tprice { font-size: 18px; letter-spacing: -.01em; }
+.chips { gap: 2px; padding: 5px 8px; margin: 0 0 16px; border-radius: 999px; background: rgba(20,16,12,.55); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.chips a { padding: 6px 10px; color: rgba(255,255,255,.78); background: transparent !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+@media (hover: hover) { .tile:hover { transform: scale(1.02); background: rgba(0,0,0,.4); } .chips a:hover { color: #fff; background: rgba(255,255,255,.12) !important; } }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid #f9b862; outline-offset: 2px; }
+@media (max-width: 640px) { .card { padding: 16px; } h1 { font-size: 28px; } .glgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .gl { padding: 13px 14px; } .g-main { grid-row: auto; padding: 18px; } .g-mood, .g-news { grid-column: auto; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+"""
+GLANCE_KEYS = {"Nasdaq paper": "g-main", "Next trade window": "g-next", "Crypto mood": "g-mood", "Big US news today": "g-news"}
+
+
 def glance_card(now, ncards, cal):
     """One card at the top: balances, the next trade window, the top story, crypto mood and today's big news."""
     tiles = []
@@ -715,7 +741,7 @@ def glance_card(now, ncards, cal):
     tiles.append(("Big US news today", str(len(hi)) if hi else "None",
                   ", ".join(f'{e["time"]} {e["title"]}' for e in hi[:2]) or "a normal day", "down" if hi else ""))
     top = re.search(r"<h3>(.*?)</h3>", "".join(ncards), re.S)
-    tiles_html = "".join(f'<div class="gl"><div class="gll">{esc(a)}</div><div class="glv {c}">{esc(b)}</div>'
+    tiles_html = "".join(f'<div class="gl {GLANCE_KEYS.get(a, "")}"><div class="gll">{esc(a)}</div><div class="glv {c}">{esc(b)}</div>'
                          f'<div class="gls">{esc(x)}</div></div>' for a, b, x, c in tiles)
     story = f'<div class="glnews"><span class="gll">Top story</span><br>{top.group(1).strip()}</div>' if top else ""
     return card("Today at a glance", f'<div class="glgrid">{tiles_html}</div>{story}',
