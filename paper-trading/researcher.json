@@ -201,9 +201,119 @@
     "9b348046",
     "700f12e4",
     "bdf2e877",
-    "e742cb4a"
+    "e742cb4a",
+    "57b56528",
+    "5e29bfd1",
+    "4d4ef0f7",
+    "7ca5e2fe",
+    "c0ce30a6",
+    "14ee829d",
+    "1d110ada",
+    "7fee799b",
+    "c5d63908",
+    "7b03d4d8",
+    "078b4ffe",
+    "485633f4",
+    "15006479",
+    "d58f21ff",
+    "f7d84cd4",
+    "e97369e2",
+    "069c5a12",
+    "6a07367b",
+    "2c170150",
+    "5ddc48d8",
+    "dffd984e",
+    "ec59636b",
+    "97b37618",
+    "5765441b",
+    "ea67c78d",
+    "d965bc65",
+    "2e9fa7a0",
+    "fbf524fd",
+    "30beb9a7",
+    "5c27ef64",
+    "12004d82",
+    "232f7afb",
+    "b952ed91",
+    "016641f1",
+    "b83d6627",
+    "efe54629",
+    "8e0ac301",
+    "89e133f8",
+    "4e29830d",
+    "a115ef6e",
+    "66d54baa",
+    "b7588bfa",
+    "bd815248",
+    "7c6f990c",
+    "790534e5",
+    "ebfbf906",
+    "baa5cb40",
+    "7b01a72a",
+    "46852f01",
+    "bcc101a1",
+    "13345c20",
+    "5d6d7fc2",
+    "338d8034",
+    "9f724eca",
+    "feffb9dc",
+    "ed6a9407",
+    "6ce2604d",
+    "39e250b3",
+    "9a66b17c",
+    "0b02b0d3",
+    "956cfa6e",
+    "fc8f194a",
+    "f1502720",
+    "5db65194",
+    "c0368c43",
+    "25bea92f",
+    "d51bd34b",
+    "43b4548d",
+    "7587fa01",
+    "7c28c7b8",
+    "fb2d6c27",
+    "c2114677",
+    "84bbeaf7",
+    "b7fe4864",
+    "ac210a04",
+    "7bfaacf2",
+    "e5727118",
+    "d3c21673",
+    "f917bfdf",
+    "c975ca05",
+    "e78e8d86",
+    "8f6d0643",
+    "e2b86935",
+    "9715d45c",
+    "d07c1897",
+    "dc356c0f",
+    "375d39cf",
+    "5def45c7",
+    "17e80ccc",
+    "35698065",
+    "58940111",
+    "8c5348b6",
+    "c5542037",
+    "3c9852b2",
+    "c6067408",
+    "aa48694a",
+    "557f3637",
+    "1db30ff5",
+    "43624f5c",
+    "90680219"
    ],
    "best": [
+    [
+     [
+      "plan",
+      "1221"
+     ],
+     [
+      "trail",
+      "b5"
+     ]
+    ],
     [
      [
       "plan",
@@ -212,6 +322,16 @@
      [
       "trail",
       "be"
+     ]
+    ],
+    [
+     [
+      "plan",
+      "1122"
+     ],
+     [
+      "trail",
+      "b5"
      ]
     ],
     [
@@ -230,8 +350,32 @@
     ],
     [
      [
+      "after",
+      "75"
+     ],
+     [
+      "trail",
+      "b5"
+     ]
+    ],
+    [
+     [
       "trail",
       "be"
+     ]
+    ],
+    [
+     [
+      "after",
+      "75"
+     ],
+     [
+      "margin",
+      "6"
+     ],
+     [
+      "trail",
+      "b5"
      ]
     ],
     [
@@ -290,12 +434,54 @@
     ],
     [
      [
+      "lookback",
+      "5"
+     ],
+     [
+      "margin",
+      "6"
+     ],
+     [
+      "trail",
+      "b15"
+     ]
+    ],
+    [
+     [
+      "plan",
+      "1122"
+     ],
+     [
+      "push",
+      "2.0"
+     ],
+     [
+      "trail",
+      "be"
+     ]
+    ],
+    [
+     [
       "after",
       "75"
      ],
      [
       "plan",
       "1122"
+     ]
+    ],
+    [
+     [
+      "near_key",
+      "20"
+     ],
+     [
+      "plan",
+      "1122"
+     ],
+     [
+      "push",
+      "1.5"
      ]
     ],
     [
@@ -340,80 +526,6 @@
      [
       "push",
       "1.25"
-     ]
-    ],
-    [
-     [
-      "near_key",
-      "5"
-     ],
-     [
-      "plan",
-      "1122"
-     ],
-     [
-      "push",
-      "1.25"
-     ]
-    ],
-    [
-     [
-      "margin",
-      "6"
-     ],
-     [
-      "trail",
-      "b15"
-     ]
-    ],
-    [
-     [
-      "margin",
-      "3"
-     ],
-     [
-      "trail",
-      "b15"
-     ]
-    ],
-    [
-     [
-      "trail",
-      "b15"
-     ]
-    ],
-    [
-     [
-      "room",
-      "10"
-     ],
-     [
-      "trail",
-      "b5"
-     ]
-    ],
-    [
-     [
-      "near_key",
-      "5"
-     ],
-     [
-      "plan",
-      "1221"
-     ]
-    ],
-    [
-     [
-      "near_key",
-      "30"
-     ],
-     [
-      "plan",
-      "1122"
-     ],
-     [
-      "room",
-      "6"
      ]
     ]
    ],
@@ -479,34 +591,75 @@
      },
      "days": {},
      "status": "running"
+    },
+    {
+     "id": "5d6d7fc2",
+     "idea": [
+      [
+       "plan",
+       "1221"
+      ],
+      [
+       "trail",
+       "b5"
+      ]
+     ],
+     "words": "Sell 1 / 2 / 2 and keep 1 runner; stop to 5 points behind the entry after Target 1",
+     "born": "2026-12-26",
+     "script": "ad580d89f6",
+     "old": {
+      "net": 10151,
+      "base": 7468,
+      "n": 29,
+      "t": 4.0,
+      "p": 3,
+      "l": 0,
+      "bp": 2,
+      "bl": 0,
+      "chance": 0.007
+     },
+     "days": {},
+     "status": "running"
     }
    ],
-   "nights": 2,
+   "nights": 3,
    "why": {
-    "one lucky day": 3,
-    "too few trades": 4,
-    "risked more": 6,
-    "good enough": 25,
-    "only worked in one part": 25,
-    "made less": 137
+    "one lucky day": 5,
+    "only worked in one part": 35,
+    "good enough": 37,
+    "too few trades": 5,
+    "made less": 207,
+    "risked more": 11
    },
    "script": "ad580d89f6",
    "last": {
-    "day": "2026-12-25",
+    "day": "2026-12-26",
     "tried": 100,
-    "good": 13,
+    "good": 12,
     "days": 35,
-    "bar": 3.31
+    "bar": 3.39
    },
    "held": {
-    "old": 105,
-    "new": 27,
+    "old": 116,
+    "new": 12,
     "still": 8,
     "k": 10,
     "a": 23,
     "b": 12
    },
    "top": [
+    {
+     "net": 10151,
+     "base": 7468,
+     "n": 29,
+     "t": 4.0,
+     "p": 3,
+     "l": 0,
+     "bp": 2,
+     "bl": 0,
+     "chance": 0.007,
+     "words": "Sell 1 / 2 / 2 and keep 1 runner; stop to 5 points behind the entry after Target 1"
+    },
     {
      "net": 12331,
      "base": 7468,
@@ -516,8 +669,20 @@
      "l": 0,
      "bp": 2,
      "bl": 0,
-     "chance": 0.03,
+     "chance": 0.028,
      "words": "Sell 1 / 1 / 2 and keep 2 runners; stop to the entry after Target 1"
+    },
+    {
+     "net": 11827,
+     "base": 7468,
+     "n": 29,
+     "t": 3.12,
+     "p": 2,
+     "l": 0,
+     "bp": 2,
+     "bl": 0,
+     "chance": 0.123,
+     "words": "Sell 1 / 1 / 2 and keep 2 runners; stop to 5 points behind the entry after Target 1"
     },
     {
      "net": 9742,
@@ -528,44 +693,20 @@
      "l": 0,
      "bp": 2,
      "bl": 0,
-     "chance": 0.314,
+     "chance": 0.464,
      "words": "Breakout candle must be 1.5x the normal size; stop 3 points beyond the candle; stop to the entry after Target 1"
     },
     {
-     "net": 9456,
-     "base": 7468,
-     "n": 29,
-     "t": 2.52,
-     "p": 2,
-     "l": 0,
-     "bp": 2,
-     "bl": 0,
-     "chance": 0.363,
-     "words": "Stop to the entry after Target 1"
-    },
-    {
-     "net": 9358,
+     "net": 9442,
      "base": 7468,
      "n": 28,
-     "t": 2.41,
+     "t": 2.55,
      "p": 2,
      "l": 0,
      "bp": 2,
      "bl": 0,
-     "chance": 0.465,
-     "words": "Close must clear the line by 6 points; stop to the entry after Target 1"
-    },
-    {
-     "net": 9100,
-     "base": 7468,
-     "n": 29,
-     "t": 2.28,
-     "p": 2,
-     "l": 0,
-     "bp": 2,
-     "bl": 0,
-     "chance": 0.593,
-     "words": "Stop to 5 points behind the entry after Target 1"
+     "chance": 0.512,
+     "words": "Stop entering after 75 minutes; stop to 5 points behind the entry after Target 1"
     }
    ]
   },
@@ -770,10 +911,148 @@
     "1cc7482f",
     "e2e2d09f",
     "096f4f60",
-    "08208a38"
+    "08208a38",
+    "5ad87392",
+    "87b9ac3e",
+    "391ce485",
+    "185aee53",
+    "4ab17d98",
+    "a9f1b9a1",
+    "4651f5b0",
+    "569d5bc8",
+    "72f6e76a",
+    "edbfca68",
+    "76fac585",
+    "56940a4d",
+    "6cfeb574",
+    "9e2554b3",
+    "bf9c307a",
+    "a425235d",
+    "0b528c19",
+    "51b2ae55",
+    "7e8a36a3",
+    "8169fd91",
+    "7e42167a",
+    "180e6ead",
+    "22575351",
+    "60d012dd",
+    "98709298",
+    "3bd8306e",
+    "78c6c261",
+    "bf25b317",
+    "7e2bf936",
+    "32e0c560",
+    "dcee93b8",
+    "fa4cade0",
+    "af83f76d",
+    "d43d2bee",
+    "aa43fae5",
+    "97cd20a6",
+    "79391ec3",
+    "4c63d1ea",
+    "18d8f847",
+    "b90fbe1a",
+    "1ddaf7da",
+    "4828f0ea",
+    "2fcb553e",
+    "b834d183",
+    "3113e276",
+    "562f0bfc",
+    "c9f920bd",
+    "3f0bdb1f",
+    "9f64307b",
+    "887cfef6",
+    "87c229b9",
+    "936ff41e",
+    "0c0a732c",
+    "9687208d",
+    "76382562",
+    "27d1d948",
+    "b5faf2af",
+    "2d3ad30e",
+    "1d724e20",
+    "eb3b20cc",
+    "0106f24f",
+    "5afb713d",
+    "3f85d5d4",
+    "bcbd9c6d",
+    "cfd06ecd",
+    "caa2d384",
+    "c6e8c77c",
+    "fec192a7",
+    "7717cdf6",
+    "c15914ad",
+    "731a6902",
+    "600fb525",
+    "9f2d2f72",
+    "1a3eb52b",
+    "635c72c5",
+    "c82fe4bb",
+    "71d67672",
+    "d4f6739a",
+    "adfa9c44",
+    "2bbdbff3",
+    "80efc6f5",
+    "fff231c8",
+    "40b9e2e9",
+    "071cdf17",
+    "aed61358",
+    "1956e59d",
+    "616000c7",
+    "3e1a9f9b",
+    "284c696a",
+    "6039380c",
+    "8a6d4586",
+    "83b99329",
+    "47c6a2a8",
+    "c5b97124",
+    "d16885b6",
+    "743aa2b1",
+    "ff6f2584",
+    "b9641536",
+    "656ad8cd",
+    "975043b2"
    ],
    "best": [
     [
+     [
+      "push",
+      "1.25"
+     ],
+     [
+      "targets",
+      "6-30"
+     ]
+    ],
+    [
+     [
+      "push",
+      "1.25"
+     ],
+     [
+      "targets",
+      "6-40"
+     ]
+    ],
+    [
+     [
+      "near_key",
+      "5"
+     ],
+     [
+      "push",
+      "1.25"
+     ],
+     [
+      "targets",
+      "6-40"
+     ]
+    ],
+    [
+     [
+      "plan",
+      "3111"
+     ],
      [
       "push",
       "1.25"
@@ -815,33 +1094,45 @@
      "status": "running"
     }
    ],
-   "nights": 2,
+   "nights": 3,
    "why": {
-    "one lucky day": 4,
+    "one lucky day": 10,
+    "only worked in one part": 36,
+    "good enough": 4,
+    "lost more accounts": 3,
     "too few trades": 3,
-    "risked more": 6,
-    "good enough": 1,
-    "lost more accounts": 1,
-    "only worked in one part": 24,
-    "made less": 161
+    "made less": 237,
+    "risked more": 7
    },
    "script": "405662cd69",
    "last": {
-    "day": "2026-12-25",
+    "day": "2026-12-26",
     "tried": 100,
-    "good": 1,
+    "good": 3,
     "days": 43,
-    "bar": 3.41
+    "bar": 3.53
    },
    "held": {
-    "old": 44,
-    "new": 9,
-    "still": 7,
+    "old": 79,
+    "new": -38,
+    "still": 4,
     "k": 10,
     "a": 28,
     "b": 15
    },
    "top": [
+    {
+     "net": 6457,
+     "base": 4658,
+     "n": 56,
+     "t": 1.3,
+     "p": 2,
+     "l": 0,
+     "bp": 1,
+     "bl": 0,
+     "chance": 0.999,
+     "words": "Breakout candle must be 1.25x the normal size; targets every 6 points, runner to 30"
+    },
     {
      "net": 6269,
      "base": 4658,
@@ -851,13 +1142,37 @@
      "l": 0,
      "bp": 1,
      "bl": 0,
-     "chance": 0.997,
+     "chance": 1.0,
      "words": "Breakout candle must be 1.25x the normal size; targets every 6 points, runner to 40"
+    },
+    {
+     "net": 6100,
+     "base": 4658,
+     "n": 56,
+     "t": 1.01,
+     "p": 1,
+     "l": 0,
+     "bp": 1,
+     "bl": 0,
+     "chance": 1.0,
+     "words": "Close must be 5 points past the 6-8 PM high or low; breakout candle must be 1.25x the normal size; targets every 6 points, runner to 40"
+    },
+    {
+     "net": 5949,
+     "base": 4658,
+     "n": 56,
+     "t": 0.93,
+     "p": 1,
+     "l": 0,
+     "bp": 1,
+     "bl": 0,
+     "chance": 1.0,
+     "words": "Sell 3 / 1 / 1 and keep 1 runner; breakout candle must be 1.25x the normal size; targets every 6 points, runner to 40"
     }
    ]
   }
  },
- "day": "2026-12-25",
- "at": "2026-12-25T12:17-05:00",
- "took": 196
+ "day": "2026-12-26",
+ "at": "2026-12-26T11:30-05:00",
+ "took": 180
 }
