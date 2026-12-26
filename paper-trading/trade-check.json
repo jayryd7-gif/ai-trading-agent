@@ -1,0 +1,462 @@
+{
+ "at": "2026-12-26T15:02",
+ "sessions": [
+  {
+   "day": "2026-12-24",
+   "market": "nasdaq 8",
+   "kind": "TV tracker",
+   "net": 818.0,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Same entry as the 6-contract script"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-24",
+   "market": "nasdaq",
+   "kind": "TV estimate",
+   "net": 640.0,
+   "state": "note",
+   "title": "Worth a look",
+   "findings": [
+    [
+     "note",
+     "Can't confirm the entry: Yahoo is missing 120 minutes of prices before it. Check it on the TradingView chart"
+    ],
+    [
+     "ok",
+     "6 contracts, the right size"
+    ],
+    [
+     "ok",
+     "Every contract was closed, back to 0"
+    ],
+    [
+     "ok",
+     "Targets and stop were right: last exit at 28,346.00 (11:35 AM), the replay's at 28,346.00 (11:35 AM)"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result (+$640)"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-24",
+   "market": "gold",
+   "kind": "",
+   "net": null,
+   "state": "ok",
+   "title": "Market closed",
+   "findings": []
+  },
+  {
+   "day": "2026-12-23",
+   "market": "nasdaq 8",
+   "kind": "TV tracker",
+   "net": -33.0,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Same entry as the 6-contract script"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-23",
+   "market": "nasdaq",
+   "kind": "paper fills",
+   "net": -44.0,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Right side, right candle (9:45 AM) and right price (within 0.25 points)"
+    ],
+    [
+     "ok",
+     "6 contracts, the right size"
+    ],
+    [
+     "ok",
+     "Every contract was closed, back to 0"
+    ],
+    [
+     "ok",
+     "Targets and stop were right: last exit at 27,941.00 (10:05 AM), the replay's at 27,941.00 (10:05 AM)"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result (-$44)"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-23",
+   "market": "gold",
+   "kind": "TV replay",
+   "net": 906.0,
+   "state": "note",
+   "title": "Worth a look",
+   "findings": [
+    [
+     "ok",
+     "Right side, right candle (8:40 PM) and right price (within 0.10 points)"
+    ],
+    [
+     "ok",
+     "6 contracts, the right size"
+    ],
+    [
+     "ok",
+     "Every contract was closed, back to 0"
+    ],
+    [
+     "note",
+     "Can't confirm the exits: Yahoo is missing prices during the trade. Check them on the TradingView chart"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result (+$906)"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-22",
+   "market": "nasdaq 8",
+   "kind": "TV tracker",
+   "net": 4.5,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Same entry as the 6-contract script"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-22",
+   "market": "nasdaq",
+   "kind": "paper fills",
+   "net": -14.0,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Right side, right candle (9:35 AM) and right price (within 0.75 points)"
+    ],
+    [
+     "ok",
+     "6 contracts, the right size"
+    ],
+    [
+     "ok",
+     "Every contract was closed, back to 0"
+    ],
+    [
+     "ok",
+     "Targets and stop were right: last exit at 27,776.75 (9:45 AM), the replay's at 27,776.75 (9:45 AM)"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result (-$14)"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-22",
+   "market": "gold",
+   "kind": "paper fills",
+   "net": -234.0,
+   "state": "note",
+   "title": "Worth a look",
+   "findings": [
+    [
+     "ok",
+     "Trade 1: Right side, right candle (8:10 PM) and right price (within 0.00 points)"
+    ],
+    [
+     "ok",
+     "Trade 1: 6 contracts, the right size"
+    ],
+    [
+     "ok",
+     "Trade 1: Every contract was closed, back to 0"
+    ],
+    [
+     "ok",
+     "Trade 1: Targets and stop were right: last exit at 3,617.70 (8:51 PM), the replay's at 3,617.70 (8:50 PM)"
+    ],
+    [
+     "ok",
+     "Trade 2: Right side, right candle (9:05 PM) and right price (within 0.00 points)"
+    ],
+    [
+     "note",
+     "Trade 2: 4 contracts instead of 6: right at the script's limit near the drawdown floor (risk $480, allowed $484), so a small price difference decides it"
+    ],
+    [
+     "ok",
+     "Trade 2: Every contract was closed, back to 0"
+    ],
+    [
+     "ok",
+     "Trade 2: Targets and stop were right: last exit at 3,620.30 (9:22 PM), the replay's at 3,620.30 (9:20 PM)"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result (-$234)"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-21",
+   "market": "nasdaq 8",
+   "kind": "TV tracker",
+   "net": 807.0,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Same entry as the 6-contract script"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-21",
+   "market": "nasdaq",
+   "kind": "paper fills",
+   "net": 635.0,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Right side, right candle (9:40 AM) and right price (within 0.00 points)"
+    ],
+    [
+     "ok",
+     "6 contracts, the right size"
+    ],
+    [
+     "ok",
+     "Every contract was closed, back to 0"
+    ],
+    [
+     "ok",
+     "Targets and stop were right: last exit at 28,083.25 (10:00 AM), the replay's at 28,083.25 (10:00 AM)"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result (+$635)"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-21",
+   "market": "gold",
+   "kind": "paper fills",
+   "net": -954.0,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Trade 1: Right side, right candle (8:00 PM) and right price (within 0.00 points)"
+    ],
+    [
+     "ok",
+     "Trade 1: 6 contracts, the right size"
+    ],
+    [
+     "ok",
+     "Trade 1: Every contract was closed, back to 0"
+    ],
+    [
+     "ok",
+     "Trade 1: Targets and stop were right: last exit at 3,632.10 (8:35 PM), the replay's at 3,632.10 (8:35 PM)"
+    ],
+    [
+     "ok",
+     "Trade 2: Right side, right candle (10:15 PM) and right price (within 0.00 points)"
+    ],
+    [
+     "ok",
+     "Trade 2: 6 contracts, the right size"
+    ],
+    [
+     "ok",
+     "Trade 2: Every contract was closed, back to 0"
+    ],
+    [
+     "ok",
+     "Trade 2: Targets and stop were right: last exit at 3,633.30 (10:40 PM), the replay's at 3,633.30 (10:40 PM)"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result (-$954)"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-20",
+   "market": "gold",
+   "kind": "paper fills",
+   "net": 665.0,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Right side, right candle (8:00 PM) and right price (within 0.00 points)"
+    ],
+    [
+     "ok",
+     "6 contracts, the right size"
+    ],
+    [
+     "ok",
+     "Every contract was closed, back to 0"
+    ],
+    [
+     "ok",
+     "Targets and stop were right: last exit at 3,683.80 (11:44 PM), the replay's at 3,683.80 (11:40 PM)"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result (+$665)"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-17",
+   "market": "nasdaq",
+   "kind": "paper fills",
+   "net": 1140.0,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Right side, right candle (9:35 AM) and right price (within 0.50 points)"
+    ],
+    [
+     "ok",
+     "6 contracts, the right size"
+    ],
+    [
+     "ok",
+     "Every contract was closed, back to 0"
+    ],
+    [
+     "ok",
+     "Targets and stop were right: last exit at 27,452.25 (11:15 AM), the replay's at 27,452.25 (11:15 AM)"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result (+$1,140)"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-17",
+   "market": "gold",
+   "kind": "paper fills",
+   "net": 670.0,
+   "state": "note",
+   "title": "Worth a look",
+   "findings": [
+    [
+     "note",
+     "The replay does not take this trade: its body was 1.46x the average (needs 1.5x). That is close enough to be the difference between price feeds"
+    ],
+    [
+     "ok",
+     "6 contracts, the right size"
+    ],
+    [
+     "ok",
+     "Every contract was closed, back to 0"
+    ],
+    [
+     "ok",
+     "Targets and stop were right: last exit at 3,703.90 (9:50 PM), the replay's at 3,703.90 (9:50 PM)"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result (+$670)"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-16",
+   "market": "nasdaq",
+   "kind": "live account",
+   "net": -2007.8,
+   "state": "problem",
+   "title": "Order problem on the live account",
+   "findings": [
+    [
+     "problem",
+     "stop (2 partial-exit signals): 4 contracts traded with nothing open, which opened an accidental position"
+    ],
+    [
+     "problem",
+     "stop (2 partial-exit signals): wrong: opened a long 4"
+    ],
+    [
+     "problem",
+     "Tradeify liquidation: liquidated by Tradeify"
+    ],
+    [
+     "note",
+     "The rules gave a short from 26,198.75 on the 9:50 candle that day"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-15",
+   "market": "nasdaq",
+   "kind": "",
+   "net": null,
+   "state": "ok",
+   "title": "No trade, correctly",
+   "findings": [
+    [
+     "ok",
+     "No trade, and the rules gave none"
+    ],
+    [
+     "ok",
+     "Skipped on purpose: a short at 9:45 AM, the next candle did not confirm the breakout"
+    ]
+   ]
+  }
+ ]
+}
