@@ -1,6 +1,6 @@
 # 🪙 Crypto Dashboard
 
-*Updated 2026-12-26 06:16 UTC with prices up to the close on 2026-12-25. **No real money is used.** Trades happen at daily closing prices (00:00 UTC), after a 0.4% fee. This is research, not financial advice.*
+*Updated 2026-12-27 06:03 UTC with prices up to the close on 2026-12-26. **No real money is used.** Trades happen at daily closing prices (00:00 UTC), after a 0.4% fee. This is research, not financial advice.*
 
 [← Main dashboard](DASHBOARD.md)
 
@@ -9,13 +9,13 @@
 | Bot | Started with | Value now | Total profit / loss | Worst fall | Trades | Holding now |
 |---|---|---|---|---|---|---|
 | **Rotation bot** | $1,000 | **$979.35** | -$20.65 (-2.1%) | 4% | 8 | cash |
-| **Buy-and-hold bot** | $1,000 | **$619.86** | -$380.14 (-38.0%) | 47% | 3 | ETH, BTC, SOL |
+| **Buy-and-hold bot** | $1,000 | **$611.74** | -$388.26 (-38.8%) | 47% | 3 | ETH, BTC, SOL |
 
 ![Paper accounts' value](crypto/charts/paper-value.svg)
 
 ### 🦙 Alpaca paper account (the rotation bot, copied)
 
-Copies the paper rotation bot's holdings into a real Alpaca **paper** account (play money), so you can watch it in the Alpaca app. Updated 2026-12-26 06:16 UTC.
+Copies the paper rotation bot's holdings into a real Alpaca **paper** account (play money), so you can watch it in the Alpaca app. Updated 2026-12-27 06:03 UTC.
 
 **Orders sent today:** none needed.
 
@@ -48,7 +48,7 @@ All cash: nothing is held right now.
 **Total**
 
 - **Started with:** $1,000.00
-- **Value on 2026-12-25:** $979.35
+- **Value on 2026-12-26:** $979.35
 - **Total profit / loss:** **-$20.65 (-2.1%)**
   - From coins already sold: -$20.65 (0 of 4 sells made money)
   - On coins still held: $0.00
@@ -65,9 +65,9 @@ Bought equal thirds of BTC, ETH and SOL on day one and never sells.
 
 | Coin | Value now | Paid | Profit / loss | Share of the bot |
 |---|---|---|---|---|
-| ETH | $219.59 | $333.33 | -$113.75 (-34.1%) | 35% |
-| BTC | $203.32 | $333.33 | -$130.01 (-39.0%) | 33% |
-| SOL | $196.95 | $333.33 | -$136.39 (-40.9%) | 32% |
+| ETH | $218.24 | $333.33 | -$115.09 (-34.5%) | 36% |
+| BTC | $201.04 | $333.33 | -$132.30 (-39.7%) | 33% |
+| SOL | $192.46 | $333.33 | -$140.88 (-42.3%) | 31% |
 | Cash | $0.00 | | | 0% |
 
 **Latest trades**
@@ -81,10 +81,10 @@ Bought equal thirds of BTC, ETH and SOL on day one and never sells.
 **Total**
 
 - **Started with:** $1,000.00
-- **Value on 2026-12-25:** $619.86
-- **Total profit / loss:** **-$380.14 (-38.0%)**
+- **Value on 2026-12-26:** $611.74
+- **Total profit / loss:** **-$388.26 (-38.8%)**
   - From coins already sold: $0.00 (0 of 0 sells made money)
-  - On coins still held: -$380.14
+  - On coins still held: -$388.26
 - **Fees paid (included above):** $4.00
 - **Trades:** 3 buys, 0 sells
 
@@ -97,7 +97,7 @@ What the rules would have done with $1,000 each on real past prices. It keeps ru
 | Bot | Started with | Value now | Total profit / loss | Worst fall | Trades | Holding now |
 |---|---|---|---|---|---|---|
 | **Rotation bot** | $1,000 | **$3,210.29** | $2,210.29 (+221.0%) | 49% | 390 | cash |
-| **Buy-and-hold bot** | $1,000 | **$1,983.09** | $983.09 (+98.3%) | 71% | 3 | BTC, SOL, ETH |
+| **Buy-and-hold bot** | $1,000 | **$1,954.73** | $954.73 (+95.5%) | 71% | 3 | BTC, SOL, ETH |
 
 ![Value of each bot](crypto/charts/value.svg)
 
@@ -529,7 +529,7 @@ All cash: nothing is held right now.
 **Total**
 
 - **Started with:** $1,000.00
-- **Value on 2026-12-25:** $3,210.29
+- **Value on 2026-12-26:** $3,210.29
 - **Total profit / loss:** **$2,210.29 (+221.0%)**
   - From coins already sold: $2,210.29 (73 of 195 sells made money)
   - On coins still held: $0.00
@@ -546,9 +546,9 @@ Bought equal thirds of BTC, ETH and SOL on day one and never sells.
 
 | Coin | Value now | Paid | Profit / loss | Share of the bot |
 |---|---|---|---|---|
-| BTC | $866.41 | $333.33 | $533.07 (+159.9%) | 44% |
-| SOL | $706.10 | $333.33 | $372.77 (+111.8%) | 36% |
-| ETH | $410.57 | $333.33 | $77.24 (+23.2%) | 21% |
+| BTC | $856.66 | $333.33 | $523.33 (+157.0%) | 44% |
+| SOL | $690.00 | $333.33 | $356.67 (+107.0%) | 35% |
+| ETH | $408.07 | $333.33 | $74.73 (+22.4%) | 21% |
 | Cash | $0.00 | | | 0% |
 
 **Latest trades**
@@ -562,10 +562,10 @@ Bought equal thirds of BTC, ETH and SOL on day one and never sells.
 **Total**
 
 - **Started with:** $1,000.00
-- **Value on 2026-12-25:** $1,983.09
-- **Total profit / loss:** **$983.09 (+98.3%)**
+- **Value on 2026-12-26:** $1,954.73
+- **Total profit / loss:** **$954.73 (+95.5%)**
   - From coins already sold: $0.00 (0 of 0 sells made money)
-  - On coins still held: $983.09
+  - On coins still held: $954.73
 - **Fees paid (included above):** $4.00
 - **Trades:** 3 buys, 0 sells
 
@@ -577,7 +577,7 @@ Each bot's value at the end of each month.
 
 | Month end | Rotation bot | Buy-and-hold bot |
 |---|---|---|
-| 2026-12 | $3,210 | $1,983 |
+| 2026-12 | $3,210 | $1,955 |
 | 2026-11 | $3,210 | $2,300 |
 | 2026-10 | $3,210 | $3,029 |
 | 2026-09 | $3,978 | $3,504 |
