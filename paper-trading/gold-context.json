@@ -77,5 +77,20 @@
   "mfe": 7.8,
   "mae": -0.5,
   "ran_after": 22.9
+ },
+ "2026-12-27": {
+  "day": "2026-12-27",
+  "news": "",
+  "open": 3648.800048828125,
+  "vix": null,
+  "pre_high": 3659.89990234375,
+  "pre_low": 3629.5,
+  "pre_range": 30.4,
+  "first15_range": 14.0,
+  "window_range": 58.8,
+  "traded": true,
+  "mfe": 26.8,
+  "mae": -9.2,
+  "ran_after": 24.3
  }
 }
