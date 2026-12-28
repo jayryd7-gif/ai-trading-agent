@@ -103,5 +103,21 @@
   "window_range": 198.25,
   "traded": false,
   "reason": "No 7:30-9:30 candles to set the key levels"
+ },
+ "2026-12-28": {
+  "day": "2026-12-28",
+  "news": "",
+  "open": 28085.5,
+  "vix": 17.14,
+  "gap": -191.5,
+  "pre_high": 28112.25,
+  "pre_low": 27948.25,
+  "pre_range": 164.0,
+  "first15_range": 178.75,
+  "window_range": 212.75,
+  "traded": true,
+  "mfe": 64.75,
+  "mae": -61.5,
+  "ran_after": -9.0
  }
 }
