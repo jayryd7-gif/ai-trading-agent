@@ -1,6 +1,93 @@
 {
- "at": "2026-12-26T15:02",
+ "at": "2026-12-28T16:35",
  "sessions": [
+  {
+   "day": "2026-12-28",
+   "market": "nasdaq 8",
+   "kind": "TV tracker",
+   "net": 438.0,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Same entry as the 6-contract script"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-28",
+   "market": "nasdaq",
+   "kind": "TV estimate",
+   "net": 260.0,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Right side, right candle (9:35 AM) and right price (within 0.50 points)"
+    ],
+    [
+     "ok",
+     "6 contracts, the right size"
+    ],
+    [
+     "ok",
+     "Every contract was closed, back to 0"
+    ],
+    [
+     "ok",
+     "Targets and stop were right: last exit at 28,007.00 (9:50 AM), the replay's at 28,007.00 (9:50 AM)"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result (+$260)"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-28",
+   "market": "gold",
+   "kind": "",
+   "net": null,
+   "state": "open",
+   "title": "Session not finished yet",
+   "findings": []
+  },
+  {
+   "day": "2026-12-27",
+   "market": "gold",
+   "kind": "TV replay",
+   "net": 649.0,
+   "state": "note",
+   "title": "Worth a look",
+   "findings": [
+    [
+     "ok",
+     "Right side, right candle (8:45 PM) and right price (within 0.30 points)"
+    ],
+    [
+     "ok",
+     "6 contracts, the right size"
+    ],
+    [
+     "ok",
+     "Every contract was closed, back to 0"
+    ],
+    [
+     "note",
+     "Reached T1, T2, T3; the replay reached no target. Check it on the chart"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result (+$649)"
+    ]
+   ]
+  },
   {
    "day": "2026-12-24",
    "market": "nasdaq 8",
