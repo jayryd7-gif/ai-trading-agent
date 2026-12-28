@@ -5,7 +5,7 @@
 // - MICRO GOLD ONLY (MGC), 5-minute chart. Night session: entries from 8:00 to 11:00 PM New York, Sunday to Thursday
 //   nights (Thursday night can be switched off). Anything still open is closed 8 hours after 8 PM (4:00 AM).
 // - Same MAMBA core: a strong candle CLOSES past the last 6 candles' high/low (no waiting candle for gold), stop at the
-//   far end of the breakout candle, 6 micros sold 2 / 2 / 1 at +6 / +12 / +18 points + 1 runner at +60.
+//   far end of the breakout candle and the candle before it (Dec 27, 2026), 6 micros sold 2 / 2 / 1 at +6 / +12 / +18 points + 1 runner at +60.
 // - New for gold: (1) the breakout candle's body must be at least 1.5x the average body; (2) after Target 1 the stop
 //   moves to 2 POINTS BEHIND THE ENTRY (Dec 24, 2026; was breakeven) (after Targets 2 and 3: 1 point past that
 //   candle); (3) a SECOND try after a losing trade
@@ -37,6 +37,7 @@ cycleMode   = input.bool(false, "BACKTEST ONLY: after a pass or blown account st
 tpTicker    = input.string("MGCG2027", "TradersPost ticker (the contract month the broker trades)", group = gA)
 gS          = "Safety"
 dayExit     = input.float(1250, "Close everything when today's loss reaches (own safety)", minval = 100, group = gS)
+stopBars    = input.int(2, "First stop: past the highest / lowest of this many candles (1 = breakout candle only; Dec 27: 2 = it and the one before)", minval = 1, maxval = 6, group = gS)
 maxStopPts  = input.float(0, "Stop at most this many points from the entry (0 = off, as backtested)", minval = 0, group = gS)
 ddBuffer    = input.float(250, "Keep this much room above the drawdown floor", minval = 0, group = gS)
 gT          = "Trade plan"
@@ -182,9 +183,13 @@ setExits(string id, float stopPx, bool all) =>
         strategy.exit("Runner", id, qty = s4, limit = t4Lvl, stop = stopPx, comment_profit = "GOLD runner", comment_loss = "GOLD runner stop",
              alert_profit = exitAllMsg(t4Lvl), alert_loss = exitAllMsg(stopPx))
 
+// Dec 27, 2026: the first stop goes past the breakout candle AND the candle before it (was the breakout candle only).
+// 60 days: +$8,222 vs +$5,793, 34 vs 30 green nights, biggest dip $1,127 vs $1,220. A set number of points lost money.
+lowN  = ta.lowest(low, stopBars)
+highN = ta.highest(high, stopBars)
 if inWatch and tries < maxTries and not wonNight and not dayOver and not halted and strategy.position_size == 0 and bar_index > lastExit
     d = longSig and close - low > 0 ? 1 : shortSig and high - close > 0 ? -1 : 0
-    stopPx = d == 1 ? low : high
+    stopPx = d == 1 ? lowN : highN
     if maxStopPts > 0 and d != 0 and math.abs(close - stopPx) > maxStopPts
         stopPx := close - d * maxStopPts
     risk1 = math.abs(close - stopPx) * syminfo.pointvalue

@@ -112,6 +112,11 @@ def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
             return
         if stop_mode == "structure":
             stop = (bottom if d == 1 else top) - d * room
+        elif stop_mode == "fixed":
+            stop = c.close - d * room
+        elif stop_mode.startswith("last"):
+            xs = [x for _, x in cs[max(0, i - int(stop_mode[4:]) + 1): i + 1]]
+            stop = (min(x.low for x in xs) if d == 1 else max(x.high for x in xs)) - d * room
         else:
             stop = (c.low if d == 1 else c.high) - d * room
         if max_stop and abs(c.close - stop) > max_stop:
@@ -196,6 +201,12 @@ def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
                 i, t, c = i + 1, t2, c2
             if stop_mode == "structure":
                 stop = (bottom if d == 1 else top) - d * room
+            elif stop_mode == "fixed":               # a set number of points (room) from the entry
+                stop = c.close - d * room
+            elif stop_mode.startswith("last"):      # "last2": the far end of the breakout candle and the one(s) before it
+                n = int(stop_mode[4:])
+                xs = [x for _, x in cs[max(0, i - n + 1): i + 1]]
+                stop = (min(x.low for x in xs) if d == 1 else max(x.high for x in xs)) - d * room
             else:                                   # the breakout candle's far end
                 stop = (c.low if d == 1 else c.high) - d * room
             if max_stop and abs(c.close - stop) > max_stop:   # cap the stop distance

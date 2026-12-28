@@ -61,7 +61,11 @@ CHANGES = {
                                  moves={1: "entry", 2: ("candle", 1), 3: ("candle", 1)})),
              # 2026-12-24: after Target 1 the stop goes 2 points behind the entry, not breakeven (Dec 23 was
              # shaken out 0.7 points before Target 3). 60 days: +$5,954 vs +$5,078, same trades and biggest dip.
-             ("2026-12-24", dict(moves={1: ("below", 2), 2: ("candle", 1), 3: ("candle", 1)}))],
+             ("2026-12-24", dict(moves={1: ("below", 2), 2: ("candle", 1), 3: ("candle", 1)})),
+             # 2026-12-27: the first stop goes past the breakout candle AND the one before it (stop_mode "last2").
+             # The old stop (3631.8) took the Dec 27 short out by 0.6 points; the new one (3635.6) keeps it in.
+             # 60 days: +$8,222 vs +$5,793, 34 vs 30 green nights, biggest dip $1,127 vs $1,220.
+             ("2026-12-27", dict(stop_mode="last2"))],
 }
 
 
