@@ -1,6 +1,6 @@
 # Agent dashboard
 
-Last updated 2026-12-27 20:56 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
+Last updated 2026-12-27 21:00 New York time. Everything here is written by software and AI agents. It can be wrong, so check anything you plan to act on.
 
 **[📓 Open the Automated Trading Journal (Nasdaq + gold, TradersPost paper) →](AUTOMATED-TRADING-JOURNAL.md)** · **[🪙 Open the Crypto Dashboard →](CRYPTO-DASHBOARD.md)** · **[𝕏 Open the X Brief Dashboard →](X-DASHBOARD.md)**
 
@@ -21,7 +21,7 @@ Last updated 2026-12-27 20:56 New York time. Everything here is written by softw
 | 🔴 | World news brief | Overnight news and today's events: politics, economy, war, trade | 39 days ago | daily about 5-6 AM New York time |
 | 🔴 | Crypto research brief | Pumping coins, whales, government and adoption news | 39 days ago | daily about 5:30-6:30 AM New York time |
 | 🔴 | Stock research brief | Movers, AI, nuclear, minerals, earnings dates and estimates | 39 days ago | Mon, Wed, Fri about 6-7 AM New York time |
-| 🟡 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | 3 days ago | after each session ends |
+| 🟢 | Paper trader | Paper trades every session with your rules and runs a practice prop challenge | under an hour ago | after each session ends |
 | 🟢 | Scorer | Checks each lean against what price did | 2 days ago | after each session ends |
 
 🟢 ran recently  🟡 a bit late  🔴 check it  ⚪ never ran
@@ -69,6 +69,7 @@ Newest first. Times are New York time. Nasdaq trades 9:30-11:00 AM, gold 8-10 PM
 #### Session Breakout trade journal
 
 - **Tradeify 50K evaluation: balance $49,815**, $1,815 above the drawdown floor, $3,185 to pass; today -$185, $1,065 left before the daily loss limit. [Details](paper-trading/summary.md)
+- 🟢 **Open now: Gold short 5 contracts** at 3624.9 (20:50), stop 3632.3. Sold so far: nothing yet.
 - 📐 Opening range (9:30-10:00, tracked, not traded): $1,648 over 25 trades in 38 sessions since 2026-11-02, vs -$4,765 for the real Nasdaq rule (ahead). [Details](paper-trading/summary.md)
 - 🐍 **MAMBA (tracking, kept forever): $11,651** over 136 trades since 2026-09-20, 78 won. Last: 2026-12-23 nasdaq long -$45. [Every trade](paper-trading/mamba.csv)
 
