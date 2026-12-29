@@ -8,7 +8,7 @@
 //   far end of the breakout candle and the candle before it (Dec 27, 2026), 6 micros sold 2 / 2 / 1 at +6 / +12 / +18 points + 1 runner at +60.
 // - New for gold: (1) the breakout candle's body must be at least 1.5x the average body; (2) after Target 1 the stop
 //   moves to 2 POINTS BEHIND THE ENTRY (Dec 24, 2026; was breakeven) (after Targets 2 and 3: 1 point past that
-//   candle); (3) a SECOND try after a losing trade
+//   candle); (3) a SECOND try after a losing trade, at HALF size: 3 micros (Dec 29, 2026; was 6)
 //   (a win ends the night, at most 2 trades a night).
 // - Tradeify SELECT 50K evaluation rules (as the Nasdaq script): $50,000 start, $3,000 target, $2,000 end-of-day trailing
 //   drawdown (no lock during the evaluation), 40% consistency, at least 3 trading days, 40 micros max. A trading day runs
@@ -57,6 +57,7 @@ push        = input.float(1.5, "Push: breakout body at least this many times the
 openH       = input.int(20, "Night session starts at this hour (New York)", minval = 18, maxval = 23, group = gE)
 watchAfter  = input.int(180, "Entries until this many minutes after the start (180 = 11:00 PM)", minval = 5, maxval = 360, group = gE)
 maxTries    = input.int(2, "Most trades a night (a win ends the night)", minval = 1, maxval = 3, group = gE)
+halfRetry   = input.bool(true, "After a losing trade: the next try is half size (3 micros: 1 at Target 1, 1 at Target 2, 1 runner)", group = gE)
 thuNight    = input.bool(true, "Trade Thursday nights (Tradeify counts them as Friday)", group = gE)
 holdHours   = input.int(8, "Close anything still open this many hours after the start", minval = 1, maxval = 20, group = gE)
 showLines   = input.bool(true, "Draw the structure lines while watching", group = gE)
@@ -211,6 +212,11 @@ if inWatch and tries < maxTries and not wonNight and not dayOver and not halted 
         s2 := plan == 1 ? q2 * mult : plan <= 4 ? 1 : 0
         s3 := plan == 1 ? q3 * mult : plan <= 3 ? 1 : 0
         s4 := plan == 1 ? q4 * mult : plan == 2 and q4 > 0 ? 1 : 0
+        if halfRetry and tries > 0 and plan == 1      // Dec 29, 2026: a try after a loss risks half
+            s1 := mult
+            s2 := mult
+            s3 := 0
+            s4 := q4 > 0 ? mult : 0
         qtyNow = s1 + s2 + s3 + s4
         id     = d == 1 ? "Long" : "Short"
         t1Lvl  := close + d * spacing

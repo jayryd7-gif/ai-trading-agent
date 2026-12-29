@@ -80,6 +80,14 @@ anything about the Select 50K script, alert, TradersPost or dashboards.
 ## Gold (separate script, Dec 17)
 Gold is NOT in the Select Nasdaq script. It has its own script (MAMBA GOLD - Select 50K, v2), TradersPost strategy "MAMBA GOLD Select PAPER" and paper account "TradersPost Paper 2". Details: experiments/gold-asia-results-2026-12-17.md. Results: paper-trading/gold-paper.csv (real fills only).
 
+### Re-entry record (gold)
+- **Mon Dec 28, 2026:** after the 8:00 PM buy was stopped (−$666), the script re-entered **buys at full size** (6 micros
+  at 3,622.30, 9:40 PM) and was stopped again at 3,616.50 (10:30 PM): **−$354**, night −$1,020 in TradingView.
+- **Dec 29, 2026 (user):** full-size re-entries are taken out of the script. A try after a losing trade now uses **half
+  size: 3 micros** (1 at Target 1, 1 at Target 2, 1 runner). At the user's request this counts from the Dec 28 night,
+  so the trade logs (mamba.csv, script-results.csv) show that re-entry at 3 micros (−$177); this note keeps what the
+  script really did. 60 days: +$6,930 vs +$7,920 with full-size re-entries, worst night −$963 vs −$1,122.
+
 ### Gold fake-out watch (nights the user says should NOT have been taken)
 The trade stays in every record (TradingView, journal, app, backtests): this list is only a tally. If it keeps
 happening (3 or more in about 15 nights), re-test the two filters below on the newest 60 days and change the script

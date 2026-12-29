@@ -95,7 +95,7 @@ def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
           target_r=1.0, stop_mode="structure", room=0.0, open_at=None, max_trades=1,
           exits=None, moves=None, plan=(2, 2, 2), levels="structure", margin=0.0, near_key=0.0,
           max_stop=0.0, only=0, confirm=False, buy_key=False, key_sells=False,
-          retry_size=1.0, retry_same_size=None, retry_flip_only=False, vol_x=0.0):
+          retry_size=1.0, retry_same_size=None, retry_flip_only=False, vol_x=0.0, retry_plan=None):
     # After a losing trade: retry_size = size of any later try (0.5 = half); retry_same_size = size of a later try on
     # the SAME side as the loss (None = retry_size); retry_flip_only = later tries only on the other side.
     ev = R.timeline(data[instrument])
@@ -227,7 +227,7 @@ def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
                 entry = c.close
                 size = abs(entry - stop) if kind == "R" else 1.0
                 targets = [entry + d * k * size for k in steps]
-                net, out_at = trade_partials(cs, i, d, stop, targets, list(plan),
+                net, out_at = trade_partials(cs, i, d, stop, targets, list(retry_plan if (taken and retry_plan) else plan),
                                              moves or {}, pv)
             else:
                 net, out_at = trade(cs, i, d, stop, target_r, pv)
