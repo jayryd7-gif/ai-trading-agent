@@ -83,10 +83,10 @@ Gold is NOT in the Select Nasdaq script. It has its own script (MAMBA GOLD - Sel
 ### Re-entry record (gold)
 - **Mon Dec 28, 2026:** after the 8:00 PM buy was stopped (−$666), the script re-entered **buys at full size** (6 micros
   at 3,622.30, 9:40 PM) and was stopped again at 3,616.50 (10:30 PM): **−$354**, night −$1,020 in TradingView.
-- **Dec 29, 2026 (user):** full-size re-entries are taken out of the script. A try after a losing trade now uses **half
-  size: 3 micros** (1 at Target 1, 1 at Target 2, 1 runner). At the user's request this counts from the Dec 28 night,
-  so the trade logs (mamba.csv, script-results.csv) show that re-entry at 3 micros (−$177); this note keeps what the
-  script really did. 60 days: +$6,930 vs +$7,920 with full-size re-entries, worst night −$963 vs −$1,122.
+- **Dec 29, 2026 (user):** full-size re-entries are taken out of the script. From the **Dec 29 night on**, a try after a
+  losing trade uses **half size: 3 micros** (1 at Target 1, 1 at Target 2, 1 runner). The Dec 28 trades stay in every
+  record exactly as they happened; they are **flagged** here and in the fake-out watch below so the same thing is
+  caught if it repeats. 60 days: +$6,930 vs +$7,920 with full-size re-entries, worst night −$963 vs −$1,122.
 
 ### Gold fake-out watch (nights the user says should NOT have been taken)
 The trade stays in every record (TradingView, journal, app, backtests): this list is only a tally. If it keeps

@@ -66,10 +66,10 @@ CHANGES = {
              # The old stop (3631.8) took the Dec 27 short out by 0.6 points; the new one (3635.6) keeps it in.
              # 60 days: +$8,222 vs +$5,793, 34 vs 30 green nights, biggest dip $1,127 vs $1,220.
              ("2026-12-27", dict(stop_mode="last2")),
-             # 2026-12-29 (user, applied from the Dec 28 night): a try after a losing trade uses 3 micros (1 / 1 +
-             # runner) instead of 6. Dec 28's full-size re-entry (-$354 in TradingView) is kept in
-             # paper-trading/select50k-notes.md ("Re-entry record"). 60 days: +$6,930 vs +$7,920, worst night -$963.
-             ("2026-12-28", dict(retry_plan=(1, 1, 0, 1)))],
+             # 2026-12-29 (user): from tonight a try after a losing trade uses 3 micros (1 / 1 + runner) instead
+             # of 6. Past nights keep what really happened (Dec 28's full-size re-entry, -$354, is flagged in
+             # paper-trading/select50k-notes.md). 60 days: +$6,930 vs +$7,920, worst night -$963 vs -$1,122.
+             ("2026-12-29", dict(retry_plan=(1, 1, 0, 1)))],
 }
 
 
