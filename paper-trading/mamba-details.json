@@ -3927,6 +3927,32 @@
    "Stop at the breakout candle's far end (3635.30, 11.00 points of risk)."
   ]
  },
+ "2026-12-28|gold": {
+  "chart": "paper-trading/charts/mamba/2026-12-28-gold.svg",
+  "fills": [
+   {
+    "contracts": 6,
+    "price": 3615.4,
+    "profit": -642.01,
+    "time": "20:50",
+    "what": "Stop"
+   }
+  ],
+  "lessons": [
+   "Price never reached Target 1: the best it did was +1.90 points, and Target 1 needed 6.",
+   "After the stop, price turned and reached +11.60 points by 03:40. The stop (10.70 points from the entry, at the breakout candle) was too tight that day.",
+   "The entry was 6.80 points past the breakout level (3619.30), chasing a stretched move. A smaller breakout candle would have meant a tighter stop."
+  ],
+  "targets": [
+   3632.1,
+   3638.1,
+   3644.1
+  ],
+  "why": [
+   "Long: price broke the last 30 minutes' high (3619.30) after the 20:00 open.",
+   "Stop at the breakout candle's far end (3615.40, 10.70 points of risk)."
+  ]
+ },
  "2026-12-28|nasdaq": {
   "chart": "paper-trading/charts/mamba/2026-12-28-nasdaq.svg",
   "fills": [

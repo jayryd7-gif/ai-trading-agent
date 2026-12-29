@@ -1,1 +1,25 @@
-{}
+{
+ "nasdaq 2026-12-29 09:30": {
+  "instrument": "nasdaq",
+  "session_start": "2026-12-29 09:30",
+  "direction": "long",
+  "contracts": 3,
+  "entry": 28181.25,
+  "entry_time": "09:35",
+  "stop": 28087.75,
+  "sell_plan": [
+   1,
+   1,
+   1
+  ],
+  "sold_so_far": [
+   {
+    "time": "09:40",
+    "what": "Target 1",
+    "contracts": 1,
+    "price": 28211.25,
+    "profit": 60.0
+   }
+  ]
+ }
+}
