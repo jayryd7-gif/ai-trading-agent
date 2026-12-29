@@ -96,6 +96,9 @@ tracker tradingview/mamba_gold_confirm_tracker.pine (no alert).
 Second-try rules tested Dec 29 (60 days, main script $7,920, 8 second tries made +$2,326): no second try $5,594;
 second try half size $6,757 (worst night −$963 vs −$1,122); only the other side $6,511; same side half size, other side
 full $7,397. All lower, so the second try stays at 6 micros either side. Re-test these too if the tally reaches 3.
+Also tested Dec 29: a volume check would NOT have stopped the Dec 28 buy (the 8:00 PM candle traded 3,417 contracts,
+about 5x normal). Skipping the 8:00 PM candle: +$8,236 vs +$7,920 (dip $1,180 vs $1,127); the 9 trades taken on the
+8:00 candle in 60 days made +$96 together (5 won, 4 lost). Too small an edge to change the script yet; watch it.
 
 ## Tracker: Nasdaq Select at 8 contracts (TradingView only, from Mon Dec 21, 2026)
 - Added Dec 19, 2026 from the My OS What-if lab's 60-day "best safe pick": same Nasdaq Select script, **8 contracts**

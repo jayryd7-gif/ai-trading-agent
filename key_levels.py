@@ -19,6 +19,7 @@ class Candle:
     low: float
     close: float
     open: float = None   # optional; used only for drawing charts
+    volume: float = None  # optional; contracts traded in the candle (Yahoo)
 
 
 RISK_REWARD = 3  # rule 6: 3:1 risk-to-reward

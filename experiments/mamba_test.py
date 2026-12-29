@@ -95,7 +95,7 @@ def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
           target_r=1.0, stop_mode="structure", room=0.0, open_at=None, max_trades=1,
           exits=None, moves=None, plan=(2, 2, 2), levels="structure", margin=0.0, near_key=0.0,
           max_stop=0.0, only=0, confirm=False, buy_key=False, key_sells=False,
-          retry_size=1.0, retry_same_size=None, retry_flip_only=False):
+          retry_size=1.0, retry_same_size=None, retry_flip_only=False, vol_x=0.0):
     # After a losing trade: retry_size = size of any later try (0.5 = half); retry_same_size = size of a later try on
     # the SAME side as the loss (None = retry_size); retry_flip_only = later tries only on the other side.
     ev = R.timeline(data[instrument])
@@ -183,6 +183,10 @@ def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
                         continue
             if only and d != only:
                 continue
+            if vol_x:                 # the breakout candle must trade vol_x times the usual volume
+                vs = [x.volume for x in prior if x.volume]
+                if not vs or not c.volume or c.volume < vol_x * sum(vs) / len(vs):
+                    continue
             if taken and retry_flip_only and d == last_d:
                 continue              # already stopped out on this side tonight              # this side switched off (1 = buys only, -1 = sells only)
             if buy_key and (d == 1 or key_sells):   # must close past the pre-open high (buys) / low (sells)

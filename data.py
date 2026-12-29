@@ -84,6 +84,7 @@ def load_from_yahoo(symbol, interval="5m", period="5d"):
                 low=float(row["Low"]),
                 close=float(row["Close"]),
                 open=float(row["Open"]),
+                volume=float(row["Volume"]) if "Volume" in row else None,
             )
         )
     return candles
