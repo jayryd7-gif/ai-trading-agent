@@ -80,33 +80,51 @@ anything about the Select 50K script, alert, TradersPost or dashboards.
 ## Gold (separate script, Dec 17)
 Gold is NOT in the Select Nasdaq script. It has its own script (MAMBA GOLD - Select 50K, v2), TradersPost strategy "MAMBA GOLD Select PAPER" and paper account "TradersPost Paper 2". Details: experiments/gold-asia-results-2026-12-17.md. Results: paper-trading/gold-paper.csv (real fills only).
 
-### Re-entry record (gold)
-- **Mon Dec 28, 2026:** after the 8:00 PM buy was stopped (−$666), the script re-entered **buys at full size** (6 micros
-  at 3,622.30, 9:40 PM) and was stopped again at 3,616.50 (10:30 PM): **−$354**, night −$1,020 in TradingView.
-- **Dec 29, 2026 (user):** full-size re-entries are taken out of the script. From the **Dec 29 night on**, a try after a
-  losing trade uses **half size: 3 micros** (1 at Target 1, 1 at Target 2, 1 runner). The Dec 28 trades stay in every
-  record exactly as they happened; they are **flagged** here and in the fake-out watch below so the same thing is
-  caught if it repeats. 60 days: +$6,930 vs +$7,920 with full-size re-entries, worst night −$963 vs −$1,122.
+### FLAGGED: gold, Mon Dec 28, 2026 (night session, New York time) - reviewed Dec 29
+Both trades stay in every record exactly as they happened (TradingView, journal, app, backtests). This section is the
+flag: what happened, the fix, and what every fix tested would have made.
+
+**What happened (TradingView, MAMBA GOLD - Select 50K, 6 micros):**
+
+| Time (Dec 28, NY) | What | Price | Result |
+|---|---|---|---|
+| 8:00 PM candle close | Buy 6 (closed above the last 6 candles; 3,417 contracts traded, about 5x normal) | 3,626.40 | |
+| 8:05 PM | Next candle rejected; price then tested the lows, retested the highs and failed | | |
+| 8:50 PM | Stopped, all 6 | 3,615.40 | **−$666** |
+| 9:40 PM candle close | Second try: buy 6 again, same side, full size | 3,622.30 | |
+| 10:30 PM | Stopped, all 6 | 3,616.50 | **−$354** |
+| Night | | | **−$1,020** (−$1,068 after estimated slippage) |
+
+Why it should not have been taken: the 8:00 PM buy closed under the 3,629.5 high from about midnight Dec 27 (never broke
+it) and had no confirming candle; then the script bought again at full size on the same side right after a losing buy.
+
+**The fix (built Dec 29, from the Dec 29 night on):** a try after a losing trade is **half size: 3 micros** (1 at
+Target 1, 1 at Target 2, 1 runner) instead of 6 (Pine input "After a losing trade: the next try is half size").
+
+**Every fix tested (60 days of micro gold, Oct 29 - Dec 28, 2026, with the current script's other rules):**
+
+| Fix | 60-day profit | Biggest dip | Dec 28 would have been | Decision and why |
+|---|---|---|---|---|
+| Nothing changed (script on Dec 28) | $7,920 | $1,127 | −$1,014 | Baseline |
+| **Second try half size (3: 1 / 1 + runner)** | **$6,930** | $1,293 | **−$838** | **BUILT (user's choice):** keeps most of the profit, worst night −$963 instead of −$1,122 |
+| Second try half size (3: 1 / 1 / 1, no runner) | $6,584 | $1,269 | −$838 | Not built: the runner version made more |
+| Second try 2 micros | $6,369 | $1,420 | −$780 | Not built: gives up more profit |
+| No second try at all | $5,594 | $1,699 | −$663 | Not built: second tries made +$2,326 over 60 days (8 tries) |
+| Second try only on the other side | $6,511 | $1,593 | −$1,026 | Not built: less profit, bigger dip |
+| Same side half, other side full | $7,397 | $1,228 | −$839 | Not built: user chose half size for every re-entry |
+| Buys must beat the night-before high (the 3,629.5 line) | $6,102 | **$2,027** | +$129 open short instead | Not built: dip over the $2,000 drawdown = a blown Select 50K |
+| Wait for a confirming candle (past the breakout high/low) | $4,079 | $1,164 | no trade, $0 | Not built: roughly halves the profit; runs as the TradingView-only tracker (no alert) |
+| Breakout candle volume at least normal | $8,193 | $1,122 | −$1,026 | Not built: would NOT have stopped Dec 28 (that candle had 5x volume); edge too small |
+| Skip the 8:00 PM candle (entries from 8:05) | $8,236 | $1,180 | +$37 | Not built yet: the 9 trades on the 8:00 candle in 60 days made +$96 together (5 won, 4 lost), too small an edge. First change to make if this repeats |
 
 ### Gold fake-out watch (nights the user says should NOT have been taken)
-The trade stays in every record (TradingView, journal, app, backtests): this list is only a tally. If it keeps
-happening (3 or more in about 15 nights), re-test the two filters below on the newest 60 days and change the script
-only if they win.
+Trades stay in every record; this list is only a tally. If it keeps happening (3 or more in about 15 nights), re-test
+the fixes in the table above on the newest 60 days and change the script only if they win.
 
 | Night | Trade | Result | Why it should not have been taken |
 |---|---|---|---|
-| Mon Dec 28, 2026 | Buy 6 at 3626.4 (8:00 PM), stop 3615.4 (8:50) | −$666 | Closed under the 3629.5 high from about midnight Dec 27 (never broke it), and the next candle rejected straight away: no confirming green candle. |
-| Mon Dec 28, 2026 (2nd try) | Buy 6 at 3622.3 (9:40 PM), stop 3616.5 (10:30) | −$354 | Bought again on the same side, at full size, right after a losing buy (night −$1,020). |
-
-Filters already tested on Dec 28 (60 days, main script $7,650): buys must beat the night-before high $6,102 (dip $2,027,
-over the drawdown); wait for a confirming candle $2,757-$4,079. The confirm-candle idea runs as the TradingView-only
-tracker tradingview/mamba_gold_confirm_tracker.pine (no alert).
-Second-try rules tested Dec 29 (60 days, main script $7,920, 8 second tries made +$2,326): no second try $5,594;
-second try half size $6,757 (worst night −$963 vs −$1,122); only the other side $6,511; same side half size, other side
-full $7,397. All lower, so the second try stays at 6 micros either side. Re-test these too if the tally reaches 3.
-Also tested Dec 29: a volume check would NOT have stopped the Dec 28 buy (the 8:00 PM candle traded 3,417 contracts,
-about 5x normal). Skipping the 8:00 PM candle: +$8,236 vs +$7,920 (dip $1,180 vs $1,127); the 9 trades taken on the
-8:00 candle in 60 days made +$96 together (5 won, 4 lost). Too small an edge to change the script yet; watch it.
+| Mon Dec 28, 2026, 8:00 PM | Buy 6 at 3,626.4, stopped 3,615.4 at 8:50 PM | −$666 | Under the 3,629.5 high from about midnight Dec 27; next candle rejected straight away |
+| Mon Dec 28, 2026, 9:40 PM | Buy 6 at 3,622.3, stopped 3,616.5 at 10:30 PM | −$354 | Same side again at full size right after a losing buy (fixed Dec 29: half size) |
 
 ## Tracker: Nasdaq Select at 8 contracts (TradingView only, from Mon Dec 21, 2026)
 - Added Dec 19, 2026 from the My OS What-if lab's 60-day "best safe pick": same Nasdaq Select script, **8 contracts**
