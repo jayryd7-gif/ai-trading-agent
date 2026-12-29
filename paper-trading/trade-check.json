@@ -1,6 +1,63 @@
 {
- "at": "2026-12-28T16:35",
+ "at": "2026-12-29T16:21",
  "sessions": [
+  {
+   "day": "2026-12-29",
+   "market": "nasdaq 8",
+   "kind": "TV tracker",
+   "net": -30.5,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Same entry as the 6-contract script"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-29",
+   "market": "nasdaq",
+   "kind": "TV estimate",
+   "net": -48.0,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Right side, right candle (9:35 AM) and right price (within 0.25 points)"
+    ],
+    [
+     "ok",
+     "6 contracts, the right size"
+    ],
+    [
+     "ok",
+     "Every contract was closed, back to 0"
+    ],
+    [
+     "ok",
+     "Targets and stop were right: last exit at 28,161.25 (9:45 AM), the replay's at 28,161.25 (9:45 AM)"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result (-$48)"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-29",
+   "market": "gold",
+   "kind": "",
+   "net": null,
+   "state": "open",
+   "title": "Session not finished yet",
+   "findings": []
+  },
   {
    "day": "2026-12-28",
    "market": "nasdaq 8",
@@ -52,11 +109,48 @@
   {
    "day": "2026-12-28",
    "market": "gold",
-   "kind": "",
-   "net": null,
-   "state": "open",
-   "title": "Session not finished yet",
-   "findings": []
+   "kind": "TV estimate",
+   "net": -1020.0,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Trade 1: Right side, right candle (8:00 PM) and right price (within 0.00 points)"
+    ],
+    [
+     "ok",
+     "Trade 1: 6 contracts, the right size"
+    ],
+    [
+     "ok",
+     "Trade 1: Every contract was closed, back to 0"
+    ],
+    [
+     "ok",
+     "Trade 1: Targets and stop were right: last exit at 3,615.40 (8:50 PM), the replay's at 3,615.70 (8:50 PM)"
+    ],
+    [
+     "ok",
+     "Trade 2: Right side, right candle (9:40 PM) and right price (within 0.00 points)"
+    ],
+    [
+     "ok",
+     "Trade 2: 6 contracts, the right size"
+    ],
+    [
+     "ok",
+     "Trade 2: Every contract was closed, back to 0"
+    ],
+    [
+     "ok",
+     "Trade 2: Targets and stop were right: last exit at 3,616.50 (10:30 PM), the replay's at 3,616.50 (10:30 PM)"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result (-$1,020)"
+    ]
+   ]
   },
   {
    "day": "2026-12-27",

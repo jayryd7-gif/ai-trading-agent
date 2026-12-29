@@ -1,14 +1,17 @@
 # 🔎 Trade check
 
-*Checked 2026-12-28 16:35 New York time by agents/trade_checker.py. Plain math, no AI.*
+*Checked 2026-12-29 16:21 New York time by agents/trade_checker.py. Plain math, no AI.*
 
 Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ right · 🟡 worth a look · ❌ a problem.
 
 | Day | Market | Result | Check |
 |---|---|---|---|
+| 2026-12-29 | nasdaq 8 | -$30 | ✅ Followed the rules |
+| 2026-12-29 | nasdaq | -$48 | ✅ Followed the rules |
+| 2026-12-29 | gold | no trade | ⏳ Session not finished yet |
 | 2026-12-28 | nasdaq 8 | +$438 | ✅ Followed the rules |
 | 2026-12-28 | nasdaq | +$260 | ✅ Followed the rules |
-| 2026-12-28 | gold | no trade | ⏳ Session not finished yet |
+| 2026-12-28 | gold | -$1,020 | ✅ Followed the rules |
 | 2026-12-27 | gold | +$649 | 🟡 Worth a look |
 | 2026-12-24 | nasdaq 8 | +$818 | ✅ Followed the rules |
 | 2026-12-24 | nasdaq | +$640 | 🟡 Worth a look |
@@ -28,6 +31,19 @@ Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ r
 | 2026-12-16 | nasdaq | -$2,008 | ❌ Order problem on the live account |
 | 2026-12-15 | nasdaq | no trade | ✅ No trade, correctly |
 
+### 2026-12-29 · nasdaq 8 · TV tracker
+
+- ✅ Same entry as the 6-contract script
+- ✅ The legs add up to the saved result
+
+### 2026-12-29 · nasdaq · TV estimate
+
+- ✅ Right side, right candle (9:35 AM) and right price (within 0.25 points)
+- ✅ 6 contracts, the right size
+- ✅ Every contract was closed, back to 0
+- ✅ Targets and stop were right: last exit at 28,161.25 (9:45 AM), the replay's at 28,161.25 (9:45 AM)
+- ✅ The legs add up to the saved result (-$48)
+
 ### 2026-12-28 · nasdaq 8 · TV tracker
 
 - ✅ Same entry as the 6-contract script
@@ -40,6 +56,18 @@ Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ r
 - ✅ Every contract was closed, back to 0
 - ✅ Targets and stop were right: last exit at 28,007.00 (9:50 AM), the replay's at 28,007.00 (9:50 AM)
 - ✅ The legs add up to the saved result (+$260)
+
+### 2026-12-28 · gold · TV estimate
+
+- ✅ Trade 1: Right side, right candle (8:00 PM) and right price (within 0.00 points)
+- ✅ Trade 1: 6 contracts, the right size
+- ✅ Trade 1: Every contract was closed, back to 0
+- ✅ Trade 1: Targets and stop were right: last exit at 3,615.40 (8:50 PM), the replay's at 3,615.70 (8:50 PM)
+- ✅ Trade 2: Right side, right candle (9:40 PM) and right price (within 0.00 points)
+- ✅ Trade 2: 6 contracts, the right size
+- ✅ Trade 2: Every contract was closed, back to 0
+- ✅ Trade 2: Targets and stop were right: last exit at 3,616.50 (10:30 PM), the replay's at 3,616.50 (10:30 PM)
+- ✅ The legs add up to the saved result (-$1,020)
 
 ### 2026-12-27 · gold · TV replay
 
