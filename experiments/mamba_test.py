@@ -191,11 +191,13 @@ def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
                         top = max(top, key)
                     else:
                         bottom = min(bottom, key)
-            if confirm and (confirm is True or confirm == d):   # wait for the next candle to close past the line too
+            if confirm and (confirm in (True, "close", "far") or confirm == d):   # wait for the next candle to close past the line too
                 if i + 1 >= len(cs):
                     continue
                 t2, c2 = cs[i + 1]
-                if d * (c2.close - (top if d == 1 else bottom)) <= 0 or d * (c2.close - (c2.open or c2.close)) <= 0:
+                # "close": it must also close past the breakout candle's close; "far": past its high (buys) / low (sells)
+                need = c.close if confirm == "close" else (c.high if d == 1 else c.low) if confirm == "far" else (top if d == 1 else bottom)
+                if d * (c2.close - need) <= 0 or d * (c2.close - (c2.open or c2.close)) <= 0:
                     skipped(day, cs, i, c, d, top, bottom, "confirm", "the next candle did not confirm the breakout")
                     continue
                 i, t, c = i + 1, t2, c2
