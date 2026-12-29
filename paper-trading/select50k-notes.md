@@ -80,6 +80,19 @@ anything about the Select 50K script, alert, TradersPost or dashboards.
 ## Gold (separate script, Dec 17)
 Gold is NOT in the Select Nasdaq script. It has its own script (MAMBA GOLD - Select 50K, v2), TradersPost strategy "MAMBA GOLD Select PAPER" and paper account "TradersPost Paper 2". Details: experiments/gold-asia-results-2026-12-17.md. Results: paper-trading/gold-paper.csv (real fills only).
 
+### Gold fake-out watch (nights the user says should NOT have been taken)
+The trade stays in every record (TradingView, journal, app, backtests): this list is only a tally. If it keeps
+happening (3 or more in about 15 nights), re-test the two filters below on the newest 60 days and change the script
+only if they win.
+
+| Night | Trade | Result | Why it should not have been taken |
+|---|---|---|---|
+| Mon Dec 28, 2026 | Buy 6 at 3626.4 (8:00 PM), stop 3615.4 (8:50) | −$666 | Closed under the 3629.5 high from about midnight Dec 27 (never broke it), and the next candle rejected straight away: no confirming green candle. |
+
+Filters already tested on Dec 28 (60 days, main script $7,650): buys must beat the night-before high $6,102 (dip $2,027,
+over the drawdown); wait for a confirming candle $2,757-$4,079. The confirm-candle idea runs as the TradingView-only
+tracker tradingview/mamba_gold_confirm_tracker.pine (no alert).
+
 ## Tracker: Nasdaq Select at 8 contracts (TradingView only, from Mon Dec 21, 2026)
 - Added Dec 19, 2026 from the My OS What-if lab's 60-day "best safe pick": same Nasdaq Select script, **8 contracts**
   (3 / 3 / 1 + 1 runner instead of 2 / 2 / 1 + 1), 60-point stop cap, $1,250 daily stop, Select 50K rules.
