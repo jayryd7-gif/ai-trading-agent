@@ -2614,6 +2614,8 @@ def signal_check(m, ts):
     """Did every script signal become a matching paper trade? (script log vs paper records and fills)"""
     key = m["key"]
     paper = {t["day"]: t for t in ts if t["kind"] == "Paper"}
+    if m.get("tradingview"):      # the page shows TradingView's numbers, but this check needs the real paper fills
+        paper = {r["day"]: {"net": float(r["net"]), "side": (parse_note(r["note"]) or {}).get("side")} for r in read_csv(m["files"][0][0])}
     if not paper:
         return "grey", [], None
     since = min(paper)
@@ -2639,7 +2641,7 @@ def signal_check(m, ts):
             rows.append((day, "green", f"matched ({lg['direction']}) · script log {money(float(lg['net']))} · "
                                        f"paper {money(pt['net'])}"))
         elif lg and (sr := next((t for t in ts if t["day"] == day and t["kind"].startswith("TV ")), None)):
-            rows.append((day, "amber", f"no paper trade: TradersPost was off. {sr['kind']} result "
+            rows.append((day, "amber", f"no paper trade: TradersPost was off. {'TradingView' if sr['kind'] == 'TV result' else sr['kind']} result "
                                        f"({sr['side']}) {money(sr['net'])}, {'not counted' if sr['kind'] in SCRIPT_KINDS else 'counted in the balance'}"))
         elif lg:
             rows.append((day, "amber", f"script traded ({lg['direction']} at {lg['entry_time']}, estimate "
@@ -3858,8 +3860,8 @@ TRADE_MARKETS = {
                           "reports/charts/select50k-mfe.svg")},
     "gold": {"key": "gold", "name": "Gold", "label": "Gold (MGC)", "point": 10.0,
              "kicker": "GOLD SCRIPT · PAPER 2 · 8-11 PM", "title": "MAMBA GOLD runnings",
-             "files": (("paper-trading/gold-paper.csv", "Paper"),),
-             "net_sub": "paper", "since": "Dec 17",
+             "files": (("paper-trading/gold-paper.csv", "Paper"),), "tradingview": "paper-trading/gold-tradingview.csv",
+             "net_sub": "same as TradingView", "since": "Dec 17",
              "charts": ("reports/charts/gold-days.svg", "reports/charts/gold-r-multiples.svg",
                         "reports/charts/gold-mfe.svg")},
 }
@@ -3876,8 +3878,10 @@ TRACKERS = {
 
 # While TradersPost is off (from Dec 23, 2026) the paper accounts carry on with the TradingView script results, less
 # estimated slippage (script-results.csv). A replay made after a rule change is shown but never counted.
-ACCOUNT_KINDS = ("Paper", "TV estimate")
+ACCOUNT_KINDS = ("Paper", "TV estimate", "TV result")
 SCRIPT_KINDS = ("TV replay",)
+# "TV result" (user, Dec 29): gold shows exactly what the MGC script shows on TradingView, before slippage. The real paper
+# fills stay in gold-paper.csv. Nights after the last one in the TradingView file come from the morning check.
 
 
 def trades(m=None):
@@ -3896,13 +3900,16 @@ def trades(m=None):
         logs.setdefault((r["day"], r["market"]), []).append(r)
 
     records = [(r["day"], float(r["net"]), r["note"], kind) for src, kind in m["files"] for r in read_csv(src)]
+    tv = read_csv(m["tradingview"]) if m.get("tradingview") and (REPO / m["tradingview"]).exists() else []
+    upto = max((r["day"] for r in tv), default="")
+    records = [(r["day"], float(r["net"]), r["note"], "TV result") for r in tv] + [x for x in records if x[0] > upto]
     # Until the real TradersPost fills are copied in, show the MAMBA replay's result as an estimate
     # (only on the script's own days, from the first paper day on).
-    paper_days = [d for d, _, _, k in records if k == "Paper"]
+    paper_days = [d for d, _, _, k in records if k in ("Paper", "TV result")]
     have = {d for d, _, _, _ in records}
     if paper_days:
         for (day, mk), lg in sorted(mamba.items()):
-            if (mk == key and day >= min(paper_days) and day not in have
+            if (mk == key and day >= min(paper_days) and day > upto and day not in have
                     and datetime.strptime(day, "%Y-%m-%d").weekday() in WINDOWS[key]["days"]):
                 records.append((day, sum(float(r["net"]) for r in logs[(day, mk)]), "Estimate from the MAMBA replay (Yahoo prices). The real "
                                 "TradersPost paper fills replace it after the next fill check.", "Estimate"))
@@ -3911,9 +3918,9 @@ def trades(m=None):
     # Yahoo estimate (less slippage). "TV estimate" counts in the balance, "TV replay" does not.
     if not m.get("tracker"):
         shown = {r["day"]: r for r in read_csv("paper-trading/script-results.csv")
-                 if r["market"] == key and r["day"] not in have}
+                 if r["market"] == key and r["day"] > upto and r["day"] not in have}
         records = [x for x in records if x[0] not in shown]
-        records += [(d, float(r["net"]), r["note"], r["kind"]) for d, r in shown.items()]
+        records += [(d, float(r["script_net"]), r["note"], "TV result") if tv else (d, float(r["net"]), r["note"], r["kind"]) for d, r in shown.items()]
 
     rows = []
     for day, net, note, kind in records:
@@ -3935,6 +3942,10 @@ def trades(m=None):
                 t["stop"] = float(same["stop"]) if same else None
         if t["chart"] and t["stop"] is None and not (parsed and lg):
             t["stop"] = chart_levels((REPO / t["chart"]).read_text()).get("stop")
+        if kind == "TV result":
+            t["chart"] = None
+            first = re.search(r"\(\d+:\d+ PM\); stop \d+ @ ([\d,.]+) \(", note)      # stopped before a target: that was the first stop
+            t["stop"] = float(first.group(1).replace(",", "")) if first else t["stop"]
         if kind in SCRIPT_KINDS:
             t["chart"] = None  # the log's chart shows the older Yahoo estimate
         if key == "nasdaq" and t["entry"] and t["stop"] and abs(t["entry"] - t["stop"]) > 60:
@@ -6700,7 +6711,7 @@ def market_html(m, now):
         table = (f'<table><tr><th>Leg</th><th>Qty</th><th>Price</th><th>Time</th><th>P&L</th></tr>{entry_row}{legs}</table>'
                  if legs or entry_row else f'<p class="note">{esc(today["note"])}</p>')
         foot = (esc(today["note"]) + (" Not counted in the balance or the stats." if today["kind"] in SCRIPT_KINDS else
-                 " Counted in the balance as an estimate.") if today["kind"].startswith("TV ") else
+                 "" if today["kind"] == "TV result" else " Counted in the balance as an estimate.") if today["kind"].startswith("TV ") else
                 "Chart: 5-minute candles from the script's own log (Yahoo prices), so its markers can differ a little "
                 "from the real paper fills in the table.")
         today_html = f"""<section class="card"><h2>{"Today's trade" if is_today else "Latest trade"}</h2>

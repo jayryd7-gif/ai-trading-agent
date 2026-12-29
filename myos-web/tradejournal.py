@@ -70,7 +70,7 @@ def slip_cost(t):
     """(slippage to expect with real money, how much of it is still to come off this result)."""
     est = SLIP[t["mk"]] * t["contracts"] * 2
     # TradingView estimates already have it taken off, and the live day had real fills
-    return est, est if t["kind"] == "Paper" else 0
+    return est, est if t["kind"] in ("Paper", "TV result") else 0
 
 
 def slippage(mk):
@@ -125,7 +125,7 @@ def load(lab=None):
                 # only if it was the one real trade of the day
                 same = bool(d.get("why")) and d["why"][0].lower().startswith(e["side"] or "?")
                 real = same and one and t["kind"] in ("Paper", "Live eval", "Estimate")
-                e.update(why=d["why"] if same else [], lessons=t["lessons"] if real else [], slip=slip.get((t["day"], i + 1)), counted=t["kind"] not in P.SCRIPT_KINDS,
+                e.update(why=d["why"] if same else [], lessons=t["lessons"] if real else [], slip=None if t["kind"] == "TV result" else slip.get((t["day"], i + 1)), counted=t["kind"] not in P.SCRIPT_KINDS,
                          ctx=c if real else {k: v for k, v in c.items() if k not in ("mfe", "mae", "ran_after")})
                 if mk == "gold":
                     e["why"], stop = gold_reasons(e, ((lab or {}).get("gold") or {}).get("facts", []))
@@ -388,7 +388,7 @@ def slip_card(ts, lab):
         rows = "".join(f'<tr><td>{n}<small>${SLIP[mk] * x:.2f} a contract each way, {SLIP[mk] * x / TICK[mk]:.0f} ticks</small></td><td>{m(-SLIP[mk] * x * each) if x else "$0"}</td><td class="{"up" if tot - SLIP[mk] * x * each >= 0 else "down"}">{m(tot - SLIP[mk] * x * each)}</td></tr>'
                        for n, x in (("None", 0), ("Expected", 1), ("Double", 2), ("Four times", 4)))
         top = tot / each
-        h += (f'<div class="jt"><div class="jth"><b>{u["name"]}</b><span>{len(mine)} trades so far</span></div><p>Paper recorded <b>${rec:,.0f}</b> of slippage on {fills} fills. With real money, expect about <b>${due:,.0f}</b> off the {m(net)} so far, leaving <b class="{"up" if net - due >= 0 else "down"}">{m(net - due)}</b>.</p>'
+        h += (f'<div class="jt"><div class="jth"><b>{u["name"]}</b><span>{len(mine)} trades so far</span></div><p>{f"Paper recorded <b>${rec:,.0f}</b> of slippage on {fills} fills. " if fills else ""}With real money, expect about <b>${due:,.0f}</b> off the {m(net)} so far, leaving <b class="{"up" if net - due >= 0 else "down"}">{m(net - due)}</b>.</p>'
               f'<table class="jl jr"><tr><th>60-day replay with slippage</th><th>Cost</th><th>Left</th></tr>{rows}</table>'
               + (f'<p>It stops making money at about <b>${top:.2f}</b> a contract each way ({top / TICK[mk]:.0f} ticks), {top / SLIP[mk]:.1f} times what we expect.</p>' if top > 0 else "") + "</div>")
     return P.card("Slippage", h, "Slippage is the gap between the price the script asked for and the price you really get. Paper accounts fill at the exact price, so they show almost none. "
