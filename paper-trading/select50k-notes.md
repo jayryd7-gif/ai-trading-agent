@@ -112,7 +112,7 @@ Target 1, 1 at Target 2, 1 runner) instead of 6 (Pine input "After a losing trad
 | No second try at all | $5,594 | $1,699 | −$663 | Not built: second tries made +$2,326 over 60 days (8 tries) |
 | Second try only on the other side | $6,511 | $1,593 | −$1,026 | Not built: less profit, bigger dip |
 | Same side half, other side full | $7,397 | $1,228 | −$839 | Not built: user chose half size for every re-entry |
-| Buys must beat the night-before high (the 3,629.5 line) | $6,102 | **$2,027** | +$129 open short instead | Not built: dip over the $2,000 drawdown = a blown Select 50K |
+| Buys must beat the night-before high (the 3,629.5 line) | $6,102 | **$2,027** | −$129 (a short at 8:50 PM instead, still open when checked) | Not built: dip over the $2,000 drawdown = a blown Select 50K |
 | Wait for a confirming candle (past the breakout high/low) | $4,079 | $1,164 | no trade, $0 | Not built: roughly halves the profit; runs as the TradingView-only tracker (no alert) |
 | Breakout candle volume at least normal | $8,193 | $1,122 | −$1,026 | Not built: would NOT have stopped Dec 28 (that candle had 5x volume); edge too small |
 | Skip the 8:00 PM candle (entries from 8:05) | $8,236 | $1,180 | +$37 | Not built yet: the 9 trades on the 8:00 candle in 60 days made +$96 together (5 won, 4 lost), too small an edge. First change to make if this repeats |
