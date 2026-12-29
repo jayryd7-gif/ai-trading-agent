@@ -94,7 +94,10 @@ def trade_partials(candles, i, d, stop, targets, plan, moves, pv):
 def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
           target_r=1.0, stop_mode="structure", room=0.0, open_at=None, max_trades=1,
           exits=None, moves=None, plan=(2, 2, 2), levels="structure", margin=0.0, near_key=0.0,
-          max_stop=0.0, only=0, confirm=False, buy_key=False, key_sells=False):
+          max_stop=0.0, only=0, confirm=False, buy_key=False, key_sells=False,
+          retry_size=1.0, retry_same_size=None, retry_flip_only=False):
+    # After a losing trade: retry_size = size of any later try (0.5 = half); retry_same_size = size of a later try on
+    # the SAME side as the loss (None = retry_size); retry_flip_only = later tries only on the other side.
     ev = R.timeline(data[instrument])
     last = ev[-1][0]
     first = (last - timedelta(days=days)).date()
@@ -141,7 +144,7 @@ def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
         # candles from the window start to 8 hours after the open (for exits)
         cs = [(t, c) for t, c in ev if lo - timedelta(minutes=5 * lookback) <= t
               <= start + timedelta(hours=8)]
-        taken, busy_until = 0, None
+        taken, busy_until, last_d = 0, None, 0
         for i in range(lookback, len(cs)):
             t, c = cs[i]
             if busy_until is not None and t <= busy_until:
@@ -179,7 +182,9 @@ def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
                                 f"{'high' if d == 1 else 'low'} (needs {near_key:g})")
                         continue
             if only and d != only:
-                continue              # this side switched off (1 = buys only, -1 = sells only)
+                continue
+            if taken and retry_flip_only and d == last_d:
+                continue              # already stopped out on this side tonight              # this side switched off (1 = buys only, -1 = sells only)
             if buy_key and (d == 1 or key_sells):   # must close past the pre-open high (buys) / low (sells)
                 hrs = 2 if buy_key is True else buy_key
                 pre = [x for tt, x in ev if start - timedelta(hours=hrs) <= tt < start]
@@ -222,6 +227,13 @@ def mamba(instrument, data, days, lookback=12, push=1.0, before=60, after=60,
                                              moves or {}, pv)
             else:
                 net, out_at = trade(cs, i, d, stop, target_r, pv)
+            if taken:
+                k = retry_same_size if (retry_same_size is not None and d == last_d) else retry_size
+                net = round(net * k, 2)
+                if exits and k != 1:
+                    trade_partials.fills = [dict(x, profit=round(x["profit"] * k, 2), contracts=x["contracts"] * k)
+                                            for x in getattr(trade_partials, "fills", [])]
+            last_d = d
             results.append(net)
             mamba.details.append({"day": day, "direction": "long" if d == 1 else "short",
                                   "entry_time": t, "entry": round(c.close, 2),

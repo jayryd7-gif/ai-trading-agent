@@ -88,10 +88,14 @@ only if they win.
 | Night | Trade | Result | Why it should not have been taken |
 |---|---|---|---|
 | Mon Dec 28, 2026 | Buy 6 at 3626.4 (8:00 PM), stop 3615.4 (8:50) | −$666 | Closed under the 3629.5 high from about midnight Dec 27 (never broke it), and the next candle rejected straight away: no confirming green candle. |
+| Mon Dec 28, 2026 (2nd try) | Buy 6 at 3622.3 (9:40 PM), stop 3616.5 (10:30) | −$354 | Bought again on the same side, at full size, right after a losing buy (night −$1,020). |
 
 Filters already tested on Dec 28 (60 days, main script $7,650): buys must beat the night-before high $6,102 (dip $2,027,
 over the drawdown); wait for a confirming candle $2,757-$4,079. The confirm-candle idea runs as the TradingView-only
 tracker tradingview/mamba_gold_confirm_tracker.pine (no alert).
+Second-try rules tested Dec 29 (60 days, main script $7,920, 8 second tries made +$2,326): no second try $5,594;
+second try half size $6,757 (worst night −$963 vs −$1,122); only the other side $6,511; same side half size, other side
+full $7,397. All lower, so the second try stays at 6 micros either side. Re-test these too if the tally reaches 3.
 
 ## Tracker: Nasdaq Select at 8 contracts (TradingView only, from Mon Dec 21, 2026)
 - Added Dec 19, 2026 from the My OS What-if lab's 60-day "best safe pick": same Nasdaq Select script, **8 contracts**
