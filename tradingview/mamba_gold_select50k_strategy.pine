@@ -1,5 +1,5 @@
 //@version=6
-// MAMBA GOLD - SELECT 50K, FRESH START from Wednesday night Dec 30, 2026 (no days traded before then).
+// MAMBA GOLD - SELECT 50K, FRESH START from Sunday night Jan 3, 2027 (no days traded before then).
 // Exactly the same rules as the gold script used Dec 17-30, 2026 (kept: tradingview/archive/mamba_gold_select50k_2026-12-30_live.pine).
 // Started fresh because the old record mixed rule changes (Dec 24, 27, 29) and full-size re-entries.
 // The gold (Asia session) version of "MAMBA NQ - Tradeify Select 50K", rebuilt Dec 17, 2026 after a 60-day test
@@ -19,7 +19,7 @@
 //   the whole position (the other legs carry no instruction), so exit signals can never open a new trade.
 //   The TradingView alert message must be just {{strategy.order.alert_message}}.
 // Fees: $0.50 per micro contract each way.
-strategy("MAMBA GOLD - Select 50K (fresh Dec 30)", overlay = true,
+strategy("MAMBA GOLD - Select 50K (fresh Jan 3)", overlay = true,
      process_orders_on_close = true, pyramiding = 0,
      initial_capital = 50000, margin_long = 0, margin_short = 0,
      default_qty_type = strategy.fixed, default_qty_value = 6,
@@ -33,7 +33,7 @@ target      = input.float(3000, "Profit target (Select 50K: $3,000)", minval = 1
 consistency = input.float(40, "Consistency: best day at most this % of the profit (Select: 40)", minval = 1, maxval = 100, group = gA) / 100
 minDays     = input.int(3, "Minimum trading days to pass (Select: 3)", minval = 1, group = gA)
 maxMinis    = input.int(40, "Most micros at once (Select 50K: 40)", minval = 1, group = gA)
-startFrom   = input.time(timestamp("2026-12-30T18:00:00-05:00"), "The account starts on (New York time)", group = gA)
+startFrom   = input.time(timestamp("2027-01-03T18:00:00-05:00"), "The account starts on (New York time)", group = gA)
 stopAfter   = input.bool(true, "Stop opening trades once the evaluation is passed", group = gA)
 cycleMode   = input.bool(false, "BACKTEST ONLY: after a pass or blown account start a fresh $50K and keep going (keep OFF for live)", group = gA)
 tpTicker    = input.string("MGCG2027", "TradersPost ticker (the contract month the broker trades)", group = gA)

@@ -28,7 +28,7 @@ CURRENT = [
      "The original with one change: when Target 1 is hit, the stop moves to the entry price. Tracked next to the original from Dec 30, 2026.", "nqbe"),
     ("Nasdaq 8 contracts", "MAMBA NQ - Select 50K - 8 CONTRACTS (tracker)", COPIES + "mamba_nq_8_contracts_tracker.pine", "Being tracked, on the chart, no alert",
      "The original sized at 8 micros (3 / 3 / 1 + 1 runner). Tracked from Dec 21, 2026.", "nq8"),
-    ("Gold original", "MAMBA GOLD - Select 50K (fresh Dec 30)", "mamba_gold_select50k_strategy.pine", "In use from Wed Dec 30, 2026 night (fresh start)",
+    ("Gold original", "MAMBA GOLD - Select 50K (fresh Jan 3)", "mamba_gold_select50k_strategy.pine", "In use from Sun Jan 3, 2027 (fresh start)",
      "The main gold script. 6 micros, Sunday to Thursday nights, entries 8:00-11:00 PM New York. Same rules as Dec 17-30, 2026, started fresh with no days traded.", "gold"),
     ("Gold skip the 8 PM candle", "not on TradingView yet", "mamba_gold_select50k_skip8pm_PLANNED.pine", "Planned, not in use",
      "The gold script without entries on the 8:00 PM candle. Goes live only when you decide.", None),
