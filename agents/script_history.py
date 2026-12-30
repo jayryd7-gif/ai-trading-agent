@@ -37,11 +37,11 @@ TREE = {
     "MAMBA NQ - BREAKEVEN TEST (no alerts)": ("2. MAMBA", "MAMBA NQ - Tradeify Select 50K (fresh Dec 15)", "Test only", "Copy with a setting for where the stop goes after Target 1, used for the Dec 30 test."),
     "MAMBA NQ - Select 50K - NEW RULES (tracker)": ("2. MAMBA", "MAMBA NQ - Tradeify Select 50K (fresh Dec 15)", "Tracking from Dec 31 (no alert)", "Stronger confirm + stop to entry after Target 1. Decision day Jan 29, 2027."),
     "MAMBA GOLD - Select 50K (TradersPost paper)": ("3. MAMBA GOLD", "MAMBA NQ - Tradeify Select 50K (fresh Dec 15)", "Retired", "First save of the gold version of the Select script (Dec 17)."),
-    "MGC1 - Select 50K (TradersPost paper) 1": ("3. MAMBA GOLD", "MAMBA GOLD - Select 50K (TradersPost paper)", "IN USE: live gold (fresh start Jan 3)",
-        "The live gold script. Chart name \"MAMBA GOLD - Select 50K (TradersPost paper)\" until v9, \"MAMBA GOLD - Select 50K (fresh Jan 3)\" from v10. "
+    "MGC1 - Select 50K (TradersPost paper) 1": ("3. MAMBA GOLD", "MAMBA GOLD - Select 50K (TradersPost paper)", "IN USE: live gold (fresh start Dec 30)",
+        "The live gold script. Chart name \"MAMBA GOLD - Select 50K (TradersPost paper)\" until v9, \"MAMBA GOLD - Select 50K (fresh Jan 3)\" in v10, then \"(fresh Dec 30)\" when the start moved to tonight. "
         "Rules changed Dec 24 (v2), Dec 27 (v3), Dec 29 (v4). **Dec 30 mix-up:** v5-v8 (3:27-3:37 PM) are the NASDAQ script pasted into this gold "
         "slot by mistake while the Nasdaq rules were being changed, which is why gold looked deleted and TradingView's numbers stopped matching. "
-        "The real Nasdaq script was never changed. v9 put gold back; v10 (3:59 PM) is the fresh start with the same rules."),
+        "The real Nasdaq script was never changed. v9 put gold back; v10 (3:59 PM) is the fresh start with the same rules (first set to Jan 3, then moved to Wed Dec 30 night)."),
 }
 NOT_SAVED_YET = ["MAMBA NQ - Select 50K - NEW RULES (tracker)"]
 
