@@ -2581,6 +2581,7 @@ def ff_events(now):
 WINDOWS = {"nasdaq": {"days": (0, 1, 2, 3), "start": (9, 30), "end": (11, 0), "label": "Mon-Thu, entries 9:30-11:00 AM NY"},
            "gold": {"days": (6, 0, 1, 2, 3), "start": (20, 0), "end": (22, 0), "label": "Sun-Thu, entries 8-10 PM NY"}}
 WINDOWS["nq8"] = dict(WINDOWS["nasdaq"])
+WINDOWS["nqbe"] = dict(WINDOWS["nasdaq"])
 CLOSED_NIGHTS = ("12-24", "12-31")      # futures do not open on the evenings before Christmas and New Year's Day
 CLOSED_DAYS = ("12-25", "01-01")
 
@@ -2619,6 +2620,8 @@ def floor_of(peak):
 def signal_check(m, ts):
     """Did every script signal become a matching paper trade? (script log vs paper records and fills)"""
     key = m["key"]
+    if m.get("tracker"):          # TradingView-only: it sends no orders, so there are no paper fills to compare
+        return "grey", [], None
     paper = {t["day"]: t for t in ts if t["kind"] == "Paper"}
     if m.get("tradingview"):      # the page shows TradingView's numbers, but this check needs the real paper fills
         paper = {r["day"]: {"net": float(r["net"]), "side": (parse_note(r["note"]) or {}).get("side")} for r in read_csv(m["files"][0][0])}
@@ -2702,18 +2705,19 @@ def safety_html(m, ts, bal, peak, floor, now):
         paper=[[t["day"], t["net"]] for t in ts if t["kind"] in ACCOUNT_KINDS], room=room,
         amber=[d for d, c, _ in rows if c == "amber"], red=[d for d, c, _ in rows if c == "red"])
 
-    return f"""<section class="card safety"><h2>Safety check</h2>
-<div class="sgrid">
-<div><h3>Drawdown room left</h3>{gauge}</div>
-<div><h3>Trade window</h3>{cd or '<div class="fine">No window scheduled.</div>'}</div>
-</div>
-<h3 class="sh"><i class="lt big" style="background:{LIGHT[overall]}"></i>Alert health · {word}</h3>
+    alerts = "" if m.get("tracker") else f"""<h3 class="sh"><i class="lt big" style="background:{LIGHT[overall]}"></i>Alert health · {word}</h3>
 {srows or '<div class="fine">No signals yet.</div>'}
 <p class="fine">{last_txt} Compares the MAMBA replay log (mamba.csv, rebuilt from Yahoo prices) with the TradersPost
 paper records and fills, on the script's trading days only ({esc(WINDOWS[key]["label"])}).
 Green = the paper account took the same trade. Amber = the script traded but the paper fills aren't recorded yet
 (the log and paper results can differ a little; the paper fills are the real ones). Red = something went wrong, like
-the Dec 16 duplicate exit alerts.</p></section>"""
+the Dec 16 duplicate exit alerts.</p>"""
+    return f"""<section class="card safety"><h2>Safety check</h2>
+<div class="sgrid">
+<div><h3>Drawdown room left</h3>{gauge}</div>
+<div><h3>Trade window</h3>{cd or '<div class="fine">No window scheduled.</div>'}</div>
+</div>
+{alerts}</section>"""
 
 
 SAFETY_CSS = """
@@ -3879,6 +3883,11 @@ TRACKERS = {
             "files": (("paper-trading/nq8-tracker.csv", "Paper"),),
             "net_sub": "TradingView tracker", "since": "Dec 21", "bal_label": "Tracker balance", "tracker": True,
             "charts": ()},
+    "nqbe": {"key": "nqbe", "name": "NQ stop to entry", "label": "Nasdaq (MNQ) · stop to entry after Target 1", "point": None, "contracts": 6,
+             "kicker": "NASDAQ · STOP TO ENTRY AFTER TARGET 1 · TRADINGVIEW ONLY", "title": "MAMBA NQ stop to entry",
+             "files": (("paper-trading/nq-stop-to-entry-tracker.csv", "Paper"),),
+             "net_sub": "TradingView tracker", "since": "Dec 30", "start": "2026-12-30", "bal_label": "Tracker balance", "tracker": True,
+             "board": "entry", "charts": ()},
 }
 
 
@@ -5871,7 +5880,7 @@ def build_trading():
     parts += rp_html + calendar_html(now) + news_impact_html(now)
     page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{TRADING_CSS}{SAFETY_CSS}{WEEK_CSS}{LAB_CSS}{ATTN_CSS}</style></head><body>
 <nav class="seg">{"".join(f'<button data-m="{k}">{esc(n)}</button>' for k, n in
-                           [(k, m["name"]) for k, m in TRADE_MARKETS.items()] + [(k, m["name"]) for k, m in TRACKERS.items()] + [("pnl", "P&L"), ("week", "Both + week"), ("lab", "What-if"), ("size", "Size map"), ("research", "Researcher"), ("truth", "Truth check"), ("crash", "Crash lab"), ("plan", "Prop plan"), ("lab100", "100K what-if"), ("replay", "Replay"), ("cal", "Calendar"),
+                           trade_tabs() + [("pnl", "P&L"), ("week", "Both + week"), ("lab", "What-if"), ("size", "Size map"), ("research", "Researcher"), ("truth", "Truth check"), ("crash", "Crash lab"), ("plan", "Prop plan"), ("lab100", "100K what-if"), ("replay", "Replay"), ("cal", "Calendar"),
                             ("news", "News impact"), ("options", "Options")])}</nav>
 {parts}
 <footer>From ai-trading-agent: the paper and live CSVs, mamba logs and charts (synced from GitHub, never edited).</footer>
@@ -5891,6 +5900,12 @@ pick(document.getElementById('m-' + k0) ? k0 : 'nasdaq');
     build_business(now)
     save_state("snap-trading", {"trades": {k: {"n": len(v.get("paper", [])), "last": (v.get("paper") or [[None, 0]])[-1]}
                                            for k, v in STATE.get("trading", {}).items()}})
+
+
+def trade_tabs():
+    """The script tabs in order: the stop-to-entry tracker sits right next to the original Nasdaq script."""
+    tabs = [(k, m["name"]) for k, m in {**TRADE_MARKETS, **TRACKERS}.items() if k != "nqbe"]
+    return tabs[:1] + [("nqbe", TRACKERS["nqbe"]["name"])] + tabs[1:]
 
 
 def tracker_empty_html(m, now):
@@ -5917,6 +5932,56 @@ Its trades are copied here from its TradingView Strategy Report after each Nasda
 </ul></section>
 <section class="card"><h2>Trade log</h2><p class="note">No trades yet. The first window is {s:%A %b %-d}, 9:30-11:00 AM NY.</p></section>
 </div>"""
+
+
+# ---------------------------------------------------------------- stop-to-entry tracker (Trading > NQ stop to entry)
+def entry_stop_board(now):
+    """The live Nasdaq script next to the same script with the stop moved to the entry after Target 1, day by day from Dec 30."""
+    start = TRACKERS["nqbe"]["start"]
+    live = {r["day"]: float(r["script_net"]) for r in read_csv("paper-trading/script-results.csv")
+            if r["market"] == "nasdaq" and r["day"] >= start}
+    for t in trades(TRADE_MARKETS["nasdaq"]):
+        if t["day"] >= start and t["kind"] in ACCOUNT_KINDS:
+            live.setdefault(t["day"], t["net"])
+    new = {t["day"]: t["net"] for t in trades(TRACKERS["nqbe"]) if t["day"] >= start}
+    both = sorted(set(live) & set(new))
+    a, b = sum(live[d] for d in both), sum(new[d] for d in both)
+    cell = lambda v: f'<td class="{"good" if v >= 0 else "bad"}">{money(v)}</td>'
+    won = lambda x: f"{sum(1 for d in both if x[d] > 0)}/{len(both)}"
+    differ = sum(1 for d in both if abs(live[d] - new[d]) >= 1)
+    lead = b - a
+    if not both:
+        verdict = "Nothing to compare yet. The first shared day shows here after its session."
+    elif not differ:
+        verdict = ("<b>Level so far.</b> Both scripts had the same result every day. They can only differ on days when Target 1 is hit.")
+    else:
+        verdict = (f'The new version is <b class="{"good" if lead >= 0 else "bad"}">{"ahead" if lead >= 0 else "behind"} by '
+                   f'{money(abs(lead), False)}</b>. The two had a different result on {differ} of {len(both)} days.')
+    days = WINDOWS["nqbe"]["days"]
+    review = nth_session(start, days, 20)
+    done = len(script_sessions(start, now, days))
+    rows = "".join(f'<tr><td>{datetime.strptime(d, "%Y-%m-%d"):%a %b %-d}</td>{cell(live[d])}{cell(new[d])}'
+                   f'<td class="{"good" if new[d] - live[d] > 0 else "bad" if new[d] - live[d] < 0 else ""}">'
+                   f'{money(new[d] - live[d]) if abs(new[d] - live[d]) >= 1 else "same"}</td></tr>' for d in reversed(both)) \
+        or '<tr><td colspan="4">No shared days yet.</td></tr>'
+    return f"""<section class="card"><h2>Which stop is better? · from Dec 30</h2>
+<table><tr><th>Script</th><th>Total</th><th>Won</th></tr>
+<tr><td><b>Nasdaq original</b><div class="fine">stop 5 points past the candle</div></td>{cell(a)}<td>{won(live)}</td></tr>
+<tr><td><b>Stop to entry</b><div class="fine">stop to the entry after Target 1</div></td>{cell(b)}<td>{won(new)}</td></tr></table>
+<p class="note">{verdict}</p>
+<div class="sbbar"><i style="width:{min(100, done / 20 * 100):.0f}%"></i></div>
+<p class="fine">Session {done} of 20 before the review ({review:%a %b %-d}). The live script only changes if you say so.</p>
+<h2 style="margin-top:14px">Day by day</h2>
+<table><tr><th>Day</th><th>Original</th><th>Stop to entry</th><th>Difference</th></tr>{rows}</table>
+<p class="fine">Both columns are TradingView's own numbers before slippage, so the original can read a little higher here than on its own tab.</p></section>
+<section class="card"><h2>What changed, and the first test</h2><ul class="lessons">
+<li><span>📍</span><div>Same script, same entries, same 6 micros. The only change: when Target 1 is hit, the stop moves to the <b>entry price</b>
+instead of 5 points past that candle.</div></li>
+<li class="good"><span>✅</span><div>TradingView test, Nov 2 to Dec 29, 29 trades: <b>+$9,229</b> with the new stop, +$8,516 with the original. 23 winning days
+against 18, and the biggest dip was $726 against $901.</div></li>
+<li class="warn"><span>⚠️</span><div>It can also cost money: on Dec 24 it left early with $114 while the original made $640. The whole lead is $713, so it has
+to prove itself here first.</div></li>
+<li><span>💡</span><div>TradingView only: no alert, so it never sends an order.</div></li></ul></section>"""
 
 
 # ---------------------------------------------------------------- tracker scoreboard (Trading > NQ 8× tracker)
@@ -6657,7 +6722,7 @@ def account_wrap(svg):
 def market_html(m, now):
     """One market's block of the trading page."""
     ts = trades(m)
-    if not ts and m.get("tracker"):
+    if not ts and m.get("tracker") and m.get("board") != "entry":
         return tracker_empty_html(m, now)
     if not ts:
         return (f'<div class="mkt" id="m-{m["key"]}"><header><div><div class="kicker">{esc(m["kicker"])}</div>'
@@ -6740,16 +6805,16 @@ def market_html(m, now):
 <header><div><div class="kicker">{esc(m['kicker'])}</div><h1>{esc(m['title'])}</h1></div>
 <div class="updated">Updated {now:%-I:%M %p} NY</div></header>
 <div class="kpis">{kpi_html}</div>
-{scoreboard_html(now) if m.get("tracker") else ""}
+{"" if not m.get("tracker") else entry_stop_board(now) if m.get("board") == "entry" else scoreboard_html(now)}
 {safety_html(m, ts, bal, peak, floor, now)}
 {today_html}
-<section class="card"><h2>What we could do better</h2><ul class="lessons">{lessons}</ul></section>
+{f'<section class="card"><h2>What we could do better</h2><ul class="lessons">{lessons}</ul></section>' if lessons else ""}
 {"" if m.get("tracker") else missed_html(m, now)}
 <section class="card"><div class="chart">{equity_svg(paper)}</div></section>
-<section class="card"><div class="chart">{risk_bars_svg(counted)}</div></section>
+{f'<section class="card"><div class="chart">{risk_bars_svg(counted)}</div></section>' if any(t["risk"] for t in counted) else ""}
 <section class="card"><h2>Every trade</h2><table><tr><th>Day</th><th>Account</th><th>Side</th><th>Risked</th>
 <th>Result</th><th>R</th></tr>{log_rows}</table></section>
-<section class="card"><h2>More charts</h2>{more}</section>
+{f'<section class="card"><h2>More charts</h2>{more}</section>' if more else ""}
 </div>"""
 
 

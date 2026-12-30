@@ -1,0 +1,287 @@
+//@version=6
+// MAMBA GOLD - SELECT 50K (TradersPost paper from Thu night Dec 17, 2026)
+// The gold (Asia session) version of "MAMBA NQ - Tradeify Select 50K", rebuilt Dec 17, 2026 after a 60-day test
+// (experiments/gold-asia-results-2026-12-17.md): +$7,662 vs +$2,360 for the old gold rules, profitable in both halves.
+// - MICRO GOLD ONLY (MGC), 5-minute chart. Night session: entries from 8:00 to 11:00 PM New York, Sunday to Thursday
+//   nights (Thursday night can be switched off). Anything still open is closed 8 hours after 8 PM (4:00 AM).
+// - Same MAMBA core: a strong candle CLOSES past the last 6 candles' high/low (no waiting candle for gold), stop at the
+//   far end of the breakout candle, 6 micros sold 2 / 2 / 1 at +6 / +12 / +18 points + 1 runner at +60.
+// - New for gold: (1) the breakout candle's body must be at least 1.5x the average body; (2) after Target 1 the stop
+//   moves to BREAKEVEN (after Targets 2 and 3: 1 point past that candle); (3) a SECOND try after a losing trade
+//   (a win ends the night, at most 2 trades a night).
+// - Tradeify SELECT 50K evaluation rules (as the Nasdaq script): $50,000 start, $3,000 target, $2,000 end-of-day trailing
+//   drawdown (no lock during the evaluation), 40% consistency, at least 3 trading days, 40 micros max. A trading day runs
+//   6 PM to 5 PM New York, so a Sunday night trade counts for Monday. Own safety: $1,250 day loss, $250 above the floor.
+// - TradersPost: every order sends ONE JSON signal with its price. A stop-out sends a single exit-only "exit" signal for
+//   the whole position (the other legs carry no instruction), so exit signals can never open a new trade.
+//   The TradingView alert message must be just {{strategy.order.alert_message}}.
+// Fees: $0.50 per micro contract each way.
+strategy("MAMBA GOLD - Select 50K (TradersPost paper)", overlay = true,
+     process_orders_on_close = true, pyramiding = 0,
+     initial_capital = 50000, margin_long = 0, margin_short = 0,
+     default_qty_type = strategy.fixed, default_qty_value = 6,
+     commission_type = strategy.commission.cash_per_contract, commission_value = 0.5)
+
+// ---------------- SETTINGS ----------------
+gA          = "Select 50K account rules"
+START       = 50000.0
+maxDD       = input.float(2000, "Trailing drawdown (Select 50K: $2,000)", minval = 100, group = gA)
+target      = input.float(3000, "Profit target (Select 50K: $3,000)", minval = 100, group = gA)
+consistency = input.float(40, "Consistency: best day at most this % of the profit (Select: 40)", minval = 1, maxval = 100, group = gA) / 100
+minDays     = input.int(3, "Minimum trading days to pass (Select: 3)", minval = 1, group = gA)
+maxMinis    = input.int(40, "Most micros at once (Select 50K: 40)", minval = 1, group = gA)
+startFrom   = input.time(timestamp("2026-12-17T18:00:00-05:00"), "The account starts on (New York time)", group = gA)
+stopAfter   = input.bool(true, "Stop opening trades once the evaluation is passed", group = gA)
+cycleMode   = input.bool(false, "BACKTEST ONLY: after a pass or blown account start a fresh $50K and keep going (keep OFF for live)", group = gA)
+tpTicker    = input.string("MGCG2027", "TradersPost ticker (the contract month the broker trades)", group = gA)
+gS          = "Safety"
+dayExit     = input.float(1250, "Close everything when today's loss reaches (own safety)", minval = 100, group = gS)
+maxStopPts  = input.float(0, "Stop at most this many points from the entry (0 = off, as backtested)", minval = 0, group = gS)
+ddBuffer    = input.float(250, "Keep this much room above the drawdown floor", minval = 0, group = gS)
+gT          = "Trade plan"
+q1          = input.int(2, "Contracts to sell at Target 1", minval = 1, maxval = 10, group = gT)
+q2          = input.int(2, "Contracts to sell at Target 2", minval = 1, maxval = 10, group = gT)
+q3          = input.int(1, "Contracts to sell at Target 3", minval = 1, maxval = 10, group = gT)
+q4          = input.int(1, "Runner: contracts kept after Target 3", minval = 0, maxval = 10, group = gT)
+sizeX       = input.int(1, "Size: this many times the 2/2/1 + 1 plan (1 = 6 micros, as backtested)", minval = 1, maxval = 6, group = gT)
+runnerPts   = input.float(60, "Runner: sell at this many points from the entry", minval = 1, group = gT)
+spacing     = input.float(6, "Points between targets", minval = 0.5, group = gT)
+beAtT1      = input.bool(true, "After Target 1: stop to breakeven", group = gT)
+trailRoom   = input.float(1, "After Targets 2 and 3: stop this many points past that candle", minval = 0, group = gT)
+gE          = "Entries (night session)"
+lookback    = input.int(6, "Structure: the last this many 5-minute candles", minval = 2, group = gE)
+push        = input.float(1.5, "Push: breakout body at least this many times the average body", minval = 0, group = gE)
+openH       = input.int(20, "Night session starts at this hour (New York)", minval = 18, maxval = 23, group = gE)
+watchAfter  = input.int(180, "Entries until this many minutes after the start (180 = 11:00 PM)", minval = 5, maxval = 360, group = gE)
+maxTries    = input.int(2, "Most trades a night (a win ends the night)", minval = 1, maxval = 3, group = gE)
+thuNight    = input.bool(true, "Trade Thursday nights (Tradeify counts them as Friday)", group = gE)
+holdHours   = input.int(8, "Close anything still open this many hours after the start", minval = 1, maxval = 20, group = gE)
+showLines   = input.bool(true, "Draw the structure lines while watching", group = gE)
+// ------------------------------------------
+
+if syminfo.root != "MGC"
+    runtime.error("This script trades micro gold only. Put it on an MGC (Micro Gold, e.g. MGC1!) 5-minute chart.")
+if timeframe.period != "5"
+    runtime.error("Use a 5-minute chart. The rules are written for 5-minute candles.")
+
+NY       = "America/New_York"
+openT    = timestamp(NY, year(time, NY), month(time, NY), dayofmonth(time, NY), openH, 0)
+dow      = dayofweek(time, NY)
+nightOk  = dow == dayofweek.sunday or dow == dayofweek.monday or dow == dayofweek.tuesday or dow == dayofweek.wednesday or (thuNight and dow == dayofweek.thursday)
+inWatch  = nightOk and time >= startFrom and time >= openT and time < openT + watchAfter * 60000
+
+top      = ta.highest(high, lookback)[1]
+bottom   = ta.lowest(low, lookback)[1]
+avgBody  = ta.sma(math.abs(close - open), lookback)[1]
+body     = math.abs(close - open)
+longSig  = close > top and close > open and body >= push * avgBody
+shortSig = close < bottom and close < open and body >= push * avgBody
+
+contracts = math.min(q1 + q2 + q3 + q4, maxMinis)
+
+// ---- The Select 50K account: balance, drawdown floor, today's P&L, consistency ----
+var float base      = 0.0
+var int   passCount = 0
+var int   blownCount = 0
+var bool  resetDue  = false
+var float peak      = START
+var float dayStart  = 0.0
+var float bestDay   = 0.0
+var int   tradeDays = 0
+var int   lastTDay  = -1
+var bool  passed    = false
+var bool  blown     = false
+var bool  dayOver   = false
+var int   skipped   = 0
+tday = dayofmonth(time + 6 * 3600000, NY)          // Tradeify's trading day: 6 PM to 5 PM New York
+bal  = START + strategy.netprofit - base
+if ta.change(tday) != 0
+    bestDay  := math.max(bestDay, strategy.netprofit - dayStart)
+    peak     := math.max(peak, bal)
+    dayStart := strategy.netprofit
+    dayOver  := false
+    if not passed and not blown and strategy.position_size == 0 and bal - START >= target and bestDay <= consistency * (bal - START) and tradeDays >= minDays
+        passCount += 1
+        if cycleMode
+            base      := strategy.netprofit
+            peak      := START
+            bestDay   := 0.0
+            tradeDays := 0
+            lastTDay  := -1
+        else
+            passed := true
+if resetDue and strategy.position_size == 0
+    base      := strategy.netprofit
+    peak      := START
+    dayStart  := strategy.netprofit
+    bestDay   := 0.0
+    tradeDays := 0
+    lastTDay  := -1
+    blown     := false
+    resetDue  := false
+bal := START + strategy.netprofit - base
+floorLvl = peak - maxDD
+todayPnl = strategy.netprofit - dayStart + strategy.openprofit
+halted   = blown or (passed and stopAfter)
+
+var int s1 = 0
+var int s2 = 0
+var int s3 = 0
+var int s4 = 0
+var int   tries     = 0       // trades taken tonight
+var bool  wonNight  = false   // a win ends the night
+var float npAtEntry = 0.0
+var int   lastExit  = -1
+var float stopLvl  = na
+var float entLvl   = na
+var float t1Lvl    = na
+var float t2Lvl    = na
+var float t3Lvl    = na
+var float t4Lvl    = na
+var int   dir      = 0
+var int   entryBar = 0
+var int   moved    = 0
+var int   nightT   = 0
+if ta.change(tday) != 0
+    tries    := 0
+    wonNight := false
+
+// A trade just finished (all its contracts closed): remember the bar (no new entry on it) and whether it won.
+var int closedSeen = 0
+if strategy.closedtrades > closedSeen
+    closedSeen := strategy.closedtrades
+    if strategy.opentrades == 0
+        lastExit := bar_index
+        if strategy.netprofit - npAtEntry > 0
+            wonNight := true
+
+jsonQ(string act, string sent, int q, float p) =>
+    '{"ticker":"' + tpTicker + '","action":"' + act + '","sentiment":"' + sent + '","quantity":"' + str.tostring(q) + '","price":"' + str.tostring(p, format.mintick) + '"}'
+exitAllMsg(float p) =>
+    '{"ticker":"' + tpTicker + '","action":"exit","price":"' + str.tostring(p, format.mintick) + '"}'
+NOACT = "MAMBA GOLD note: this leg is closed by the single exit signal (no action)"
+legWin(bool lng, int q, bool isLast, float lvl) =>
+    isLast ? exitAllMsg(lvl) : jsonQ(lng ? "sell" : "buy", lng ? "long" : "short", q, lvl)
+
+setExits(string id, float stopPx, bool all) =>
+    rem  = math.abs(strategy.position_size)
+    lng  = id == "Long"
+    last = s4 > 0 ? 4 : s3 > 0 ? 3 : s2 > 0 ? 2 : 1     // the last leg always closes in a stop-out: only it sends the exit
+    if s1 > 0 and (all or rem > s2 + s3 + s4)
+        strategy.exit("T1", id, qty = s1, limit = t1Lvl, stop = stopPx, comment_profit = "GOLD T1", comment_loss = "GOLD stop",
+             alert_profit = legWin(lng, s1, last == 1, t1Lvl), alert_loss = last == 1 ? exitAllMsg(stopPx) : NOACT)
+    if s2 > 0 and (all or rem > s3 + s4)
+        strategy.exit("T2", id, qty = s2, limit = t2Lvl, stop = stopPx, comment_profit = "GOLD T2", comment_loss = "GOLD stop",
+             alert_profit = legWin(lng, s2, last == 2, t2Lvl), alert_loss = last == 2 ? exitAllMsg(stopPx) : NOACT)
+    if s3 > 0 and (all or rem > s4)
+        strategy.exit("T3", id, qty = s3, limit = t3Lvl, stop = stopPx, comment_profit = "GOLD T3", comment_loss = "GOLD stop",
+             alert_profit = legWin(lng, s3, last == 3, t3Lvl), alert_loss = last == 3 ? exitAllMsg(stopPx) : NOACT)
+    if s4 > 0 and (all or rem > 0)
+        strategy.exit("Runner", id, qty = s4, limit = t4Lvl, stop = stopPx, comment_profit = "GOLD runner", comment_loss = "GOLD runner stop",
+             alert_profit = exitAllMsg(t4Lvl), alert_loss = exitAllMsg(stopPx))
+
+if inWatch and tries < maxTries and not wonNight and not dayOver and not halted and strategy.position_size == 0 and bar_index > lastExit
+    d = longSig and close - low > 0 ? 1 : shortSig and high - close > 0 ? -1 : 0
+    stopPx = d == 1 ? low : high
+    if maxStopPts > 0 and d != 0 and math.abs(close - stopPx) > maxStopPts
+        stopPx := close - d * maxStopPts
+    risk1 = math.abs(close - stopPx) * syminfo.pointvalue
+    allow = math.min(dayExit + todayPnl, bal - floorLvl - ddBuffer)
+    int mult = 0
+    if d != 0 and risk1 > 0
+        for k = sizeX to 1
+            if mult == 0 and risk1 * contracts * k < allow and contracts * k <= maxMinis
+                mult := k
+    plan = d == 0 or risk1 <= 0 ? 0 : mult > 0 ? 1 : risk1 * (q4 > 0 ? 4 : 3) < allow ? 2 : risk1 * 3 < allow ? 3 : risk1 * 2 < allow ? 4 : risk1 < allow ? 5 : 0
+    if d != 0 and plan == 0
+        skipped += 1
+        tries   := maxTries
+        if cycleMode and bal - floorLvl - ddBuffer < risk1      // BACKTEST ONLY: too close to the floor for even 1 micro = as good as blown
+            blownCount += 1
+            resetDue   := true
+    if d != 0 and plan > 0
+        s1 := plan == 1 ? q1 * mult : 1
+        s2 := plan == 1 ? q2 * mult : plan <= 4 ? 1 : 0
+        s3 := plan == 1 ? q3 * mult : plan <= 3 ? 1 : 0
+        s4 := plan == 1 ? q4 * mult : plan == 2 and q4 > 0 ? 1 : 0
+        qtyNow = s1 + s2 + s3 + s4
+        id     = d == 1 ? "Long" : "Short"
+        t1Lvl  := close + d * spacing
+        t2Lvl  := close + d * 2 * spacing
+        t3Lvl  := close + d * 3 * spacing
+        t4Lvl  := close + d * runnerPts
+        strategy.entry(id, d == 1 ? strategy.long : strategy.short, qty = qtyNow, comment = "GOLD " + (d == 1 ? "BUY " : "SELL ") + str.tostring(qtyNow),
+             alert_message = jsonQ(d == 1 ? "buy" : "sell", d == 1 ? "long" : "short", qtyNow, close))
+        setExits(id, stopPx, true)
+        tries     += 1
+        npAtEntry := strategy.netprofit
+        dir       := d
+        entLvl    := close
+        stopLvl   := stopPx
+        entryBar  := bar_index
+        moved     := 0
+        nightT    := openT
+        if tday != lastTDay
+            tradeDays += 1
+            lastTDay  := tday
+
+// Move the stop when a candle touches Target 1 (breakeven) / 2 / 3 (1 point past that candle).
+if strategy.position_size != 0 and bar_index > entryBar
+    id = dir == 1 ? "Long" : "Short"
+    reached = (dir == 1 ? high >= t3Lvl : low <= t3Lvl) ? 3 : (dir == 1 ? high >= t2Lvl : low <= t2Lvl) ? 2 : (dir == 1 ? high >= t1Lvl : low <= t1Lvl) ? 1 : 0
+    newStop = reached == 1 and beAtT1 ? entLvl : dir == 1 ? low - trailRoom : high + trailRoom
+    if reached > moved
+        if dir * (newStop - stopLvl) > 0
+            setExits(id, newStop, false)
+            stopLvl := newStop
+        moved := reached
+
+if strategy.position_size != 0 and time >= nightT + holdHours * 3600000
+    strategy.close_all(comment = "GOLD time close", alert_message = exitAllMsg(close))
+
+// Safety exits: near the floor, at the floor (blown, stop trading), or at the own daily loss.
+if strategy.position_size != 0 and ddBuffer > 0 and bal + strategy.openprofit <= floorLvl + ddBuffer and bal + strategy.openprofit > floorLvl
+    strategy.close_all(comment = "Drawdown safety exit", alert_message = exitAllMsg(close))
+    dayOver := true
+if not blown and bal + strategy.openprofit <= floorLvl
+    strategy.close_all(comment = "Drawdown floor hit", alert_message = exitAllMsg(close))
+    blown      := true
+    blownCount += 1
+    resetDue   := cycleMode
+else if not dayOver and todayPnl <= -dayExit
+    strategy.close_all(comment = "Daily loss safety exit", alert_message = exitAllMsg(close))
+    dayOver := true
+
+plot(showLines and inWatch ? top : na,    "GOLD structure high", color.new(color.yellow, 0), 1, plot.style_linebr)
+plot(showLines and inWatch ? bottom : na, "GOLD structure low",  color.new(color.yellow, 0), 1, plot.style_linebr)
+bgcolor(inWatch ? color.new(color.yellow, 95) : na, title = "GOLD watch window (8-11 PM NY, Sun-Thu nights)")
+inTrade = strategy.position_size != 0 or nz(strategy.position_size[1]) != 0
+plot(inTrade ? entLvl : na,  "GOLD entry",    color.new(color.white, 0), 2, plot.style_circles)
+plot(inTrade ? stopLvl : na, "GOLD stop",     color.new(color.orange, 0), 2, plot.style_circles)
+plot(inTrade ? t1Lvl : na,   "GOLD target 1", color.new(color.lime, 40), 1, plot.style_circles)
+plot(inTrade ? t2Lvl : na,   "GOLD target 2", color.new(color.lime, 20), 1, plot.style_circles)
+plot(inTrade ? t3Lvl : na,   "GOLD target 3", color.new(color.lime, 0),  2, plot.style_circles)
+plot(inTrade and s4 > 0 ? t4Lvl : na, "GOLD runner target", color.new(color.aqua, 0), 2, plot.style_circles)
+
+// ---- Account panel (off by default: the dashboard shows these numbers) ----
+showStats  = input.bool(false, "Show the account panel")
+var table stats = table.new(position.top_right, 2, 9, bgcolor = color.new(color.black, 15), border_width = 1)
+statMoney(float v) => (v < 0 ? "-$" : "$") + str.tostring(math.abs(v), "#,###")
+statRow(int i, string k, string v, color c) =>
+    table.cell(stats, 0, i, k, text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    table.cell(stats, 1, i, v, text_color = c, text_size = size.small, text_halign = text.align_right)
+if showStats and (barstate.islast or barstate.islastconfirmedhistory)
+    profit   = bal - START
+    todayNow = strategy.netprofit - dayStart
+    best     = math.max(bestDay, todayNow)
+    share    = profit > 0 ? best / profit : na
+    status   = cycleMode ? "BACKTEST MODE" : blown ? "BLOWN - stopped" : passed ? "PASSED - stopped" : time < startFrom ? "waiting for " + str.format_time(startFrom, "MMM d", NY) : "trading"
+    statRow(0, "MAMBA GOLD - Select 50K", status, blown ? color.red : passed ? color.lime : color.yellow)
+    statRow(1, "Balance / floor", statMoney(bal) + " / " + statMoney(floorLvl), color.white)
+    statRow(2, "Profit / target", statMoney(profit) + " / " + statMoney(target), profit >= target ? color.lime : color.white)
+    statRow(3, "Today (closed)", statMoney(todayNow), todayNow < 0 ? color.red : color.white)
+    statRow(4, "Best day share of profit", na(share) ? "-" : str.tostring(share * 100, "#") + "%", not na(share) and share > consistency ? color.orange : color.white)
+    statRow(5, "Trading days / needed", str.tostring(tradeDays) + " / " + str.tostring(minDays), tradeDays >= minDays ? color.lime : color.white)
+    statRow(6, "Nights", "8-11 PM NY, Sun-Thu", color.white)
+    statRow(7, "Skipped (risk too big)", str.tostring(skipped), color.white)
+    statRow(8, "Accounts passed / blown", str.tostring(passCount) + " / " + str.tostring(blownCount), passCount > 0 ? color.lime : color.white)

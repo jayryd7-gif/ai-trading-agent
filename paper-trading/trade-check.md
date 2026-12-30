@@ -1,14 +1,18 @@
 # 🔎 Trade check
 
-*Checked 2026-12-29 16:21 New York time by agents/trade_checker.py. Plain math, no AI.*
+*Checked 2026-12-30 13:11 New York time by agents/trade_checker.py. Plain math, no AI.*
 
 Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ right · 🟡 worth a look · ❌ a problem.
 
 | Day | Market | Result | Check |
 |---|---|---|---|
+| 2026-12-30 | nasdaq stop to entry | -$336 | ✅ Followed the rules |
+| 2026-12-30 | nasdaq 8 | -$448 | ✅ Followed the rules |
+| 2026-12-30 | nasdaq | -$336 | ⏳ Session not finished yet |
+| 2026-12-30 | gold | no trade | ⏳ Session not finished yet |
 | 2026-12-29 | nasdaq 8 | -$30 | ✅ Followed the rules |
 | 2026-12-29 | nasdaq | -$48 | ✅ Followed the rules |
-| 2026-12-29 | gold | no trade | ⏳ Session not finished yet |
+| 2026-12-29 | gold | +$34 | ✅ Followed the rules |
 | 2026-12-28 | nasdaq 8 | +$438 | ✅ Followed the rules |
 | 2026-12-28 | nasdaq | +$260 | ✅ Followed the rules |
 | 2026-12-28 | gold | -$1,020 | ✅ Followed the rules |
@@ -31,6 +35,16 @@ Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ r
 | 2026-12-16 | nasdaq | -$2,008 | ❌ Order problem on the live account |
 | 2026-12-15 | nasdaq | no trade | ✅ No trade, correctly |
 
+### 2026-12-30 · nasdaq stop to entry · TV tracker
+
+- ✅ Same entry as the 6-contract script
+- ✅ The legs add up to the saved result
+
+### 2026-12-30 · nasdaq 8 · TV tracker
+
+- ✅ Same entry as the 6-contract script
+- ✅ The legs add up to the saved result
+
 ### 2026-12-29 · nasdaq 8 · TV tracker
 
 - ✅ Same entry as the 6-contract script
@@ -43,6 +57,14 @@ Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ r
 - ✅ Every contract was closed, back to 0
 - ✅ Targets and stop were right: last exit at 28,161.25 (9:45 AM), the replay's at 28,161.25 (9:45 AM)
 - ✅ The legs add up to the saved result (-$48)
+
+### 2026-12-29 · gold · TV estimate
+
+- ✅ Right side, right candle (8:00 PM) and right price (within 0.10 points)
+- ✅ 6 contracts, the right size
+- ✅ Every contract was closed, back to 0
+- ✅ Targets and stop were right: last exit at 3,551.30 (8:15 PM), the replay's at 3,551.30 (8:15 PM)
+- ✅ The legs add up to the saved result (+$34)
 
 ### 2026-12-28 · nasdaq 8 · TV tracker
 

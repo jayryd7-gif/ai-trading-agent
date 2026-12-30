@@ -228,7 +228,7 @@ def problems(t, ts, lab, notes):
         kept = sum(l["profit"] for l in t["legs"] if l["leg"] in hits)
         out.append(("giveback", f"Reached Target {hits[-1][1]}, then gave it back", f"We banked {m(kept, False)}, then the rest was stopped out for {m(-lost)}. The trade ended at {m(t['net'])}.",
                     "Already limited since Dec 24: after Target 1 the stop moves to 2 points behind the entry. Moving it right to the entry was tested on Dec 30 and made about the same." if mk == "gold" else
-                    "Not fixed yet, and worth testing. Moving the stop to the entry after Target 1 made $9,377 over 60 days, against $7,094 now, with a smaller biggest dip (tested Dec 30). It needs a check on TradingView before the script changes.",
+                    "Being tested now. Moving the stop to the entry after Target 1 made $9,229 on TradingView from Nov 2 to Dec 29, against $8,516 with the original, with a smaller biggest dip. The new version runs next to the original on its own tracker from Dec 30 (Trading, NQ stop to entry).",
                     "Don't move the stop by hand. Note the day here, so the count here shows whether it keeps happening."))
     ran = next((x for x in t["lessons"] if x.startswith("The last contracts were stopped")), "")
     if ran and not bad:

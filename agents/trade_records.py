@@ -12,7 +12,9 @@ Where:  ~/Documents/Obsidian Vault/Trading Records/
 From:   paper-trading/mamba.csv (every trade the script rules took, Python replay), mamba-details.json (why, sales,
         what could have gone better, chart), and the real records: select50k-paper.csv / gold-paper.csv (TradersPost
         paper fills), select50k-actual.csv (live account), script-results.csv (TradingView, when TradersPost is off),
-        nq8-tracker.csv (8-contract Nasdaq tracker).
+        nq8-tracker.csv (8-contract Nasdaq tracker), nq-stop-to-entry-tracker.csv (stop to entry after Target 1).
+
+Also writes the "Trading Scripts" notes (script_notes.py): every script in full, linked to these days.
 
 Run:    python3 agents/trade_records.py          (My OS runs it with the Trading page, at most every 30 minutes)
 Only files whose text changed are written, and nothing in the vault is ever deleted.
@@ -24,12 +26,15 @@ import sys
 from datetime import date
 from pathlib import Path
 
+import script_notes
+
 ROOT = Path(__file__).resolve().parent.parent
 PT = ROOT / "paper-trading"
 VAULT = Path.home() / "Documents" / "Obsidian Vault"
 OUT = VAULT / "Trading Records"
 PICS = OUT / "pictures"
 NAMES = {"nasdaq": "Nasdaq (MNQ)", "gold": "Gold (MGC)"}
+TRACKERS = (("nqbe", "nq-stop-to-entry-tracker.csv"), ("nq8", "nq8-tracker.csv"))
 
 
 def rows(name):
@@ -70,6 +75,8 @@ def real_results():
         add(r["day"], r["market"], "TradingView script result (after estimated slippage)", r["net"], r["note"])
     for r in rows("nq8-tracker.csv"):
         add(r["day"], "nasdaq", "8-contract tracker (TradingView only)", r["net"], r["note"])
+    for r in rows("nq-stop-to-entry-tracker.csv"):
+        add(r["day"], "nasdaq", "Stop to entry after Target 1 tracker (TradingView only)", r["net"], r["note"])
     return out
 
 
@@ -82,6 +89,8 @@ def day_note(day, markets, trades, details, real, tv_pics):
             continue
         ts = [t for t in trades if t["market"] == m]
         lines += [f"## {NAMES[m]}", ""]
+        used = [m] + ([k for k, f in TRACKERS if any(r["day"] == day for r in rows(f))] if m == "nasdaq" else [])
+        lines += ["Scripts: " + " · ".join(script_notes.link(k) for k in used), ""]
         for label, net, note in real.get((day, m), []):
             lines += [f"**{label}: {money(net)}**", "", f"> {note}", ""]
         if ts:
@@ -152,8 +161,15 @@ def main():
             "TradingView's own result; the rest is the Python replay of the script rules.", "",
             "Pictures: `pictures/charts` (drawn for every trade) and `pictures/tradingview` (real TradingView pictures, "
             "added when Claude reviews a trade). The whole folder is copied by **Back Up My Work** to the drive.", "",
+            "**All the scripts, ready to copy and paste: [[Trading Scripts]]**", "",
             "| Day | | Nasdaq | Gold |", "|---|---|---|---|"]
     changed += write(OUT / "Trading Records.md", "\n".join(head + index) + "\n")
+    results = {k: [(r["day"], float(r["net"])) for r in rows(f)] for k, f in TRACKERS}
+    for m in NAMES:
+        main_only = {d: v for (d, mk), v in real.items() if mk == m}
+        results[m] = [(d, next(n for label, n, _ in v if "tracker" not in label)) for d, v in main_only.items()
+                      if any("tracker" not in label for label, _, _ in v)]
+    changed += script_notes.build(OUT, write, results, money)
     print(f"Trading Records: {len(days)} days, {changed} files updated -> {OUT}")
 
 

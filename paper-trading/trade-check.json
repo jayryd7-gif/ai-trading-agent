@@ -1,6 +1,60 @@
 {
- "at": "2026-12-29T16:21",
+ "at": "2026-12-30T13:11",
  "sessions": [
+  {
+   "day": "2026-12-30",
+   "market": "nasdaq stop to entry",
+   "kind": "TV tracker",
+   "net": -336.0,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Same entry as the 6-contract script"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-30",
+   "market": "nasdaq 8",
+   "kind": "TV tracker",
+   "net": -448.0,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Same entry as the 6-contract script"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-30",
+   "market": "nasdaq",
+   "kind": "TV estimate",
+   "net": -336.0,
+   "state": "open",
+   "title": "Session not finished yet",
+   "findings": []
+  },
+  {
+   "day": "2026-12-30",
+   "market": "gold",
+   "kind": "",
+   "net": null,
+   "state": "open",
+   "title": "Session not finished yet",
+   "findings": []
+  },
   {
    "day": "2026-12-29",
    "market": "nasdaq 8",
@@ -52,11 +106,32 @@
   {
    "day": "2026-12-29",
    "market": "gold",
-   "kind": "",
-   "net": null,
-   "state": "open",
-   "title": "Session not finished yet",
-   "findings": []
+   "kind": "TV estimate",
+   "net": 34.0,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Right side, right candle (8:00 PM) and right price (within 0.10 points)"
+    ],
+    [
+     "ok",
+     "6 contracts, the right size"
+    ],
+    [
+     "ok",
+     "Every contract was closed, back to 0"
+    ],
+    [
+     "ok",
+     "Targets and stop were right: last exit at 3,551.30 (8:15 PM), the replay's at 3,551.30 (8:15 PM)"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result (+$34)"
+    ]
+   ]
   },
   {
    "day": "2026-12-28",

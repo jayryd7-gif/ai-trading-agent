@@ -144,3 +144,21 @@ the fixes in the table above on the newest 60 days and change the script only if
   (gold W606i8, Nasdaq live meCMk0, this tracker); Opening Range removed Dec 19.
 - Review after ~15-20 Nasdaq sessions: only if it beats the 6-contract script without more blow-up risk, move it to a
   TradersPost paper account first.
+
+## Stop to entry after Target 1 (tracker, from Dec 30, 2026)
+- The live v8 script with ONE change: when Target 1 is hit the stop moves to the entry price, not 5 points past that candle.
+  Built because Dec 22, 23 and 29 all reached Target 1 and then gave the profit back. The live script is unchanged.
+- TradingView test, Nov 2 - Dec 29 (29 trades, same entries in every version, $0.50 a contract each way, no slippage):
+
+| Stop after Target 1 | Profit | First half / second half | Won | Biggest dip | Worst day |
+|---|---|---|---|---|---|
+| 5 points past the candle (live) | $8,516 | 6,099 / 2,418 | 18 of 29 | $901 | -$726 |
+| **At the entry (tracker)** | **$9,229** | 6,587 / 2,643 | 23 of 29 | $726 | -$726 |
+| 5 points behind the entry | $9,554 | 6,547 / 3,008 | 23 of 29 | $726 | -$726 |
+
+- It differs from the live script on 10 of the 29 days: better on 8, worse on 2 (Nov 18 -$82, Dec 24 -$526).
+  The 5-points-behind version avoided the Dec 24 loss. The lead is small, so it is tracked, not switched on.
+- TradingView script "MAMBA NQ - Select 50K - STOP TO ENTRY AFTER T1 (tracker)" (USER;4bc5d55d10704c9d965b8e65ec2edbdb), study
+  kBdmWz on layout RNccOxP2, no alert. Code: tradingview/tradingview-copies/mamba_nq_stop_to_entry_tracker.pine.
+- Results: nq-stop-to-entry-tracker.csv, added by the 12:30 PM Nasdaq check; My OS > Trading > "NQ stop to entry".
+  Review after 20 sessions (about Feb 2, 2027).

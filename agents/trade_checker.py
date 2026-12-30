@@ -9,7 +9,7 @@ For every session since each script went live it answers:
   Is it written down right?   the legs add up to the saved result, nothing filled late or at a bad price
 
 Records:  select50k-paper.csv, gold-paper.csv (real paper fills), script-results.csv (TradingView, when TradersPost is off),
-          nq8-tracker.csv (the 8-contract test), select50k-actual.csv (the live account), *-fills.csv (each order).
+          nq8-tracker.csv (the 8-contract test), nq-stop-to-entry-tracker.csv (stop to entry after Target 1), select50k-actual.csv (the live account), *-fills.csv (each order).
 Rules:    tradingview/mamba_*_select50k_strategy.pine, replayed with experiments/mamba_test.py and agents/mamba_log.py's settings.
 Prices:   Yahoo's MNQ and MGC, which can differ a little from TradingView's. A miss by less than that difference is called a
           close call, never a mistake.
@@ -407,10 +407,10 @@ def finish(base, findings, title):
     return dict(base, state=worst, title=title, findings=[list(x) for x in findings])
 
 
-def check_tracker(recs):
-    """The 8-contract test must take the same entries as the 6-contract script."""
+def check_tracker(recs, file="nq8-tracker.csv", size=8, market="nasdaq 8"):
+    """A Nasdaq tracker (8 contracts, or stop to entry after Target 1) must take the same entries as the original script."""
     out = []
-    for r in rows("nq8-tracker.csv"):
+    for r in rows(file):
         start = session_start("nasdaq", date.fromisoformat(r["day"]))
         t8, six, f = from_note(r["note"], start, 0), recs.get(r["day"], {}).get("trades") or [], []
         if not t8 or not six:
@@ -421,9 +421,9 @@ def check_tracker(recs):
             f.append((OK, "Same entry as the 6-contract script") if same else (BAD, f"Different entry: {a['direction']} {a['entry']:,.2f} at {a['entry_time']:%-I:%M}, the 6-contract script {b['direction']} {b['entry']:,.2f} at {b['entry_time']:%-I:%M}"))
             total = sum(result_of(t, "nasdaq", 1) for t in t8)
             f.append((OK, "The legs add up to the saved result") if abs(total - float(r["net"])) < 1.01 else (BAD, f"The legs add up to {money(total)}, saved {money(float(r['net']))}"))
-            if a["contracts"] != 8 or sum(x["contracts"] for x in a["legs"]) != 8:
-                f.append((BAD, "Not 8 contracts in and 8 out"))
-        out.append(finish({"day": r["day"], "market": "nasdaq 8", "kind": "TV tracker", "net": float(r["net"])}, f, ""))
+            if a["contracts"] != size or sum(x["contracts"] for x in a["legs"]) != size:
+                f.append((BAD, f"Not {size} contracts in and {size} out"))
+        out.append(finish({"day": r["day"], "market": market, "kind": "TV tracker", "net": float(r["net"])}, f, ""))
     return out
 
 
@@ -449,7 +449,7 @@ def main():
             if x >= SINCE[mk] and x.weekday() not in DAYS[mk]:
                 found[f"{day}|{mk}"] = finish({"day": day, "market": mk, "kind": recs[day]["kind"], "net": recs[day]["net"]}, [(BAD, f"Traded on a {x:%A}, which this script never trades")], "")
         if mk == "nasdaq":
-            found.update({f"{s['day']}|{s['market']}": s for s in check_tracker(recs)})
+            found.update({f"{s['day']}|{s['market']}": s for s in check_tracker(recs) + check_tracker(recs, "nq-stop-to-entry-tracker.csv", 6, "nasdaq stop to entry")})
     sessions = sorted(found.values(), key=lambda s: (s["day"], s["market"]), reverse=True)
     JSON.write_text(json.dumps({"at": now.isoformat(timespec="minutes"), "sessions": sessions}, indent=1, ensure_ascii=False) + "\n")
     PAGE.write_text(page(sessions, now))
