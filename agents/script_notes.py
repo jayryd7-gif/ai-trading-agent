@@ -21,7 +21,7 @@ MAIN, OLD = "Trading Scripts", "Trading Scripts - older versions"
 # heading (also the link target), name on TradingView, file, status, what it does, key of its results in trade_records.py
 CURRENT = [
     ("Nasdaq original", "MAMBA NQ - Tradeify Select 50K (fresh Dec 15)", COPIES + "mamba_nq_select50k_LIVE.pine", "In use, on the chart",
-     "The main Nasdaq script. 6 micros, Monday to Thursday, entries 9:30-11:00 AM New York. After each target the stop goes 5 points past that candle. From Dec 31, 2026: stronger confirm (the next candle must close past the breakout candle's own low / high).", "nasdaq"),
+     "The main Nasdaq script. 6 micros, Monday to Thursday, entries 9:30-11:00 AM New York. After each target the stop goes 5 points past that candle. From Dec 31, 2026: stronger confirm (the next candle must close past the breakout candle's own low / high) and the stop moves to the entry after Target 1.", "nasdaq"),
     ("Nasdaq stop to entry after Target 1", "MAMBA NQ - Select 50K - STOP TO ENTRY AFTER T1 (tracker)", COPIES + "mamba_nq_stop_to_entry_tracker.pine", "Being tracked, on the chart, no alert",
      "The original with one change: when Target 1 is hit, the stop moves to the entry price. Tracked next to the original from Dec 30, 2026. From Dec 31, 2026: stronger confirm, like the original.", "nqbe"),
     ("Nasdaq 8 contracts", "MAMBA NQ - Select 50K - 8 CONTRACTS (tracker)", COPIES + "mamba_nq_8_contracts_tracker.pine", "Being tracked, on the chart, no alert",
