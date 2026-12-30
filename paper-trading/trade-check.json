@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T13:11",
+ "at": "2026-12-30T16:20",
  "sessions": [
   {
    "day": "2026-12-30",
@@ -42,9 +42,30 @@
    "market": "nasdaq",
    "kind": "TV estimate",
    "net": -336.0,
-   "state": "open",
-   "title": "Session not finished yet",
-   "findings": []
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Right side, right candle (9:35 AM) and right price (within 0.00 points)"
+    ],
+    [
+     "ok",
+     "6 contracts, the right size"
+    ],
+    [
+     "ok",
+     "Every contract was closed, back to 0"
+    ],
+    [
+     "ok",
+     "Targets and stop were right: last exit at 28,072.50 (9:40 AM), the replay's at 28,072.50 (9:40 AM)"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result (-$336)"
+    ]
+   ]
   },
   {
    "day": "2026-12-30",

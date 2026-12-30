@@ -1,6 +1,6 @@
 # 🔎 Trade check
 
-*Checked 2026-12-30 13:11 New York time by agents/trade_checker.py. Plain math, no AI.*
+*Checked 2026-12-30 16:20 New York time by agents/trade_checker.py. Plain math, no AI.*
 
 Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ right · 🟡 worth a look · ❌ a problem.
 
@@ -8,7 +8,7 @@ Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ r
 |---|---|---|---|
 | 2026-12-30 | nasdaq stop to entry | -$336 | ✅ Followed the rules |
 | 2026-12-30 | nasdaq 8 | -$448 | ✅ Followed the rules |
-| 2026-12-30 | nasdaq | -$336 | ⏳ Session not finished yet |
+| 2026-12-30 | nasdaq | -$336 | ✅ Followed the rules |
 | 2026-12-30 | gold | no trade | ⏳ Session not finished yet |
 | 2026-12-29 | nasdaq 8 | -$30 | ✅ Followed the rules |
 | 2026-12-29 | nasdaq | -$48 | ✅ Followed the rules |
@@ -44,6 +44,14 @@ Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ r
 
 - ✅ Same entry as the 6-contract script
 - ✅ The legs add up to the saved result
+
+### 2026-12-30 · nasdaq · TV estimate
+
+- ✅ Right side, right candle (9:35 AM) and right price (within 0.00 points)
+- ✅ 6 contracts, the right size
+- ✅ Every contract was closed, back to 0
+- ✅ Targets and stop were right: last exit at 28,072.50 (9:40 AM), the replay's at 28,072.50 (9:40 AM)
+- ✅ The legs add up to the saved result (-$336)
 
 ### 2026-12-29 · nasdaq 8 · TV tracker
 
