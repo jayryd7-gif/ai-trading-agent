@@ -48,3 +48,8 @@ picked from the same 60 days is too likely to be luck.
 
 Live results are TradingView's Strategy Report; planned results are the Python backtest on Yahoo micro gold prices
 (within cents of TradingView).
+
+## Dec 30, 2026: re-entries checked (user asked; no change)
+- Since Dec 17 the 3 re-entries lost $537 (Dec 21 −$315, Dec 22 +$117, Dec 28 −$339; full size, before the Dec 29 half-size rule). First trades only +$870 vs +$333.
+- 60 days (current rules): half-size re-entry $6,967 (dip $1,293, 6 of 8 re-entries won) vs none $5,631 (dip $1,699) vs full size $7,957 (dip $1,127).
+- Decision: keep the half-size re-entry, watch it; retest if the next few re-entries lose.
