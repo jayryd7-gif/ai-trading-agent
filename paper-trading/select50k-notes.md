@@ -117,6 +117,11 @@ Target 1, 1 at Target 2, 1 runner) instead of 6 (Pine input "After a losing trad
 | Breakout candle volume at least normal | $8,193 | $1,122 | −$1,026 | Not built: would NOT have stopped Dec 28 (that candle had 5x volume); edge too small |
 | Skip the 8:00 PM candle (entries from 8:05) | $8,236 | $1,180 | +$37 | Not built yet: the 9 trades on the 8:00 candle in 60 days made +$96 together (5 won, 4 lost), too small an edge. First change to make if this repeats |
 
+### Nasdaq watch: big move came after we were stopped out
+| Day (NY) | What happened | Tested (60 days, NQ, TradingView estimate) | Decision |
+|---|---|---|---|
+| Wed Dec 30, 2026 | SELL 6 at 28,045 (9:35 close). Stop 28,072.5 (top of the 9:35 candle) hit at 9:40 (high 28,089): about -$336. Price bounced to 28,150 at 9:45, then broke the morning low at 10:30 and fell to about 27,630 by 3 PM. The script takes only 1 try a day, so it was not in for the drop. | Now (1 try, candle stop) $6,116, dip $1,619. Stop past last 2 candles $3,948 (Dec 30 -$1,023: 9:45 went above it too). 2nd try full $5,302, dip $3,260 (Dec 30 +$337). 2nd try half $5,656 (Dec 30 +$168). 2nd try other side only, half $5,218. 2nd try same side only, half $6,335 (+$219, 8 tries, Dec 30 +$84). | No change: the stop was normal and a second try loses money over 60 days. Same-side half retry is only +$219, too small to trust. Watch it: if more stop-then-big-move days come, retest. |
+
 ### Gold fake-out watch (nights the user says should NOT have been taken)
 **Versions and side-by-side comparison:** paper-trading/gold-script-versions.md (live script saved as
 tradingview/archive/mamba_gold_select50k_2026-12-30_live.pine; the planned version is
