@@ -9,7 +9,7 @@ anything about the Select 50K script, alert, TradersPost or dashboards.
 ## The account
 - Tradeify **Select 50K evaluation**, standard **40% consistency** (the 50% add-on was not bought;
   the backtest showed it would have been about $110 worse).
-- Account **TDFYSL50166792363** (“2363”) on Tradovate.
+- Account **…2363** (full ID left out: public repo) on Tradovate.
 - Rules: $3,000 target, $2,000 end-of-day trailing drawdown (during the EVALUATION it never locks; the $50,100
   lock is a funded-account rule, live scripts fixed Dec 15), best day ≤ 40% of profit, minimum 3 trading days, no daily loss limit.
   Days with no trade don't count as trading days.
@@ -125,6 +125,7 @@ the fixes in the table above on the newest 60 days and change the script only if
 |---|---|---|---|
 | Mon Dec 28, 2026, 8:00 PM | Buy 6 at 3,626.4, stopped 3,615.4 at 8:50 PM | −$666 | Under the 3,629.5 high from about midnight Dec 27; next candle rejected straight away |
 | Mon Dec 28, 2026, 9:40 PM | Buy 6 at 3,622.3, stopped 3,616.5 at 10:30 PM | −$354 | Same side again at full size right after a losing buy (fixed Dec 29: half size) |
+| Tue Dec 29, 2026, 8:00 PM | Sell 6 at 3,549.3; T1 2 at 3,543.3 (8:05, +$118); rest stopped at 3,551.3 (8:15, −$84) | +$34 | Second night in a row entered on the 8:00 PM candle (4,169 contracts); price then ran up 34 points. Skipping the 8:00 candle would have bought at 3,562.1 (8:30) for about +$525; breakeven after T1 (old rule) would have made +$117. 60 days (Oct 31 - Dec 29): script $8,976, skip 8:00 $8,868, breakeven after T1 $8,852 - too close to change on |
 
 ## Tracker: Nasdaq Select at 8 contracts (TradingView only, from Mon Dec 21, 2026)
 - Added Dec 19, 2026 from the My OS What-if lab's 60-day "best safe pick": same Nasdaq Select script, **8 contracts**
