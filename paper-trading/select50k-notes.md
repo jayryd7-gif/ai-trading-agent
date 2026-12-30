@@ -118,6 +118,8 @@ Target 1, 1 at Target 2, 1 runner) instead of 6 (Pine input "After a losing trad
 | Skip the 8:00 PM candle (entries from 8:05) | $8,236 | $1,180 | +$37 | Not built yet: the 9 trades on the 8:00 candle in 60 days made +$96 together (5 won, 4 lost), too small an edge. First change to make if this repeats |
 
 ### Gold fake-out watch (nights the user says should NOT have been taken)
+**Decision Dec 30, 2026 (user):** if ONE more night enters on the 8:00 PM candle and it goes wrong (2 so far: Dec 28,
+Dec 29), build "skip the 8:00 PM candle" (entries from 8:05) in the gold script, after showing the newest 60-day numbers.
 Trades stay in every record; this list is only a tally. If it keeps happening (3 or more in about 15 nights), re-test
 the fixes in the table above on the newest 60 days and change the script only if they win.
 
