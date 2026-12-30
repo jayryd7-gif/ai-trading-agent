@@ -34,7 +34,7 @@ VAULT = Path.home() / "Documents" / "Obsidian Vault"
 OUT = VAULT / "Trading Records"
 PICS = OUT / "pictures"
 NAMES = {"nasdaq": "Nasdaq (MNQ)", "gold": "Gold (MGC)"}
-TRACKERS = (("nqbe", "nq-stop-to-entry-tracker.csv"), ("nq8", "nq8-tracker.csv"))
+TRACKERS = (("nqnew", "nq-new-rules-tracker.csv"), ("nqbe", "nq-stop-to-entry-tracker.csv"), ("nq8", "nq8-tracker.csv"))
 
 
 def rows(name):
@@ -77,6 +77,8 @@ def real_results():
         add(r["day"], "nasdaq", "8-contract tracker (TradingView only)", r["net"], r["note"])
     for r in rows("nq-stop-to-entry-tracker.csv"):
         add(r["day"], "nasdaq", "Stop to entry after Target 1 tracker (TradingView only)", r["net"], r["note"])
+    for r in rows("nq-new-rules-tracker.csv"):
+        add(r["day"], "nasdaq", "New rules tracker: stronger confirm + stop to entry (TradingView only)", r["net"], r["note"])
     return out
 
 

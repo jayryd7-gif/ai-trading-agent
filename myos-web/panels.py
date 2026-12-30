@@ -2582,6 +2582,7 @@ WINDOWS = {"nasdaq": {"days": (0, 1, 2, 3), "start": (9, 30), "end": (11, 0), "l
            "gold": {"days": (6, 0, 1, 2, 3), "start": (20, 0), "end": (22, 0), "label": "Sun-Thu, entries 8-10 PM NY"}}
 WINDOWS["nq8"] = dict(WINDOWS["nasdaq"])
 WINDOWS["nqbe"] = dict(WINDOWS["nasdaq"])
+WINDOWS["nqnew"] = dict(WINDOWS["nasdaq"])
 CLOSED_NIGHTS = ("12-24", "12-31")      # futures do not open on the evenings before Christmas and New Year's Day
 CLOSED_DAYS = ("12-25", "01-01")
 
@@ -3888,6 +3889,11 @@ TRACKERS = {
              "files": (("paper-trading/nq-stop-to-entry-tracker.csv", "Paper"),),
              "net_sub": "TradingView tracker", "since": "Dec 30", "start": "2026-12-30", "bal_label": "Tracker balance", "tracker": True,
              "board": "entry", "charts": ()},
+    "nqnew": {"key": "nqnew", "name": "NQ new rules", "label": "Nasdaq (MNQ) · stronger confirm + stop to entry", "point": None, "contracts": 6,
+              "kicker": "NASDAQ · NEW RULES (STRONGER CONFIRM + STOP TO ENTRY) · TRADINGVIEW ONLY", "title": "MAMBA NQ new rules",
+              "files": (("paper-trading/nq-new-rules-tracker.csv", "Paper"),),
+              "net_sub": "TradingView tracker", "since": "Dec 31", "start": "2026-12-31", "bal_label": "Tracker balance", "tracker": True,
+              "board": "newrules", "charts": ()},
 }
 
 
@@ -5904,8 +5910,8 @@ pick(document.getElementById('m-' + k0) ? k0 : 'nasdaq');
 
 def trade_tabs():
     """The script tabs in order: the stop-to-entry tracker sits right next to the original Nasdaq script."""
-    tabs = [(k, m["name"]) for k, m in {**TRADE_MARKETS, **TRACKERS}.items() if k != "nqbe"]
-    return tabs[:1] + [("nqbe", TRACKERS["nqbe"]["name"])] + tabs[1:]
+    tabs = [(k, m["name"]) for k, m in {**TRADE_MARKETS, **TRACKERS}.items() if k not in ("nqbe", "nqnew")]
+    return tabs[:1] + [("nqnew", TRACKERS["nqnew"]["name"]), ("nqbe", TRACKERS["nqbe"]["name"])] + tabs[1:]
 
 
 def tracker_empty_html(m, now):
@@ -5982,6 +5988,54 @@ against 18, and the biggest dip was $726 against $901.</div></li>
 <li class="warn"><span>⚠️</span><div>It can also cost money: on Dec 24 it left early with $114 while the original made $640. The whole lead is $713, so it has
 to prove itself here first.</div></li>
 <li><span>💡</span><div>TradingView only: no alert, so it never sends an order.</div></li></ul></section>"""
+
+
+# ---------------------------------------------------------------- new-rules tracker (Trading > NQ new rules)
+def new_rules_board(now):
+    """The live Nasdaq script next to the new-rules tracker (stronger confirm + stop to entry), day by day from Dec 31."""
+    start = TRACKERS["nqnew"]["start"]
+    live = {r["day"]: float(r["script_net"]) for r in read_csv("paper-trading/script-results.csv")
+            if r["market"] == "nasdaq" and r["day"] >= start}
+    for t in trades(TRADE_MARKETS["nasdaq"]):
+        if t["day"] >= start and t["kind"] in ACCOUNT_KINDS:
+            live.setdefault(t["day"], t["net"])
+    new = {t["day"]: t["net"] for t in trades(TRACKERS["nqnew"]) if t["day"] >= start}
+    both = sorted(set(live) & set(new))
+    a, b = sum(live[d] for d in both), sum(new[d] for d in both)
+    cell = lambda v: f'<td class="{"good" if v >= 0 else "bad"}">{money(v)}</td>'
+    won = lambda x: f"{sum(1 for d in both if x[d] > 0)}/{len(both)}"
+    differ = sum(1 for d in both if abs(live[d] - new[d]) >= 1)
+    lead = b - a
+    if not both:
+        verdict = "Nothing to compare yet. The first shared day shows here after its session."
+    elif not differ:
+        verdict = ("<b>Level so far.</b> Both scripts had the same result every day. They differ when the stronger confirm skips or delays an entry, or Target 1 is hit.")
+    else:
+        verdict = (f'The new version is <b class="{"good" if lead >= 0 else "bad"}">{"ahead" if lead >= 0 else "behind"} by '
+                   f'{money(abs(lead), False)}</b>. The two had a different result on {differ} of {len(both)} days.')
+    days = WINDOWS["nqnew"]["days"]
+    review = nth_session(start, days, 20)
+    done = len(script_sessions(start, now, days))
+    rows = "".join(f'<tr><td>{datetime.strptime(d, "%Y-%m-%d"):%a %b %-d}</td>{cell(live[d])}{cell(new[d])}'
+                   f'<td class="{"good" if new[d] - live[d] > 0 else "bad" if new[d] - live[d] < 0 else ""}">'
+                   f'{money(new[d] - live[d]) if abs(new[d] - live[d]) >= 1 else "same"}</td></tr>' for d in reversed(both)) \
+        or '<tr><td colspan="4">No shared days yet.</td></tr>'
+    return f"""<section class="card"><h2>Original vs new rules · from Dec 31</h2>
+<table><tr><th>Script</th><th>Total</th><th>Won</th></tr>
+<tr><td><b>Nasdaq original</b><div class="fine">stop 5 points past the candle</div></td>{cell(a)}<td>{won(live)}</td></tr>
+<tr><td><b>New rules</b><div class="fine">stronger confirm + stop to entry</div></td>{cell(b)}<td>{won(new)}</td></tr></table>
+<p class="note">{verdict}</p>
+<div class="sbbar"><i style="width:{min(100, done / 20 * 100):.0f}%"></i></div>
+<p class="fine">Session {done} of 20 before the review ({review:%a %b %-d}). The live script only changes if you say so.</p>
+<h2 style="margin-top:14px">Day by day</h2>
+<table><tr><th>Day</th><th>Original</th><th>New rules</th><th>Difference</th></tr>{rows}</table>
+<p class="fine">Both columns are TradingView's own numbers before slippage, so the original can read a little higher here than on its own tab.</p></section>
+<section class="card"><h2>What changed, and the backtest</h2><ul class="lessons">
+<li><span>📍</span><div>Same script and 6 micros, with two changes: <b>stronger confirm</b> (the next candle must close past the breakout candle's own
+low for sells / high for buys, after the Dec 30 9:35 fake-out) and <b>stop to the entry</b> after Target 1.</div></li>
+<li class="good"><span>✅</span><div>60-day backtest: <b>+$10,734</b> against +$6,116 for the original, 22 of 25 days won, biggest dip $702 against $1,619.</div></li>
+<li class="warn"><span>⚠️</span><div>It skips some winners too: on Dec 21 the stronger confirm would have missed a +$629 day. It has to prove itself here first.</div></li>
+<li><span>💡</span><div>TradingView only: no alert, so it never sends an order. The live script only changes if you say so.</div></li></ul></section>"""
 
 
 # ---------------------------------------------------------------- tracker scoreboard (Trading > NQ 8× tracker)
@@ -6722,7 +6776,7 @@ def account_wrap(svg):
 def market_html(m, now):
     """One market's block of the trading page."""
     ts = trades(m)
-    if not ts and m.get("tracker") and m.get("board") != "entry":
+    if not ts and m.get("tracker") and m.get("board") not in ("entry", "newrules"):
         return tracker_empty_html(m, now)
     if not ts:
         return (f'<div class="mkt" id="m-{m["key"]}"><header><div><div class="kicker">{esc(m["kicker"])}</div>'
@@ -6805,7 +6859,7 @@ def market_html(m, now):
 <header><div><div class="kicker">{esc(m['kicker'])}</div><h1>{esc(m['title'])}</h1></div>
 <div class="updated">Updated {now:%-I:%M %p} NY</div></header>
 <div class="kpis">{kpi_html}</div>
-{"" if not m.get("tracker") else entry_stop_board(now) if m.get("board") == "entry" else scoreboard_html(now)}
+{"" if not m.get("tracker") else entry_stop_board(now) if m.get("board") == "entry" else new_rules_board(now) if m.get("board") == "newrules" else scoreboard_html(now)}
 {safety_html(m, ts, bal, peak, floor, now)}
 {today_html}
 {f'<section class="card"><h2>What we could do better</h2><ul class="lessons">{lessons}</ul></section>' if lessons else ""}

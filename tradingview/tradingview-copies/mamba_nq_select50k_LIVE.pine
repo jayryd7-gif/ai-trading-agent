@@ -20,12 +20,6 @@
 //   The TradingView alert message must be just {{strategy.order.alert_message}}.
 //   v8 (Dec 16): every signal also carries the price (entry close, target level, stop level, close for safety exits) so
 //   the TradersPost paper account (no futures quotes) fills at the script's prices; real brokers fill market orders as usual.
-// - Dec 31, 2026 (user's idea after the Dec 30 fake-out): STRONGER CONFIRM. The next candle must close past the
-//   breakout candle's own low (sells) / high (buys), not just past the line. 60 days: $9,049 vs $6,116, dip $702 vs
-//   $1,619. Old version: tradingview/archive/mamba_nq_select50k_2026-12-30_live.pine.
-// - Dec 31, 2026 too: STOP TO ENTRY after Target 1 (was 5 points past that candle). With the stronger confirm,
-//   60 days: $10,734 vs $6,116 for the old script, dip $702 vs $1,619. Both changes start on Dec 31 inside the
-//   script, so every earlier trade stays exactly as it happened.
 // Fees: $0.50 per micro contract each way.
 strategy("MAMBA NQ - Tradeify Select 50K (fresh Dec 15)", overlay = true,
      process_orders_on_close = true, pyramiding = 0,
@@ -52,7 +46,6 @@ maxStopPts  = input.float(60, "Stop at most this many points from the entry (0 =
 ddBuffer    = input.float(250, "Keep this much room above the drawdown floor", minval = 0, group = gS)
 gT          = "Trade plan"
 q1          = input.int(2, "Contracts to sell at Target 1", minval = 1, maxval = 10, group = gT)
-entryAtT1   = input.bool(true, "After Target 1: move the stop to the entry price (from the Stronger confirm start date, Dec 31)", group = gT)
 q2          = input.int(2, "Contracts to sell at Target 2", minval = 1, maxval = 10, group = gT)
 q3          = input.int(1, "Contracts to sell at Target 3", minval = 1, maxval = 10, group = gT)
 q4          = input.int(1, "Runner: contracts kept after Target 3", minval = 0, maxval = 10, group = gT)
@@ -66,8 +59,6 @@ push        = input.float(1.0, "Push: breakout body at least this many times the
 watchAfter  = input.int(90, "Entries from 9:30 until this many minutes after (90 = 11:00 AM)", minval = 5, maxval = 120, group = gE)
 nearKey     = input.float(10, "Skip a breakout that closes less than this many points past the 7:30-9:30 high/low (0 = off)", minval = 0, group = gE)
 confirmNq   = input.bool(true, "Wait for the NEXT 5-minute candle to also close past the line before entering", group = gE)
-confirmFar  = input.bool(true, "Stronger confirm: the next candle must close past the breakout candle's LOW (sells) / HIGH (buys) (Dec 31: on)", group = gE)
-confirmFrom = input.time(timestamp("2026-12-31T00:00:00-05:00"), "Stronger confirm starts on (earlier days keep the old rule, so past results stay as they happened)", group = gE)
 showLines   = input.bool(true, "Draw the structure lines while watching", group = gE)
 // ------------------------------------------
 
@@ -205,7 +196,7 @@ if inWatch and not traded and not dayOver and not halted and strategy.position_s
     ok = pendDir != 0 and bar_index == pendBar + 1 and pendDir * (close - pendLine) > 0 and pendDir * (close - open) > 0
     d = not confirmNq ? dSig : ok ? pendDir : 0
     pendDir  := confirmNq and d == 0 ? dSig : 0
-    pendLine := dSig == 1 ? (confirmFar and time >= confirmFrom ? math.max(top, high) : top) : dSig == -1 ? (confirmFar and time >= confirmFrom ? math.min(bottom, low) : bottom) : na
+    pendLine := dSig == 1 ? top : dSig == -1 ? bottom : na
     pendBar  := bar_index
     stopPx = d == 1 ? low : high
     if maxStopPts > 0 and d != 0 and math.abs(close - stopPx) > maxStopPts
@@ -249,7 +240,7 @@ if inWatch and not traded and not dayOver and not halted and strategy.position_s
 if strategy.position_size != 0 and bar_index > entryBar
     id = dir == 1 ? "Long" : "Short"
     reached = (dir == 1 ? high >= t3Lvl : low <= t3Lvl) ? 3 : (dir == 1 ? high >= t2Lvl : low <= t2Lvl) ? 2 : (dir == 1 ? high >= t1Lvl : low <= t1Lvl) ? 1 : 0
-    newStop = reached == 1 and entryAtT1 and time >= confirmFrom ? entLvl : dir == 1 ? low - trailRoom : high + trailRoom
+    newStop = dir == 1 ? low - trailRoom : high + trailRoom
     if reached > moved
         if dir * (newStop - stopLvl) > 0
             setExits(id, newStop, false)

@@ -53,10 +53,7 @@ SETTINGS = {
 CHANGES = {
     # 2026-12-04: Nasdaq waits for the NEXT 5-minute candle to close past the line too
     # (no entries on rejection / fakeout candles). 60 days: $5,037 vs $2,061 before.
-    # 2026-12-30 (user, after the 9:35 fake-out): stronger confirm, the next candle must close past the breakout
-    # candle's own low / high. 60 days: $9,049 vs $6,116, dip $702 vs $1,619. Dec 30 itself stays as it happened.
-    # Same day, user: also stop to the entry after Target 1. Both together: $10,734, dip $702.
-    "nasdaq": [("2026-12-05", dict(confirm=True)), ("2026-12-31", dict(confirm="far", moves={1: "entry", 2: ("candle", 5), 3: ("candle", 5)}))],
+    "nasdaq": [("2026-12-05", dict(confirm=True))],
     # 2026-12-17: the new gold script (MAMBA GOLD - Select 50K v2, TradersPost paper): breakeven after
     # Target 1, push 1.5, entries 8-11 PM, up to 2 tries a night (none after a win). 60 days: +$7,662
     # vs +$2,360 before (experiments/gold-asia-results-2026-12-17.md).
