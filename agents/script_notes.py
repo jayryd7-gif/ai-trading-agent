@@ -28,14 +28,15 @@ CURRENT = [
      "The original with one change: when Target 1 is hit, the stop moves to the entry price. Tracked next to the original from Dec 30, 2026.", "nqbe"),
     ("Nasdaq 8 contracts", "MAMBA NQ - Select 50K - 8 CONTRACTS (tracker)", COPIES + "mamba_nq_8_contracts_tracker.pine", "Being tracked, on the chart, no alert",
      "The original sized at 8 micros (3 / 3 / 1 + 1 runner). Tracked from Dec 21, 2026.", "nq8"),
-    ("Gold original", "MGC1 - Select 50K (TradersPost paper) 1", "mamba_gold_select50k_strategy.pine", "In use, on the chart",
-     "The main gold script. 6 micros, Sunday to Thursday nights, entries 8:00-11:00 PM New York. The chart shows it as \"MAMBA GOLD - Select 50K (TradersPost paper)\".", "gold"),
+    ("Gold original", "MAMBA GOLD - Select 50K (fresh Jan 3)", "mamba_gold_select50k_strategy.pine", "In use from Sun Jan 3, 2027 (fresh start)",
+     "The main gold script. 6 micros, Sunday to Thursday nights, entries 8:00-11:00 PM New York. Same rules as Dec 17-30, 2026, started fresh with no days traded.", "gold"),
     ("Gold skip the 8 PM candle", "not on TradingView yet", "mamba_gold_select50k_skip8pm_PLANNED.pine", "Planned, not in use",
      "The gold script without entries on the 8:00 PM candle. Goes live only when you decide.", None),
     ("Gold confirm candle", "not saved on TradingView", "mamba_gold_confirm_tracker.pine", "Test version, not in use",
      "The gold script, but it waits for the next candle to close past the breakout candle.", None),
 ]
 OLDER = [
+    ("Gold Dec 17-30, 2026", "MAMBA GOLD - Select 50K (TradersPost paper)", "archive/mamba_gold_select50k_2026-12-30_live.pine", "Older", "The gold script as it ran until Dec 30, 2026 (same rules as the fresh one; only the start date and name differ).", None),
     ("Gold first version", "MAMBA GOLD - Select 50K (TradersPost paper)", COPIES + "mamba_gold_first_version.pine", "Older", "The gold script as it was on Dec 17, 2026, before the later stop and retry changes.", None),
     ("Nasdaq Growth 50K", "MAMBA NQ - Tradeify 50K Growth (automated)", "mamba_tradeify_50k_strategy.pine", "Older", "The Growth-account script that the Select script was built from.", None),
     ("Nasdaq Breakout Scalp", "MAMBA NQ - Breakout Scalp (50K tracking)", COPIES + "mamba_nq_breakout_scalp.pine", "Older", "The earlier 50K tracking version.", None),

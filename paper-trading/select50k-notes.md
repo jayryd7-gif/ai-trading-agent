@@ -168,3 +168,6 @@ the fixes in the table above on the newest 60 days and change the script only if
   kBdmWz on layout RNccOxP2, no alert. Code: tradingview/tradingview-copies/mamba_nq_stop_to_entry_tracker.pine.
 - Results: nq-stop-to-entry-tracker.csv, added by the 12:30 PM Nasdaq check; My OS > Trading > "NQ stop to entry".
   Review after 20 sessions (about Feb 2, 2027).
+
+### Gold fresh start (Dec 30, 2026, user's decision)
+Gold starts fresh from **Sun Jan 3, 2027** with exactly the same rules: new TradingView script "MAMBA GOLD - Select 50K (fresh Jan 3)" (only the start date and name changed). The app's Gold page shows nights from Jan 3 only (TRADE_MARKETS gold "reset"). Everything before is kept in paper-trading/archive/gold-2026-12-17_to_2026-12-30/ and the Obsidian note "Gold Record Dec 17-30, 2026 (archived)". Real Dec 17-29: +$1,055. Replay Dec 17-29: never changed −$911, full-size re-entries +$270, half-size from the start +$298, no re-entries +$351.

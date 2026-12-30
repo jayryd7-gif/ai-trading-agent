@@ -1,0 +1,20 @@
+day,leg,contracts,signal_time,signal_price,fill_time,fill_price,status,note
+2026-12-17,entry,6,21:15:01,3716.90,21:15:01,3716.90,filled,paper: sell 6 short
+2026-12-17,T1,2,21:28:43,3710.90,21:28:43,3710.90,filled,paper
+2026-12-17,T2,2,21:30:36,3704.90,21:30:36,3704.90,filled,paper
+2026-12-17,T3,1,21:38:58,3698.90,21:38:58,3698.90,filled,paper
+2026-12-17,Runner,1,21:50:34,3703.90,21:50:34,3703.90,filled,paper: single exit signal closed the last contract
+2026-12-20,entry,6,20:05:00,3696.30,20:05:00,3696.30,filled,paper: sell 6 short
+2026-12-20,T1,2,20:12:50,3690.30,20:12:50,3690.30,filled,paper
+2026-12-20,T2,2,21:01:21,3684.30,21:01:21,3684.30,filled,paper
+2026-12-20,T3,1,21:10:06,3678.30,21:10:06,3678.30,filled,paper
+2026-12-20,Runner,1,23:44:17,3683.80,23:44:17,3683.80,filled,paper: single exit signal closed the last contract
+2026-12-21,entry,6,20:05:01,3621.90,20:05:01,3621.90,filled,paper: trade 1 sell 6 short
+2026-12-21,stop,6,20:35:52,3632.10,20:35:52,3632.10,filled,paper: trade 1 single exit signal closed all 6
+2026-12-21,entry,6,22:20:03,3639.00,22:20:03,3639.00,filled,paper: trade 2 buy 6 long
+2026-12-21,stop,6,22:40:08,3633.30,22:40:08,3633.30,filled,paper: trade 2 single exit signal closed all 6
+2026-12-22,entry,6,20:15:08,3612.80,20:15:08,3612.80,filled,paper: trade 1 sell 6 short
+2026-12-22,stop,6,20:51:48,3617.70,20:51:48,3617.70,filled,paper: trade 1 single exit signal closed all 6
+2026-12-22,entry,4,21:10:00,3620.30,21:10:00,3620.30,filled,paper: trade 2 buy 4 long
+2026-12-22,T1,1,21:16:55,3626.30,21:16:55,3626.30,filled,paper: trade 2
+2026-12-22,stop,3,21:22:26,3620.30,21:22:26,3620.30,filled,paper: trade 2 single exit signal closed the last 3 at breakeven

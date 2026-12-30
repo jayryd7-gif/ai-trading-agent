@@ -3872,7 +3872,7 @@ TRADE_MARKETS = {
     "gold": {"key": "gold", "name": "Gold", "label": "Gold (MGC)", "point": 10.0,
              "kicker": "GOLD SCRIPT · PAPER 2 · 8-11 PM", "title": "MAMBA GOLD runnings",
              "files": (("paper-trading/gold-paper.csv", "Paper"),), "tradingview": "paper-trading/gold-tradingview.csv",
-             "net_sub": "same as TradingView", "since": "Dec 17",
+             "net_sub": "same as TradingView", "since": "Jan 3", "reset": "2027-01-03",
              "charts": ("reports/charts/gold-days.svg", "reports/charts/gold-r-multiples.svg",
                         "reports/charts/gold-mfe.svg")},
 }
@@ -3977,7 +3977,9 @@ def trades(m=None):
         else:
             t["risk_pts"] = t["risk"] = None
         rows.append(t)
-    return sorted(rows, key=lambda t: t["day"])
+    # Fresh start (gold, Dec 30, 2026 at the user's request): days before "reset" are kept in the files and the
+    # archive (paper-trading/archive/gold-2026-12-17_to_2026-12-30/) but no longer shown or counted.
+    return sorted([t for t in rows if t["day"] >= m.get("reset", "")], key=lambda t: t["day"])
 
 
 def equity_svg(paper, w=900, h=300):
