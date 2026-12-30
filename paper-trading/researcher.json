@@ -601,9 +601,123 @@
     "fd249bc9",
     "b64c8599",
     "65ac4cd9",
-    "9776a5d5"
+    "9776a5d5",
+    "e9546372",
+    "250065f0",
+    "b45187ca",
+    "0677427d",
+    "b0754c44",
+    "d2329a21",
+    "c6890d76",
+    "b7a20b21",
+    "f4a496bc",
+    "67bed57c",
+    "e97d0cff",
+    "ec694479",
+    "5bb671cd",
+    "1f61042d",
+    "415e3e5e",
+    "62a2ae50",
+    "ab8e5ef1",
+    "4ee27311",
+    "8913692a",
+    "c7d03caa",
+    "4da1adf6",
+    "1eed9431",
+    "4f82890d",
+    "ed3cea55",
+    "7edb8549",
+    "1870b891",
+    "5a5d0fcf",
+    "dcf0bce6",
+    "dc9661eb",
+    "ef9cb8fe",
+    "b3e409d8",
+    "a2972edb",
+    "0de2c1f0",
+    "9fbc83b2",
+    "ca01f9ed",
+    "84436146",
+    "8f259910",
+    "197ca3b6",
+    "03fed692",
+    "bee10900",
+    "968ebb0f",
+    "f980fd3c",
+    "5b9ce580",
+    "b8f87b15",
+    "1ac9a1ed",
+    "c8c4b032",
+    "1c7bfa2a",
+    "cd2c0815",
+    "7293e6af",
+    "e52567bd",
+    "696b571a",
+    "77c85ae5",
+    "96ce079f",
+    "289ab046",
+    "9457363e",
+    "48b3e415",
+    "165119b6",
+    "0c5603c6",
+    "a83a0f0f",
+    "cc1d06b7",
+    "3f7297e8",
+    "0e5dfc77",
+    "4cc01034",
+    "241fd224",
+    "8d9033c5",
+    "ffe9a976",
+    "e3417e9a",
+    "72cb9e63",
+    "edc633f9",
+    "6cf0d884",
+    "ae195097",
+    "290183cd",
+    "19d71dcf",
+    "88b69f55",
+    "e2e0fc57",
+    "65ff7e1d",
+    "b940fd68",
+    "c5968b4d",
+    "edbe629c",
+    "237d985d",
+    "59071062",
+    "3981113a",
+    "cdc3c3ce",
+    "f75e5892",
+    "4afa58eb",
+    "9991535e",
+    "49f0c663",
+    "64823b8d",
+    "f15d9c23",
+    "dd2075cc",
+    "881310ab",
+    "1f4ac9f4",
+    "b6613308",
+    "50ff1b9c",
+    "1251bd85",
+    "aa50d47d",
+    "b9cb8dea",
+    "b454abd2",
+    "080441a6",
+    "5018cbe8"
    ],
    "best": [
+    [
+     [
+      "plan",
+      "1221"
+     ],
+     [
+      "push",
+      "1.25"
+     ],
+     [
+      "trail",
+      "be"
+     ]
+    ],
     [
      [
       "plan",
@@ -622,6 +736,20 @@
      [
       "margin",
       "6"
+     ],
+     [
+      "plan",
+      "1221"
+     ],
+     [
+      "trail",
+      "b5"
+     ]
+    ],
+    [
+     [
+      "margin",
+      "3"
      ],
      [
       "plan",
@@ -658,8 +786,12 @@
     ],
     [
      [
-      "plan",
-      "1122"
+      "after",
+      "75"
+     ],
+     [
+      "push",
+      "0.8"
      ],
      [
       "trail",
@@ -682,8 +814,32 @@
     ],
     [
      [
+      "plan",
+      "1122"
+     ],
+     [
+      "trail",
+      "be"
+     ]
+    ],
+    [
+     [
+      "near_key",
+      "20"
+     ],
+     [
+      "plan",
+      "1122"
+     ],
+     [
+      "trail",
+      "be"
+     ]
+    ],
+    [
+     [
       "lookback",
-      "5"
+      "4"
      ],
      [
       "plan",
@@ -696,12 +852,12 @@
     ],
     [
      [
-      "plan",
-      "1122"
+      "lookback",
+      "5"
      ],
      [
-      "room",
-      "3"
+      "plan",
+      "2112"
      ],
      [
       "trail",
@@ -748,8 +904,12 @@
     ],
     [
      [
-      "lookback",
-      "4"
+      "plan",
+      "1122"
+     ],
+     [
+      "room",
+      "3"
      ],
      [
       "trail",
@@ -758,50 +918,22 @@
     ],
     [
      [
-      "push",
-      "0.8"
-     ],
-     [
-      "trail",
-      "be"
-     ]
-    ],
-    [
-     [
-      "after",
-      "75"
-     ],
-     [
       "lookback",
       "4"
      ],
-     [
-      "trail",
-      "b5"
-     ]
-    ],
-    [
-     [
-      "after",
-      "75"
-     ],
-     [
-      "push",
-      "0.8"
-     ],
-     [
-      "trail",
-      "b5"
-     ]
-    ],
-    [
      [
       "margin",
       "3"
      ],
      [
-      "plan",
-      "2112"
+      "trail",
+      "be"
+     ]
+    ],
+    [
+     [
+      "lookback",
+      "4"
      ],
      [
       "trail",
@@ -810,8 +942,8 @@
     ],
     [
      [
-      "plan",
-      "2112"
+      "push",
+      "0.8"
      ],
      [
       "trail",
@@ -820,32 +952,12 @@
     ],
     [
      [
-      "plan",
-      "1122"
-     ],
-     [
-      "trail",
-      "b5"
-     ]
-    ],
-    [
-     [
       "after",
       "75"
      ],
      [
-      "plan",
-      "2112"
-     ],
-     [
-      "trail",
-      "b5"
-     ]
-    ],
-    [
-     [
-      "after",
-      "75"
+      "lookback",
+      "4"
      ],
      [
       "trail",
@@ -884,6 +996,10 @@
       "2026-12-28": [
        159.0,
        243.0
+      ],
+      "2026-12-29": [
+       39.0,
+       -65.0
       ]
      },
      "status": "running"
@@ -922,6 +1038,10 @@
       "2026-12-28": [
        -741.0,
        243.0
+      ],
+      "2026-12-29": [
+       99.0,
+       -65.0
       ]
      },
      "status": "running"
@@ -956,97 +1076,101 @@
       "2026-12-28": [
        249.0,
        243.0
+      ],
+      "2026-12-29": [
+       -11.0,
+       -65.0
       ]
      },
      "status": "running"
     }
    ],
-   "nights": 6,
+   "nights": 7,
    "why": {
-    "too few trades": 9,
-    "risked more": 34,
-    "good enough": 95,
+    "one lucky day": 23,
+    "too few trades": 10,
+    "risked more": 35,
+    "only worked in one part": 87,
     "lost more accounts": 1,
-    "only worked in one part": 70,
-    "made less": 371,
-    "one lucky day": 20
+    "made less": 431,
+    "good enough": 113
    },
    "script": "ad580d89f6",
    "last": {
-    "day": "2026-12-29",
+    "day": "2026-12-30",
     "tried": 100,
-    "good": 26,
-    "days": 32,
-    "bar": 3.67
+    "good": 18,
+    "days": 33,
+    "bar": 3.65
    },
    "held": {
-    "old": 133,
-    "new": 68,
+    "old": 134,
+    "new": 56,
     "still": 10,
     "k": 10,
-    "a": 21,
+    "a": 22,
     "b": 11
    },
    "top": [
     {
-     "net": 9042,
-     "base": 6270,
-     "n": 28,
-     "t": 3.81,
+     "net": 9234,
+     "base": 6205,
+     "n": 29,
+     "t": 4.31,
      "p": 2,
      "l": 0,
      "bp": 1,
      "bl": 0,
-     "chance": 0.026,
+     "chance": 0.008,
+     "words": "Sell 1 / 2 / 2 and keep 1 runner; breakout candle must be 1.25x the normal size; stop to the entry after Target 1"
+    },
+    {
+     "net": 9080,
+     "base": 6205,
+     "n": 29,
+     "t": 3.96,
+     "p": 2,
+     "l": 0,
+     "bp": 1,
+     "bl": 0,
+     "chance": 0.031,
      "words": "Sell 1 / 2 / 2 and keep 1 runner; stop 3 points beyond the candle; stop to the entry after Target 1"
     },
     {
-     "net": 8730,
-     "base": 6270,
-     "n": 27,
-     "t": 3.71,
+     "net": 8719,
+     "base": 6205,
+     "n": 28,
+     "t": 3.79,
      "p": 2,
      "l": 0,
      "bp": 1,
      "bl": 0,
-     "chance": 0.043,
+     "chance": 0.046,
      "words": "Close must clear the line by 6 points; sell 1 / 2 / 2 and keep 1 runner; stop to 5 points behind the entry after Target 1"
     },
     {
-     "net": 8719,
-     "base": 6270,
-     "n": 28,
-     "t": 3.69,
+     "net": 8708,
+     "base": 6205,
+     "n": 29,
+     "t": 3.77,
+     "p": 2,
+     "l": 0,
+     "bp": 1,
+     "bl": 0,
+     "chance": 0.046,
+     "words": "Close must clear the line by 3 points; sell 1 / 2 / 2 and keep 1 runner; stop to 5 points behind the entry after Target 1"
+    },
+    {
+     "net": 8708,
+     "base": 6205,
+     "n": 29,
+     "t": 3.77,
      "p": 2,
      "l": 0,
      "bp": 1,
      "bl": 0,
      "chance": 0.046,
      "words": "Sell 1 / 2 / 2 and keep 1 runner; stop to 5 points behind the entry after Target 1"
-    },
-    {
-     "net": 11165,
-     "base": 6270,
-     "n": 29,
-     "t": 3.43,
-     "p": 2,
-     "l": 0,
-     "bp": 1,
-     "bl": 0,
-     "chance": 0.102,
-     "words": "Measure the range over the last 20 minutes; sell 1 / 1 / 2 and keep 2 runners; stop to the entry after Target 1"
-    },
-    {
-     "net": 10646,
-     "base": 6270,
-     "n": 28,
-     "t": 3.17,
-     "p": 2,
-     "l": 0,
-     "bp": 1,
-     "bl": 0,
-     "chance": 0.187,
-     "words": "Sell 1 / 1 / 2 and keep 2 runners; stop to the entry after Target 1"
     }
    ]
   },
@@ -1103,155 +1227,55 @@
     "de3bd28b",
     "e36c29dc",
     "cf9d8371",
-    "98107254",
-    "f05a20b7",
-    "76f0bf40",
-    "0ec88213",
-    "2d3ad30e",
-    "bd07cadf",
-    "263fcc31",
-    "daec118f",
-    "4e14952c",
-    "c9f920bd",
-    "325ad687",
-    "d9d8732a",
-    "887cfef6",
-    "2302214e",
-    "d17ca9aa",
-    "08430a3b",
-    "3cfb9819",
-    "c2c45292",
-    "52bbf322",
-    "096f4f60",
-    "fa9a815b",
-    "5d47f108",
-    "7653dfb4",
-    "bc019a6d",
-    "dd8d89e8",
-    "3ed6c378",
-    "d107e572",
-    "99774ee6",
-    "341c11a9",
-    "fa0fbb70",
-    "9053c1b7",
-    "227844d5",
-    "9cff490a",
-    "287f27de",
-    "1ba3ef1c",
-    "2305a58a",
-    "3d6cf087",
-    "eb2fb987",
-    "0f649ee4",
-    "db68371a",
-    "80435d33",
-    "c93ae95e",
-    "ae528214",
-    "78bd69f7",
-    "4665d6b4",
-    "3d13a14e",
-    "960172a5",
-    "c0cb2e8f",
-    "83ff73d1",
-    "0014b867",
-    "bc0d1a6f",
-    "0b9b6254",
-    "bd26d705",
-    "42f13902",
-    "2b2ee5b8",
-    "923f6990",
-    "a8492e4e",
-    "d97636fe",
-    "ef48f192",
-    "5d2bc0c2",
-    "b1240dd9",
-    "46745d34",
-    "786efcc1",
-    "9954109c",
-    "545bb042",
-    "df5d9421",
-    "04f3882e",
-    "a73b06bd",
-    "56984be4",
-    "2a4ff8d7",
-    "8acaf029",
-    "2263b1cd",
-    "0dcbcc28",
-    "62eaa393",
-    "5bcad1bd",
-    "682780f2",
-    "310caefa",
-    "1676ba96",
-    "e9d3b04b",
-    "658d48a8",
-    "3ec18608",
-    "161bf9bc",
-    "d2c9eeb5",
-    "58bdbc05",
-    "8aba0ab5",
-    "2826029d",
-    "c5b97124",
-    "68ae633b",
-    "403b09be",
-    "e3455b64",
-    "c7bbcc90",
-    "b0547497",
-    "2da61d98",
-    "2b831be7",
-    "188ca2ad",
-    "0e5a7baa",
-    "fdf99dc0",
-    "7e42167a",
-    "7b0dd8ed",
-    "99273f16",
-    "984c300b",
-    "56220ccc",
-    "64c79433",
-    "b8a44b17",
-    "a7137259",
-    "46340f33",
-    "1ddaf7da",
-    "d0273984",
-    "1984c781",
-    "d2672db6",
-    "0f8c968f",
-    "f23b7860",
-    "a13e0647",
-    "895b2bf1",
+    "d66286d0",
+    "1a1ae311",
+    "f0b02bec",
+    "fa409819",
+    "a8795af2",
+    "590a8b03",
     "ac5e20ba",
-    "9c72656e",
-    "dfcf6ab4",
-    "02fc02e5",
-    "e5b0a150",
-    "6a55cdbf",
-    "dad2fdd3",
-    "486558be",
-    "28b5942c",
-    "f24a7c54",
-    "d889207c",
-    "a2a11a87",
-    "6bb89a1f",
-    "51618a27",
-    "6d3ea807",
-    "61d8f5c9",
-    "da317a51",
-    "26913d02",
-    "e9f567ad",
-    "735b24dc",
-    "6d35301a",
-    "558c2c9e",
-    "f579ae45",
-    "3cd558b5",
-    "aa43fae5",
-    "e70f0a78",
-    "ce7b11e1",
-    "d22cd868",
-    "cfe4c6c8",
-    "7c2362ed",
-    "e9f5a480",
-    "e1529298",
-    "8a198121",
-    "fe2771f0",
-    "ea016b6a"
+    "9628b39d",
+    "726cff18",
+    "7a89b424",
+    "a01350b1",
+    "ff7f0957",
+    "349f4d4c",
+    "8b5f6d1b",
+    "ac0b8ef9",
+    "bb07a34c",
+    "f72f0645",
+    "83871702",
+    "ae0e349f",
+    "67e2fea2",
+    "e9e14baa",
+    "2aa90e83",
+    "5a854225",
+    "0c13f796",
+    "6db39e96",
+    "2409deff",
+    "c554ef90",
+    "29e46616",
+    "678ed6fe",
+    "7caf8853",
+    "0af02747",
+    "147e6c82",
+    "bfbef703",
+    "8acaf029",
+    "a02dff48",
+    "25b0a8e1",
+    "379e4d9c",
+    "9c486b99",
+    "897839fe",
+    "7243df47",
+    "3e30073a",
+    "97c72fe8",
+    "e500ac8f",
+    "895b2bf1",
+    "d00eb39b",
+    "2d517e54",
+    "17d44c10",
+    "ce844513",
+    "f7d625e3"
    ],
    "best": [
     [
@@ -1262,30 +1286,6 @@
      [
       "targets",
       "6-40"
-     ]
-    ],
-    [
-     [
-      "lookback",
-      "5"
-     ],
-     [
-      "plan",
-      "1122"
-     ],
-     [
-      "trail",
-      "be"
-     ]
-    ],
-    [
-     [
-      "lookback",
-      "5"
-     ],
-     [
-      "trail",
-      "b1"
      ]
     ]
    ],
@@ -1375,77 +1375,83 @@
       "chance": 0.851
      },
      "days": {},
+     "status": "ended",
+     "why": "the script itself changed",
+     "end": "2026-12-30"
+    },
+    {
+     "id": "8acaf029",
+     "idea": [
+      [
+       "lookback",
+       "5"
+      ],
+      [
+       "targets",
+       "6-40"
+      ]
+     ],
+     "words": "Measure the range over the last 25 minutes; targets every 6 points, runner to 40",
+     "born": "2026-12-30",
+     "script": "fe49424a7d",
+     "old": {
+      "net": 8799,
+      "base": 5815,
+      "n": 46,
+      "t": 1.76,
+      "p": 3,
+      "l": 0,
+      "bp": 2,
+      "bl": 0,
+      "chance": 0.785
+     },
+     "days": {},
      "status": "running"
     }
    ],
-   "nights": 6,
+   "nights": 7,
    "why": {
-    "too few trades": 3,
-    "risked more": 1,
-    "good enough": 4,
-    "lost more accounts": 3,
-    "only worked in one part": 22,
-    "made less": 159,
-    "one lucky day": 8
+    "made less": 73,
+    "one lucky day": 4,
+    "good enough": 1,
+    "too few trades": 4,
+    "risked more": 3,
+    "only worked in one part": 15
    },
-   "script": "e873ad99e8",
+   "script": "fe49424a7d",
    "last": {
-    "day": "2026-12-29",
+    "day": "2026-12-30",
     "tried": 100,
-    "good": 3,
-    "days": 40,
-    "bar": 3.35
+    "good": 1,
+    "days": 41,
+    "bar": 2.96
    },
    "held": {
-    "old": 47,
-    "new": 65,
-    "still": 9,
+    "old": 39,
+    "new": 22,
+    "still": 6,
     "k": 10,
-    "a": 26,
+    "a": 27,
     "b": 14
    },
    "top": [
     {
-     "net": 9399,
-     "base": 6792,
-     "n": 45,
-     "t": 1.55,
+     "net": 8799,
+     "base": 5815,
+     "n": 46,
+     "t": 1.76,
      "p": 3,
      "l": 0,
      "bp": 2,
      "bl": 0,
-     "chance": 0.931,
+     "chance": 0.785,
      "words": "Measure the range over the last 25 minutes; targets every 6 points, runner to 40"
-    },
-    {
-     "net": 10039,
-     "base": 6792,
-     "n": 45,
-     "t": 1.4,
-     "p": 3,
-     "l": 0,
-     "bp": 2,
-     "bl": 0,
-     "chance": 0.965,
-     "words": "Measure the range over the last 25 minutes; sell 1 / 1 / 2 and keep 2 runners; stop to the entry after Target 1"
-    },
-    {
-     "net": 9053,
-     "base": 6792,
-     "n": 45,
-     "t": 1.3,
-     "p": 3,
-     "l": 0,
-     "bp": 2,
-     "bl": 0,
-     "chance": 0.98,
-     "words": "Measure the range over the last 25 minutes; stop to 1 point behind the entry after Target 1"
     }
    ],
-   "all": 400
+   "all": 600
   }
  },
- "day": "2026-12-29",
- "at": "2026-12-29T10:17-05:00",
- "took": 228
+ "day": "2026-12-30",
+ "at": "2026-12-30T09:36-05:00",
+ "took": 223
 }
