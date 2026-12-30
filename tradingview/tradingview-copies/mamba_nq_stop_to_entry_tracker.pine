@@ -23,6 +23,9 @@
 //   The TradingView alert message must be just {{strategy.order.alert_message}}.
 //   v8 (Dec 16): every signal also carries the price (entry close, target level, stop level, close for safety exits) so
 //   the TradersPost paper account (no futures quotes) fills at the script's prices; real brokers fill market orders as usual.
+// - Dec 31, 2026: STRONGER CONFIRM, same as the live script (the next candle must close past the breakout candle's
+//   own low / high). 60 days: $10,734 vs $8,168, dip $702 vs $1,539.
+//   Old version: tradingview/archive/mamba_nq_stop_to_entry_tracker_2026-12-30.pine.
 // Fees: $0.50 per micro contract each way.
 strategy("MAMBA NQ - Select 50K - STOP TO ENTRY AFTER T1 (tracker)", overlay = true,
      process_orders_on_close = true, pyramiding = 0,
@@ -63,6 +66,7 @@ push        = input.float(1.0, "Push: breakout body at least this many times the
 watchAfter  = input.int(90, "Entries from 9:30 until this many minutes after (90 = 11:00 AM)", minval = 5, maxval = 120, group = gE)
 nearKey     = input.float(10, "Skip a breakout that closes less than this many points past the 7:30-9:30 high/low (0 = off)", minval = 0, group = gE)
 confirmNq   = input.bool(true, "Wait for the NEXT 5-minute candle to also close past the line before entering", group = gE)
+confirmFar  = input.bool(true, "Stronger confirm: the next candle must close past the breakout candle's LOW (sells) / HIGH (buys) (Dec 31: on)", group = gE)
 showLines   = input.bool(true, "Draw the structure lines while watching", group = gE)
 // ------------------------------------------
 
@@ -200,7 +204,7 @@ if inWatch and not traded and not dayOver and not halted and strategy.position_s
     ok = pendDir != 0 and bar_index == pendBar + 1 and pendDir * (close - pendLine) > 0 and pendDir * (close - open) > 0
     d = not confirmNq ? dSig : ok ? pendDir : 0
     pendDir  := confirmNq and d == 0 ? dSig : 0
-    pendLine := dSig == 1 ? top : dSig == -1 ? bottom : na
+    pendLine := dSig == 1 ? (confirmFar ? math.max(top, high) : top) : dSig == -1 ? (confirmFar ? math.min(bottom, low) : bottom) : na
     pendBar  := bar_index
     stopPx = d == 1 ? low : high
     if maxStopPts > 0 and d != 0 and math.abs(close - stopPx) > maxStopPts

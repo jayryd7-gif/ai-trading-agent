@@ -23,7 +23,7 @@ CURRENT = [
     ("Nasdaq original", "MAMBA NQ - Tradeify Select 50K (fresh Dec 15)", COPIES + "mamba_nq_select50k_LIVE.pine", "In use, on the chart",
      "The main Nasdaq script. 6 micros, Monday to Thursday, entries 9:30-11:00 AM New York. After each target the stop goes 5 points past that candle. From Dec 31, 2026: stronger confirm (the next candle must close past the breakout candle's own low / high).", "nasdaq"),
     ("Nasdaq stop to entry after Target 1", "MAMBA NQ - Select 50K - STOP TO ENTRY AFTER T1 (tracker)", COPIES + "mamba_nq_stop_to_entry_tracker.pine", "Being tracked, on the chart, no alert",
-     "The original with one change: when Target 1 is hit, the stop moves to the entry price. Tracked next to the original from Dec 30, 2026.", "nqbe"),
+     "The original with one change: when Target 1 is hit, the stop moves to the entry price. Tracked next to the original from Dec 30, 2026. From Dec 31, 2026: stronger confirm, like the original.", "nqbe"),
     ("Nasdaq 8 contracts", "MAMBA NQ - Select 50K - 8 CONTRACTS (tracker)", COPIES + "mamba_nq_8_contracts_tracker.pine", "Being tracked, on the chart, no alert",
      "The original sized at 8 micros (3 / 3 / 1 + 1 runner). Tracked from Dec 21, 2026. From Dec 31, 2026: stronger confirm, like the original.", "nq8"),
     ("Gold original", "MGC1 - Select 50K (TradersPost paper) 1", "mamba_gold_select50k_strategy.pine", "In use, on the chart",
@@ -34,6 +34,7 @@ CURRENT = [
      "The gold script, but it waits for the next candle to close past the breakout candle.", None),
 ]
 OLDER = [
+    ("Nasdaq stop to entry until Dec 30, 2026", "MAMBA NQ - Select 50K - STOP TO ENTRY AFTER T1 (tracker)", "archive/mamba_nq_stop_to_entry_tracker_2026-12-30.pine", "Older", "The stop-to-entry tracker as it was on Dec 30, 2026 (old confirm rule).", None),
     ("Nasdaq 8 contracts until Dec 30, 2026", "MAMBA NQ - Select 50K - 8 CONTRACTS (tracker)", "archive/mamba_nq_8_contracts_tracker_2026-12-30.pine", "Older", "The 8-contract tracker as it was until Dec 30, 2026 (old confirm rule).", None),
     ("Nasdaq original until Dec 30, 2026", "MAMBA NQ - Tradeify Select 50K (fresh Dec 15)", "archive/mamba_nq_select50k_2026-12-30_live.pine", "Older", "The Nasdaq script as it traded until Dec 30, 2026 (next candle only had to close past the line).", None),
     ("Gold first version", "MAMBA GOLD - Select 50K (TradersPost paper)", COPIES + "mamba_gold_first_version.pine", "Older", "The gold script as it was on Dec 17, 2026, before the later stop and retry changes.", None),
