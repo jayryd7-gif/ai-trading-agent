@@ -27,6 +27,7 @@ from datetime import date
 from pathlib import Path
 
 import script_notes
+import rules_compare
 
 ROOT = Path(__file__).resolve().parent.parent
 PT = ROOT / "paper-trading"
@@ -163,7 +164,7 @@ def main():
             "TradingView's own result; the rest is the Python replay of the script rules.", "",
             "Pictures: `pictures/charts` (drawn for every trade) and `pictures/tradingview` (real TradingView pictures, "
             "added when Claude reviews a trade). The whole folder is copied by **Back Up My Work** to the drive.", "",
-            "**All the scripts, ready to copy and paste: [[Trading Scripts]]**", "",
+            "**All the scripts, ready to copy and paste: [[Trading Scripts]]**", "", "**Nasdaq original vs new rules, side by side: [[Nasdaq Original vs New Rules]]**", "",
             "| Day | | Nasdaq | Gold |", "|---|---|---|---|"]
     changed += write(OUT / "Trading Records.md", "\n".join(head + index) + "\n")
     results = {k: [(r["day"], float(r["net"])) for r in rows(f)] for k, f in TRACKERS}
@@ -172,6 +173,7 @@ def main():
         results[m] = [(d, next(n for label, n, _ in v if "tracker" not in label)) for d, v in main_only.items()
                       if any("tracker" not in label for label, _, _ in v)]
     changed += script_notes.build(OUT, write, results, money)
+    changed += rules_compare.build(OUT, write, money)
     print(f"Trading Records: {len(days)} days, {changed} files updated -> {OUT}")
 
 
