@@ -124,8 +124,11 @@ def load(lab=None):
                 # the replay's reasons only belong to this trade if it took the same side; its after-the-fact numbers
                 # only if it was the one real trade of the day
                 same = bool(d.get("why")) and d["why"][0].lower().startswith(e["side"] or "?")
-                real = same and one and t["kind"] in ("Paper", "Live eval", "Estimate")
-                e.update(why=d["why"] if same else [], lessons=t["lessons"] if real else [], slip=None if t["kind"] == "TV result" else slip.get((t["day"], i + 1)), counted=t["kind"] not in P.SCRIPT_KINDS,
+                # TradingView results: only when the log made the same trade (same entry, same targets reached)
+                g, hits = UNIT[mk]["gap"] * (1 if e["side"] == "long" else -1), lambda names: sorted(n for n in names if re.fullmatch("T[123]", n))
+                near = bool(d.get("targets") and e["entry"] and abs(d["targets"][0] - g - e["entry"]) < abs(g) * .2 and hits(f["what"] for f in d.get("fills", [])) == hits(l["leg"] for l in e["legs"]))
+                real = same and (near if t["kind"] not in ("Paper", "Live eval", "Estimate") else one)
+                e.update(why=d["why"] if same else [], lessons=[y for y in d.get("lessons", []) if not (e["net"] < 0 and "locked in the profit" in y)] if real else [], slip=None if t["kind"] == "TV result" else slip.get((t["day"], i + 1)), counted=t["kind"] not in P.SCRIPT_KINDS,
                          ctx=c if real else {k: v for k, v in c.items() if k not in ("mfe", "mae", "ran_after")})
                 if mk == "gold":
                     e["why"], stop = gold_reasons(e, ((lab or {}).get("gold") or {}).get("facts", []))
@@ -137,6 +140,7 @@ def load(lab=None):
                     e["why"] = e["why"] or e["ratios"].get("why", [])
                 if mk == "nasdaq" and e["stop"] and e["entry"] and abs(abs(e["entry"] - e["stop"]) - 60) < .01:
                     e["why"] = e["why"] + ["The script caps the stop at 60 points, so that is what it risked."] if e["why"] else []
+                e["fact"] = next((f for f in ((lab or {}).get(mk) or {}).get("facts", []) if f["day"] == t["day"] and f["side"] == e["side"] and e["entry"] and abs(f["entry"] - e["entry"]) < abs(g) * .2), None)
                 e["checks"], e["grade"] = grade(e["side"], e["entry"], e["stop"], e["contracts"], mk, e["why"], c) if e["side"] else ([], None)
                 out.append(e)
     return sorted(out, key=lambda t: (t["day"], t["mk"] == "gold"))
@@ -155,7 +159,8 @@ def stopped(t):
 
 def better(t):
     """What would have helped, from the numbers of this trade."""
-    out, c, u, bad = list(t["lessons"]), t["ctx"], UNIT[t["mk"]], stopped(t)[1]
+    fine = any(n == "Not chasing" and ok for n, ok, _ in t["checks"])
+    out, c, u, bad = [x for x in t["lessons"] if not (fine and "chasing a stretched move" in x)], t["ctx"], UNIT[t["mk"]], stopped(t)[1]
     if bad and c.get("mfe") is not None and c.get("traded") and not any(l["leg"] == "T1" for l in t["legs"]) and not any("never reached" in x for x in out):
         if c["mfe"] >= u["gap"] * .7:
             out.append(f"Price got {c['mfe']:.1f} points in your favour first. A smaller first target would have locked in some profit.")
@@ -173,7 +178,131 @@ def better(t):
     return list(dict.fromkeys(out))
 
 
-def entry_html(t):
+def rule_effect(facts, hit):
+    """What skipping some trades would have done in the 60-day replay: (how many, dollars, helped in both halves)."""
+    out, mid = [f for f in facts if hit(f)], facts[len(facts) // 2]["day"] if facts else ""
+    a, b = -sum(f["net"] for f in out if f["day"] < mid), -sum(f["net"] for f in out if f["day"] >= mid)
+    return len(out), a + b, a > 0 and b > 0
+
+
+def skip_words(facts, hit, what):
+    n, v, both = rule_effect(facts, hit)
+    if n < MIN_N:
+        return f"Not enough trades like this yet to know if skipping {what} helps ({n} in the 60-day replay)."
+    if v <= 0:
+        return f"Leave it. Skipping {what} would have cost {P.money(-v, False)} over the 60-day replay, because the good ones pay for the bad ones."
+    return f"Skipping {what} would have made {P.money(v, False)} more over the 60-day replay" + (", in both halves of it. Worth testing on paper." if both else ", but only in one half of it, so it could be luck. Keep watching.")
+
+
+def flagged():
+    """The gold trades the user put on the fake-out watch list: {(day, "8:00")}: why."""
+    f, out = P.REPO / "paper-trading" / "select50k-notes.md", {}
+    if f.exists():
+        for m in re.finditer(r"^\| \w{3} (\w{3} \d+, \d{4}), (\d+:\d+) PM \|[^|]*\|[^|]*\| ([^|]+) \|", f.read_text(), re.M):
+            out[(datetime.strptime(m.group(1), "%b %d, %Y").strftime("%Y-%m-%d"), m.group(2))] = m.group(3).strip()
+    return out
+
+
+def problems(t, ts, lab, notes):
+    """What went wrong in one trade: [(key, name, what happened, the fix, what to do next time)]. Fixed rules, no AI."""
+    u, mk, m, out = UNIT[t["mk"]], t["mk"], P.money, []
+    facts = ((lab or {}).get(mk) or {}).get("facts", [])
+    names, bad = [l["leg"] for l in t["legs"]], t["net"] < 0
+    hits = [n for n in names if re.fullmatch("T[123]", n)]
+    lost = -sum(l["profit"] for l in t["legs"] if l["leg"] == "Stop")
+    best = t["fact"]["best"] / (u["pt"] * 6) if t.get("fact") else t["ctx"].get("mfe")
+    if t["kind"] == "Live eval" and "TRADERSPOST" in t["note"].upper():
+        out.append(("order", "The order system opened a trade by accident", "The stop worked, but four exit alerts went out in the same second. TradersPost turned them into a new trade the script never asked for, and that closed the account.",
+                    "Fixed. The script now sends one exit signal per stop, and exits can only close a trade.",
+                    "After every exit, check that the account shows 0 contracts. If it doesn't, close the position by hand, switch off the TradersPost subscription, then find the cause before trading again."))
+    elif bad and not hits and t["legs"]:
+        near = best is not None and best >= u["gap"] * .7
+        what = "Price hit the stop before Target 1, so all the contracts lost." + (f" The best it got was {best:.1f} of the {u['gap']:.0f} points it needed." if best is not None else "")
+        ran = next((x for x in t["lessons"] if x.startswith("After the stop")), "")
+        if ran:
+            what += " " + ran.split(" The stop (")[0]
+        fix = ("Already changed on Dec 27: the first stop sits past two candles instead of one. This result includes that, and price still hit it." if mk == "gold" else "The stop is already capped at 60 points, about $720. Some full losses are part of the plan.")
+        out.append(("full", "So close to Target 1, then a full loss" if near else "Right idea, stopped out too early" if ran else "Stopped out before Target 1", what, fix,
+                    "Let the stop do its job and don't jump back in by hand. " + ("The script can try once more that night, with half the contracts." if mk == "gold" else "The script takes one trade a day, so the day is done.")))
+    if hits and lost > 0 and t["net"] < u["gap"] * u["pt"] * 2:
+        kept = sum(l["profit"] for l in t["legs"] if l["leg"] in hits)
+        out.append(("giveback", f"Reached Target {hits[-1][1]}, then gave it back", f"We banked {m(kept, False)}, then the rest was stopped out for {m(-lost)}. The trade ended at {m(t['net'])}.",
+                    "Already limited since Dec 24: after Target 1 the stop moves to 2 points behind the entry. Moving it right to the entry was tested on Dec 30 and made about the same." if mk == "gold" else
+                    "Not fixed yet, and worth testing. Moving the stop to the entry after Target 1 made $9,377 over 60 days, against $7,094 now, with a smaller biggest dip (tested Dec 30). It needs a check on TradingView before the script changes.",
+                    "Don't move the stop by hand. Note the day here, so the count here shows whether it keeps happening."))
+    ran = next((x for x in t["lessons"] if x.startswith("The last contracts were stopped")), "")
+    if ran and not bad:
+        out.append(("runner", "Got out before the biggest part of the move", ran.split(" A looser stop")[0], "Leave it. A trade that locks in profit will sometimes miss the rest of a move, and this one still made money.", "Take the win. Don't chase the move by buying or selling again."))
+    if t["no"] > 1 and bad:
+        first = next((x for x in ts if x["day"] == t["day"] and x["mk"] == mk and x["no"] == 1), None)
+        if first and first["net"] < 0:
+            out.append(("second", "Lost twice in one night", f"The first trade lost {m(-first['net'], False)}, then the second lost {m(-t['net'], False)}" + (" going the same way." if first["side"] == t["side"] else " going the other way."),
+                        "Fixed on Dec 29: a second try after a loss uses 3 contracts instead of 6. This result already shows it at half size.", "Two tries is the limit. Stop for the night and look at it in the morning."))
+    if bad:
+        c = {n: (ok, d) for n, ok, d in t["checks"]}
+        miss = lambda n: n in c and not c[n][0]
+        if miss("Not chasing"):
+            out.append(("chase", "Got in late, after a big move", c["Not chasing"][1].split(" (wants")[0].capitalize() + ".", skip_words(facts, lambda f: f["chase"] > u["gap"], "late entries"), "Expect a wider stop and a bigger loss when this shows up. Don't add contracts."))
+        if miss("Risk in bounds"):
+            out.append(("risk", "A lot of money at risk", f"The stop put {m(t['risk'], False)} on the line. A quarter of the $2,000 drawdown is $500.", skip_words(facts, lambda f: f["risk"] > RISK_OK, f"trades risking over ${RISK_OK:.0f}"),
+                        "If the account has less than about $1,000 of room left, sit the next one out or use fewer contracts."))
+        if miss("Strong push"):
+            out.append(("weak", "The breakout was weak", c["Strong push"][1].split(" (wants")[0].capitalize() + ".", skip_words(facts, lambda f: f["push"] is not None and f["push"] < 2, "weak breakouts"), "Be ready for it to turn around. Don't add contracts."))
+        if miss("No big news"):
+            out.append(("news", "It was a big news day", str(c["No big news"][1]), "No fix in the script. News days are marked in the calendar on the Daily Brief.", "Check the calendar before the session. Sitting out a big release is always an option."))
+    why = notes.get((t["day"], str(t["time"]))) if mk == "gold" else None
+    if why:
+        n = sum(1 for d, h in notes if h == "8:00")
+        out.append(("flag", "You marked this one as a trade to avoid", why, f"Your rule from Dec 30: if one more night gets in on the 8:00 PM candle and goes wrong, we test the version that skips it. {n} on the list so far." if str(t["time"]) == "8:00" else "Fixed on Dec 29: a second try after a loss is half size.",
+                    "Tell Claude which night it was, and it goes on the list."))
+    return out
+
+
+def problem_html(t, seen):
+    if not t["counted"] or not t["legs"] and not t["problems"]:
+        return ""
+    if not t["problems"]:
+        return '<div class="jq">Problems and fixes</div><p>No problems with this one. The plan worked, so do the same next time.</p>'
+    h = '<div class="jq">Problems and fixes</div>'
+    for key, name, what, fix, again in t["problems"]:
+        what = re.sub(r"\bby ([01]\d|2[0-3]):([0-5]\d)", lambda x: f"by {int(x.group(1)) % 12 or 12}:{x.group(2)} {'AM' if int(x.group(1)) < 12 else 'PM'}", what)
+        x = seen[(t["mk"], key)]
+        total = seen[(t["mk"], "all")]
+        days = ", ".join(dict.fromkeys(f"{datetime.strptime(d, '%Y-%m-%d'):%b %-d}" for d in x))
+        h += (f'<div class="jpb"><b>{P.esc(name)}</b><dl><dt>What happened</dt><dd>{P.esc(what)}</dd><dt>The fix</dt><dd>{P.esc(fix)}</dd><dt>If it happens again</dt><dd>{P.esc(again)}</dd>'
+              f'<dt>Times it hurt</dt><dd>{len(x)} of {total} {UNIT[t["mk"]]["name"]} trades ({days})</dd></dl></div>')
+    return h
+
+
+def month_cal(days, now):
+    """The month calendar. Clicking a day shows that day's card."""
+    m, first, last = P.money, datetime.strptime(min(days), "%Y-%m-%d").date().replace(day=1), max(now.date(), datetime.strptime(max(days), "%Y-%m-%d").date())
+    nets = {d: sum(t["net"] for t in x if t["counted"]) for d, x in days.items()}
+    top, months, mo = max([abs(v) for v in nets.values()] + [1]), [], first
+    while mo <= last:
+        nxt = (mo.replace(day=28) + timedelta(days=4)).replace(day=1)
+        mine = {d: v for d, v in nets.items() if d.startswith(f"{mo:%Y-%m}")}
+        cells = "".join(f'<i class="jcw">{w}</i>' for w in ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")) + "<i></i>" * mo.weekday()
+        d = mo
+        while d < nxt:
+            k = d.isoformat()
+            if k in days:
+                v, a = nets[k], .22 + min(abs(nets[k]) / top, 1) * .5
+                names = " + ".join(dict.fromkeys(UNIT[t["mk"]]["name"] for t in days[k]))
+                cells += (f'<button class="jcd" data-d="{k}" style="background:rgba({"34,160,84" if v >= 0 else "214,58,58"},{a:.2f})" aria-label="{d:%A, %B %-d}: {m(v)}, {names}">'
+                          f'<small>{d.day}</small><b>{m(v).replace('$', '<u>$</u>')}</b><em>{names}</em></button>')
+            else:
+                cells += f'<span class="jcd off"><small>{d.day}</small></span>'
+            d += timedelta(days=1)
+        won, tot = sum(v > 0 for v in mine.values()), sum(mine.values())
+        months.append(f'<div class="jmo" data-m="{mo:%Y-%m}" hidden><div class="jmh"><button class="jmb" data-go="-1" aria-label="Earlier month">‹</button><b>{mo:%B %Y}</b><button class="jmb" data-go="1" aria-label="Later month">›</button>'
+                      f'<span>{f"{won} of {len(mine)} days won" if mine else "No trades yet"}</span><b class="{"up" if tot >= 0 else "down"}">{m(tot) if mine else ""}</b></div><div class="jcg">{cells}</div></div>')
+        mo = nxt
+    return P.card("Pick a day", "".join(months) + '<p class="dim">Click a day to see its trades: the profit, why we got in, what went wrong, how to fix it and what to do next time.</p>',
+                  "Nasdaq and gold together. A gold night counts on the day it started. Dec 16 is the live account; everything after it is paper or TradingView results.", "wide", "j-cal")
+
+
+def entry_html(t, seen):
     u, m = UNIT[t["mk"]], P.money
     how, bad = stopped(t)
     r = t["net"] / t["risk"] if t["risk"] else None
@@ -206,7 +335,10 @@ def entry_html(t):
               + f'</div><div class="fine">Reward : risk, all {t["contracts"]} contracts at one target ("with 2" uses a third of them). The script made {m(t["net"])}.</div>')
     b = better(t)
     if b:
-        h += f'<div class="jq">{"How the stop-out could have been avoided" if bad else "What could be better"}</div><ul>' + "".join(f"<li>{P.esc(x)}</li>" for x in b) + "</ul>"
+        h += f'<div class="jq">{"What could have gone better" if bad else "What could be better"}</div><ul>' + "".join(f"<li>{P.esc(x)}</li>" for x in b) + "</ul>"
+        if t["problems"]:
+            h += '<div class="fine">This is hindsight on one trade. The fixes below are checked against 60 days of trades, so go by those.</div>'
+    h += problem_html(t, seen)
     c = t["ctx"]
     facts = [f"Best move {c['mfe']:+.1f} points, worst {c['mae']:+.1f}" if c.get("mfe") is not None and c.get("mae") is not None and c.get("traded") else "", f"VIX {c['vix']:.1f}" if c.get("vix") else "",
              f"First 15 minutes moved {c['first15_range']:.1f} points" if c.get("first15_range") else "", P.esc(c.get("news") or "")]
@@ -290,7 +422,7 @@ def grade_card(test):
                   "The grade counts how many fixed rules a setup passed: A+ all, A one miss, B two, C three or more. The rules are common sense, not proven, so this table checks them.", "wide", "j-grade")
 
 
-def day_card(d, x, now, ctx, first, wait_gold=False):
+def day_card(d, x, now, ctx, seen, wait_gold=False):
     """One finished day: Nasdaq in the morning and gold that night, with the day's totals on top."""
     m, dt, counted = P.money, datetime.strptime(d, "%Y-%m-%d"), [t for t in x if t["counted"]]
     net, risks = sum(t["net"] for t in counted), [t["risk"] for t in counted]
@@ -314,10 +446,10 @@ def day_card(d, x, now, ctx, first, wait_gold=False):
             wait = mk == "gold" and now < (dt + timedelta(days=1, hours=9)).replace(tzinfo=P.NY)
             h += f'<p class="dim">{u["name"]}: {"its result is not in yet, it usually arrives by 9 AM" if wait else "no trade logged" + (f" ({P.esc(why)})" if why else "")}.</p>'
     worst = min(x, key=lambda t: t["net"])
-    tips = better(worst) if worst["net"] < 0 else []
+    tips = [f"{pr[1]}. {pr[4]}" for pr in worst["problems"][:1]] if worst["net"] < 0 else []
     h += f'<p class="jles"><b>Lesson of the day:</b> {P.esc(tips[0]) if tips else "The plan did its job. Nothing in the numbers says to change it."}</p>'
-    return (f'<details class="card wide jd" id="j-{d}"{" open" if first else ""}><summary><span><b>{dt:%A, %b %-d}</b><small>{" + ".join(dict.fromkeys(UNIT[t["mk"]]["name"] for t in x))}{" · so far, gold still to come" if wait_gold else ""}</small></span>'
-            f'<b class="{"up" if net >= 0 else "down"}">{m(net)}</b></summary>' + h + "".join(entry_html(t) for t in x)
+    return (f'<details class="card wide jd" id="j-{d}" open><summary><span><b>{dt:%A, %b %-d}</b><small>{" + ".join(dict.fromkeys(UNIT[t["mk"]]["name"] for t in x))}{" · so far, gold still to come" if wait_gold else ""}</small></span>'
+            f'<b class="{"up" if net >= 0 else "down"}">{m(net)}</b></summary>' + h + "".join(entry_html(t, seen) for t in x)
             + f'<div class="jq">My notes</div><textarea class="jn" data-d="{d}" rows="3" placeholder="What did you notice? Saved on this device only." aria-label="My notes for {dt:%b %-d}"></textarea></details>')
 
 
@@ -459,18 +591,55 @@ def build(panels):
     def waiting(d):
         dt = datetime.strptime(d, "%Y-%m-%d")
         return dt.weekday() in P.WINDOWS["gold"]["days"] and not P.no_session("gold", dt) and now < (dt + timedelta(days=1, hours=4)).replace(tzinfo=P.NY)
-    cards = [day_card(d, x, now, ctx, i == 0, waiting(d)) for i, (d, x) in enumerate(sorted(days.items(), reverse=True))]
-    older = f'<h3 class="jold">Earlier days</h3>{"".join(cards[1:])}' if cards[1:] else ""
+    notes, seen = flagged(), {}
+    for t in ts:
+        t["problems"] = problems(t, ts, lab, notes)
+        if t["counted"]:
+            seen[(t["mk"], "all")] = seen.get((t["mk"], "all"), 0) + 1
+            for pr in t["problems"]:
+                seen.setdefault((t["mk"], pr[0]), []).append(t["day"])
+    cards = [day_card(d, x, now, ctx, seen, waiting(d)) for d, x in sorted(days.items(), reverse=True)]
     (P.OUT / "journal.html").write_text(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{P.BRIEF_CSS}{P.EXTRA_CSS}{P.LOOK_CSS}{CSS}</style></head><body>
 <header><div><div class="kicker">TRADE JOURNAL</div><h1>Every trade, and why</h1></div><div class="updated">Updated {now:%-I:%M %p} NY</div></header>
-<div class="dash">{cards[0] if cards else '<section class="card wide">No trades logged yet.</section>'}{week_card(ts, now)}{health_card(ts, lab)}{slip_card(ts, lab)}{evidence_card(lab)}{grade_card(g)}{labpages.proof(P)}{older}</div>
+<div class="dash">{month_cal(days, now) + '<div id="jdays">' + "".join(cards) + "</div>" if cards else '<section class="card wide">No trades logged yet.</section>'}{week_card(ts, now)}{health_card(ts, lab)}{slip_card(ts, lab)}{evidence_card(lab)}{grade_card(g)}{labpages.proof(P)}</div>
 <footer>Written from the scripts' own logs, no AI. Paper results. Hindsight always looks easy: test an idea on paper before changing a script.</footer>
 <script>document.querySelectorAll('.jn').forEach(n => {{ const k = 'myos-journal-' + n.dataset.d; try {{ n.value = localStorage.getItem(k) || ''; }} catch (e) {{}}
-  n.oninput = () => {{ try {{ n.value ? localStorage.setItem(k, n.value) : localStorage.removeItem(k); }} catch (e) {{}} }}; }});</script>
+  n.oninput = () => {{ try {{ n.value ? localStorage.setItem(k, n.value) : localStorage.removeItem(k); }} catch (e) {{}} }}; }});</script>{CAL_JS}
 </body></html>""")
 
 
+CAL_JS = """<script>
+(() => {
+  const cards = [...document.querySelectorAll('.jd')], months = [...document.querySelectorAll('.jmo')], KEY = 'myos-journal-pick';
+  if (!cards.length) return;
+  const newest = cards[0].id.slice(2);
+  let at = 0;
+  const month = i => { at = Math.max(0, Math.min(months.length - 1, i)); months.forEach((m, j) => m.hidden = j !== at);
+    months[at].querySelector('[data-go="-1"]').disabled = at === 0; months[at].querySelector('[data-go="1"]').disabled = at === months.length - 1; };
+  const show = (d, turn) => { cards.forEach(c => { c.hidden = c.id !== 'j-' + d; if (!c.hidden) c.open = true; });
+    document.querySelectorAll('.jcd[data-d]').forEach(b => { b.classList.toggle('on', b.dataset.d === d); b.setAttribute('aria-pressed', b.dataset.d === d); });
+    if (turn) month(months.findIndex(m => m.dataset.m === d.slice(0, 7))); };
+  document.querySelectorAll('.jcd[data-d]').forEach(b => b.onclick = () => { show(b.dataset.d); try { localStorage.setItem(KEY, b.dataset.d + '|' + newest); } catch (e) {}
+    document.getElementById('jdays').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); });
+  document.querySelectorAll('.jmb').forEach(b => b.onclick = () => month(at + +b.dataset.go));
+  const linked = () => { const h = location.hash.slice(1); return h.startsWith('j-2') && document.getElementById(h) ? h.slice(2) : ''; };
+  let d = newest; try { const [p, n] = (localStorage.getItem(KEY) || '').split('|'); if (n === newest && document.getElementById('j-' + p)) d = p; } catch (e) {}   // a new trading day takes over
+  show(linked() || d, true);
+  addEventListener('hashchange', () => { if (linked()) show(linked(), true); });
+})();
+</script>"""
+
+
 CSS = """
+.jd[hidden], .jmo[hidden] { display: none; } #jdays { scroll-margin-top: 10px; min-width: 0; }
+.jmh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0 10px; } .jmh > b:first-of-type { font-size: 15px; min-width: 122px; text-align: center; } .jmh span { margin-left: auto; font-size: 12px; color: rgba(255,255,255,.72); }
+.jmb { width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.2); color: #fff; font-size: 17px; line-height: 1; cursor: pointer; } .jmb:disabled { opacity: .3; cursor: default; }
+.jcg { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; } .jcw { font-style: normal; font-size: 10.5px; text-align: center; color: rgba(255,255,255,.65); }
+.jcd { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; min-height: 60px; padding: 6px 7px; border-radius: 10px; border: 2px solid transparent; color: #fff; font: inherit; text-align: left; overflow: hidden; } button.jcd { cursor: pointer; } button.jcd:hover { border-color: rgba(255,255,255,.45); } button.jcd.on { border-color: #f9b862; }
+.jcd:focus-visible, .jmb:focus-visible { outline: 2px solid #f9b862; outline-offset: 2px; } .jcd.off { background: rgba(255,255,255,.04); color: rgba(255,255,255,.45); }
+.jcd small { font-size: 11px; } .jcd u { text-decoration: none; } .jcd b { white-space: nowrap; font-size: 13.5px; font-variant-numeric: tabular-nums; } .jcd em { font-style: normal; font-size: 10px; color: rgba(255,255,255,.8); white-space: nowrap; }
+.jpb { background: rgba(0,0,0,.2); border-radius: 11px; padding: 10px 12px; margin-top: 7px; font-size: 12.5px; } .jpb > b { font-size: 13px; } .jpb dl { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 5px 10px; margin: 7px 0 0; } .jpb dt { color: rgba(255,255,255,.68); } .jpb dd { margin: 0; }
+@media (max-width: 560px) { .jcg { gap: 3px; } .jcd { min-height: 50px; padding: 4px 2px; } .jcd u { display: none; } .jcd b { font-size: 10px; letter-spacing: -.04em; } .jcd em { display: none; } .jpb dl { grid-template-columns: 1fr; gap: 1px; } .jpb dd { margin-bottom: 6px; } }
 .dash { grid-template-columns: minmax(0, 1fr); } .dash > .card { min-width: 0; } .up { color: #4ade80; } .down { color: #f87171; }
 .jd > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 15px; } .jd > summary::-webkit-details-marker { display: none; } .jd small { display: block; font-size: 11.5px; font-weight: 500; color: rgba(255,255,255,.68); }
 .jt { background: rgba(0,0,0,.2); border: 1px solid rgba(255,255,255,.09); border-radius: 14px; padding: 12px; margin-top: 11px; } .jth { display: flex; flex-wrap: wrap; gap: 4px 9px; align-items: baseline; margin-bottom: 9px; } .jth b { font-size: 15px; } .jth span { font-size: 12px; color: rgba(255,255,255,.72); }
