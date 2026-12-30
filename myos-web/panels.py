@@ -86,6 +86,12 @@ def esc(s):
     return html.escape(str(s))
 
 
+def web(u):
+    """A link from a feed, only if it is a normal web page (http or https). Anything else goes nowhere ("#")."""
+    u = str(u or "").strip()
+    return u if re.match(r"https?://[^/\s]", u, re.I) else "#"
+
+
 def money(x, sign=True):
     s = f"${abs(x):,.0f}"
     if not sign:
@@ -477,7 +483,7 @@ def story_html(s, now):
             f'<p>{esc(s["what"])}</p>'
             f'<p class="why"><b>Why it matters:</b> {esc(s["why"])}</p>'
             f'<p class="next"><b>What\'s next:</b> {esc(s["next"])}</p>'
-            f'<a class="src" href="{esc(s["link"])}">{esc(s["source"])} · {ago(when, now)} · read ↗</a></article>')
+            f'<a class="src" href="{esc(web(s["link"]))}">{esc(s["source"])} · {ago(when, now)} · read ↗</a></article>')
 
 
 PUB_FEEDS = [  # (section, [(publisher, RSS feed)]) - free; each story shows the publisher's own summary
@@ -526,7 +532,7 @@ def publisher_news(now, per_section=5):
 
 def pub_story(i, now):
     return (f'<article class="story"><div class="shead"><h3>{esc(i["title"])}</h3></div><p>{esc(i["desc"])}</p>'
-            f'<a class="src" href="{esc(i["link"])}">{esc(i["source"])} · {ago(i["when"], now)} · read ↗</a></article>')
+            f'<a class="src" href="{esc(web(i["link"]))}">{esc(i["source"])} · {ago(i["when"], now)} · read ↗</a></article>')
 
 
 def news_cards(now):
@@ -551,7 +557,7 @@ def news_cards(now):
         except Exception:
             items = []
         rows = "".join(
-            f'<a class="news" href="{esc(i["link"])}"><div class="ntitle">{esc(i["title"])}</div>'
+            f'<a class="news" href="{esc(web(i["link"]))}"><div class="ntitle">{esc(i["title"])}</div>'
             f'<div class="nmeta">{esc(i["source"])} · {ago(i["when"], now)}</div></a>' for i in items
         ) or '<div class="dim">Headlines unavailable right now.</div>'
         cards.append(card(title, rows))
@@ -1289,7 +1295,7 @@ def pop_text(tip, chg, url=None):
 
 def pop_news(name, items, now, color, note, anchor):
     """Popup for a map dot: name, count, top 3 headlines, and a link to the full list."""
-    rows = "".join(f'<a class="pn" href="{esc(i["link"])}">{esc(i["title"])}<span>{esc(i["source"])} · {ago(i["when"], now)}</span></a>'
+    rows = "".join(f'<a class="pn" href="{esc(web(i["link"]))}">{esc(i["title"])}<span>{esc(i["source"])} · {ago(i["when"], now)}</span></a>'
                    for i in items[:3])
     more = f'<a class="pall" href="#{anchor}" data-open="{anchor}">See all {len(items)} stories ›</a>' if len(items) > 3 else ""
     return (f'<div class="ph"><i class="dot" style="background:{color}"></i>{esc(name)}</div>'
@@ -2127,7 +2133,7 @@ def by_country(items, skip=()):
 
 def news_rows(items, now, n=6, tag=None):
     return "".join(
-        f'<a class="news" href="{esc(i["link"])}"><div class="ntitle">'
+        f'<a class="news" href="{esc(web(i["link"]))}"><div class="ntitle">'
         f'{f"<span class=tag>{esc(tag(i))}</span>" if tag else ""}{esc(i["title"])}</div>'
         f'<div class="nmeta">{esc(i["source"])} · {ago(i["when"], now)}</div></a>' for i in items[:n])
 
@@ -2291,7 +2297,7 @@ def speeches_card(now):
     def sched_row(i):
         badges = ("<span class=\"tag hot\">RALLY</span>" if i["rally"] else "") + \
                  ("<span class=\"tag key\">SPEECH / PUBLIC</span>" if i["key"] and i["press"] not in ("Closed Press",) else "")
-        watch = (f' · <a href="{esc(i["video"])}">watch ↗</a>' if i.get("video") and str(i["video"]).startswith("http") else "")
+        watch = (f' · <a href="{esc(web(i["video"]))}">watch ↗</a>' if i.get("video") and str(i["video"]).startswith("http") else "")
         day = "Today" if i["when"].date() == now.date() else "Tomorrow" if i["when"].date() == (now + timedelta(days=1)).date() \
             else f'{i["when"]:%a %b %-d}'
         return (f'<div class="sp{" spk" if i["key"] else ""}"><div class="spt">{day}<b>{esc(i["time"])}</b></div><div>'
@@ -3653,11 +3659,11 @@ def disasters(now):
     for score, kind, title, when, link, lat, lon, col, size in rows:
         pop = (f'<div class="ph"><i class="dot" style="background:{col}"></i>{esc(kind)}</div>'
                f'<div class="pm">{esc(title)} · {when:%a %b %-d, %-I:%M %p}</div>'
-               f'<a class="pall" href="{esc(link)}">Details ›</a>')
+               f'<a class="pall" href="{esc(web(link))}">Details ›</a>')
         marks.append({"lat": lat, "lon": lon, "size": size, "color": col, "title": title, "pop": pop})
     mp = dot_map(LAND, -180, 180, -58, 80, 3, marks, W=360, dot_r=1.05)
     top = sorted(rows, key=lambda r: (-r[0], r[3]))[:10]
-    lst = "".join(f'<a class="news" href="{esc(r[4])}"><div class="ntitle"><span class="tag">{esc(r[1])}</span>'
+    lst = "".join(f'<a class="news" href="{esc(web(r[4]))}"><div class="ntitle"><span class="tag">{esc(r[1])}</span>'
                   f'{esc(r[2])}</div><div class="nmeta">{ago(r[3], now)}</div></a>' for r in top)
     legend = "".join(f'<span><i class="dot" style="background:{c}"></i>{k}</span>' for k, c in
                      (("earthquake (M4.5+)", "#f9b862"), ("wildfire", "#fb923c"), ("storm", "#8ab4f8"), ("volcano", "#f87171")))
@@ -3669,7 +3675,7 @@ def congress(now):
     try:
         root = ET.fromstring(get("https://www.congress.gov/rss/presented-to-president.xml", timeout=20))
         for it in list(root.iter("item"))[:8]:
-            sent += (f'<a class="news" href="{esc(it.findtext("link") or "#")}"><div class="ntitle"><span class="tag">'
+            sent += (f'<a class="news" href="{esc(web(it.findtext("link") or "#"))}"><div class="ntitle"><span class="tag">'
                      f'{esc(it.findtext("title") or "")}</span>{esc(_clean(it.findtext("description")))}</div></a>')
     except Exception:
         pass
@@ -3682,7 +3688,7 @@ def congress(now):
                 when = parsedate_to_datetime(it.findtext("pubDate")).astimezone(NY)
             except Exception:
                 when = None
-            week += (f'<a class="news" href="{esc(it.findtext("link") or "#")}"><div class="ntitle"><span class="tag">'
+            week += (f'<a class="news" href="{esc(web(it.findtext("link") or "#"))}"><div class="ntitle"><span class="tag">'
                      f'{esc(status)}</span>{esc(_clean(it.findtext("title")))}</div>'
                      f'<div class="nmeta">GovTrack · {ago(when, now)}</div></a>')
     except Exception:
@@ -4104,12 +4110,13 @@ LAB_STOPS = {
                ("Cap 60 pts · Select script", dict(max_stop=60)), ("No cap", {}),
                ("No cap + 10 pts room", dict(room=10))],
     "gold": [("Cap 3 pts", dict(max_stop=3)), ("Cap 5 pts", dict(max_stop=5)), ("Cap 8 pts", dict(max_stop=8)),
-             ("No cap · Select script", {}), ("No cap + 1 pt room", dict(room=1)), ("No cap + 2 pts room", dict(room=2))],
+             ("No cap · Select script", {}), ("No cap + 1 pt room", dict(room=1)), ("No cap + 2 pts room", dict(room=2)),
+             ("Skip the 8 PM candle (planned Dec 30)", dict(open_at=(20, 5), after=175))],
 }
 LAB_BASE = {"nasdaq": "Cap 60 pts · Select script", "gold": "No cap · Select script"}   # what each live script uses
 DAY_STOP = 1250     # the scripts' own safety: close everything when the day's loss reaches this
 DD_BUFFER = 250     # the scripts stop opening trades when the balance is this close to the drawdown floor
-LAB_COLORS = ["#2563eb", "#16a34a", "#d97706", "#9333ea", "#0891b2", "#db2777"]
+LAB_COLORS = ["#2563eb", "#16a34a", "#d97706", "#9333ea", "#0891b2", "#db2777", "#65a30d"]
 POINT_VALUE = {"nasdaq": 2.0, "gold": 10.0}
 
 
@@ -4528,7 +4535,7 @@ def lab_block(market, stops, since, label_days, acct=None):
     sx = lambda v: 70 + v / mx * (W - 100)
     sy = lambda v: 20 + (H - 70) * (1 - (v - lo) / (hi - lo))
     dots = "".join(f'<circle cx="{sx(x["dd"]):.1f}" cy="{sy(x["net"]):.1f}" r="{4 + x["c"] * .9:.1f}" '
-                   f'fill="{LAB_COLORS[x["si"] % 6]}" fill-opacity=".55" stroke="{LAB_COLORS[x["si"] % 6]}">'
+                   f'fill="{LAB_COLORS[x["si"] % len(LAB_COLORS)]}" fill-opacity=".55" stroke="{LAB_COLORS[x["si"] % len(LAB_COLORS)]}">'
                    f'<title>{x["c"]} contracts · {esc(x["stop"])}: {_k(x["net"])}, worst drawdown ${x["dd"]:,.0f}, '
                    f'{x["passes"]} passed / {x["blows"]} blown</title></circle>' for x in combos)
     ring = "".join(f'<circle cx="{sx(x["dd"]):.1f}" cy="{sy(x["net"]):.1f}" r="{9 + x["c"] * .9:.1f}" fill="none" '
@@ -4543,7 +4550,7 @@ def lab_block(market, stops, since, label_days, acct=None):
                f'from a high →</text><text x="62" y="{sy(hi):.1f}" font-size="18" fill="#8a8782" text-anchor="end">'
                f'{_k(hi)}</text><text x="62" y="{sy(lo) + 6:.1f}" font-size="18" fill="#8a8782" text-anchor="end">{_k(lo)}</text>'
                f'{dots}{ring}</svg>')
-    legend = "".join(f'<span><i class="lt" style="background:{LAB_COLORS[i % 6]}"></i>{esc(s)}</span>'
+    legend = "".join(f'<span><i class="lt" style="background:{LAB_COLORS[i % len(LAB_COLORS)]}"></i>{esc(s)}</span>'
                      for i, s in enumerate(names))
 
     # top combos bar chart
@@ -5070,7 +5077,7 @@ def chokepoints_card(now):
         top = items[0] if items else None
         rows.append(f'<div class="ck"><i class="dot" style="background:{col}"></i><div><b>{esc(name)}</b> '
                     f'<span class="dim">· {esc(why)}</span><div class="nmeta">{len(items)} stories in 48h, {bad} about '
-                    f'attacks or closures</div>' + (f'<a class="pn" href="{esc(top["link"])}">{esc(top["title"])}</a>' if top else "")
+                    f'attacks or closures</div>' + (f'<a class="pn" href="{esc(web(top["link"]))}">{esc(top["title"])}</a>' if top else "")
                     + '</div></div>')
     mp = dot_map(LAND, -100, 135, -15, 55, 2.5, marks, W=360, dot_r=1.0)
     return (f'<div class="kgrid">{"".join(prices)}</div><div class="mapwrap">{mp}<div>{"".join(rows)}</div></div>'
@@ -5254,7 +5261,7 @@ def daily_html(now):
         nt = "".join(f"<li>{esc(x)}</li>" for x in h.get("news_today", [])) or "<li class='dim'>No high-impact US news.</li>"
         war = ", ".join(f"{esc(n)} ({c})" for n, c in h.get("war", [])[:6]) or "no red hotspots"
         heads = "".join(f'<article class="story"><div class="shead"><h3><span class="tag">{esc(s)}</span>{esc(t)}</h3></div>'
-                        f'<p>{esc(dsc)}</p><a class="src" href="{esc(l)}">{esc(src)} · read ↗</a></article>'
+                        f'<p>{esc(dsc)}</p><a class="src" href="{esc(web(l))}">{esc(src)} · read ↗</a></article>'
                         for s, t, dsc, src, l in h.get("headlines", []))
         mood = h.get("crypto_mood")
         out += (f'<details class="card day"{" open" if i == 0 else ""}><summary><span class="dd">{d:%A, %B %-d, %Y}</span>'
@@ -5553,10 +5560,10 @@ def learn_block(e, first):
         body += (f'<div class="lw"><div class="lwk">📖 Word of the day</div><div class="lww">{esc(w["w"])} '
                  f'<i>{esc(w.get("say", ""))} · {esc(w.get("kind", ""))}</i></div><div class="lws">{esc(w.get("short", ""))}</div>'
                  f'<p>{esc(w.get("mean", ""))}</p>' + (f'<p class="lex">“{esc(w["ex"])}”</p>' if w.get("ex") else "")
-                 + (f'<a class="lmore" href="{esc(w["url"])}">Merriam-Webster ↗</a>' if w.get("url") else "") + '</div>')
+                 + (f'<a class="lmore" href="{esc(web(w["url"]))}">Merriam-Webster ↗</a>' if w.get("url") else "") + '</div>')
     if h:
         body += '<div class="lw"><div class="lwk">🏛️ On this day in history</div>' + "".join(
-            f'<div class="lh"><b>{x["y"]}</b><span>{esc(re.sub(r"\s*\((?:pictured|depicted)[^)]*\)", "", x["t"]))}' + (f' <a class="lmore" href="{esc(x["url"])}">Read ↗</a>' if x.get("url") else "")
+            f'<div class="lh"><b>{x["y"]}</b><span>{esc(re.sub(r"\s*\((?:pictured|depicted)[^)]*\)", "", x["t"]))}' + (f' <a class="lmore" href="{esc(web(x["url"]))}">Read ↗</a>' if x.get("url") else "")
             + '</span></div>' for x in h) + '</div>'
     if tip:
         body += f'<div class="lw"><div class="lwk">💵 Money tip</div><div class="lww" style="font-size:17px">{esc(tip[0])}</div><p>{esc(tip[1])}</p></div>'
