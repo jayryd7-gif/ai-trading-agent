@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  actions: read      # for the list of agent runs
 
 jobs:
   dashboard:
@@ -26,11 +27,20 @@ jobs:
           python agents/select50k_dashboard.py
           python agents/dashboard.py
 
+      - name: Save the list of agent runs (the Mac app reads it from here)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p reports/github
+          gh api "repos/${{ github.repository }}/actions/runs?per_page=100" --jq '{workflow_runs: [.workflow_runs[] | {name, path, status, conclusion, created_at, run_started_at, updated_at, html_url}]}' > runs.tmp && mv runs.tmp reports/github/runs.json
+          gh api "repos/${{ github.repository }}/actions/workflows?per_page=100" --jq '{workflows: [.workflows[] | {path, state}]}' > runs.tmp && mv runs.tmp reports/github/workflows.json
+          rm -f runs.tmp
+
       - name: Save the dashboard in the repo
         run: |
           git config user.name "dashboard"
           git config user.email "dashboard@users.noreply.github.com"
-          git add DASHBOARD.md AUTOMATED-TRADING-JOURNAL.md SELECT-50K-DASHBOARD.md reports/charts
+          git add DASHBOARD.md AUTOMATED-TRADING-JOURNAL.md SELECT-50K-DASHBOARD.md reports/charts reports/github
           git commit -m "Update dashboard" || echo "Nothing to commit"
           for attempt in 1 2 3; do
             git pull --rebase && git push && break

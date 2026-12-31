@@ -12,6 +12,7 @@ import os
 import re
 import subprocess
 import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -93,10 +94,20 @@ def crons_of(wf):
 
 # ---------------------------------------------------------------- GitHub runs
 def gh(path):
+    """GitHub's answer. The Mac has no sign-in for it, so once the project is private it reads the copy that the
+    Update Dashboard run saves in reports/github."""
     h = dict(P.UA, Accept="application/vnd.github+json")
     if os.environ.get("GITHUB_TOKEN"):
         h["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
-    return json.loads(urllib.request.urlopen(urllib.request.Request(API + path, headers=h), timeout=15, context=P.SSL).read())
+    try:
+        return json.loads(urllib.request.urlopen(urllib.request.Request(API + path, headers=h), timeout=15, context=P.SSL).read())
+    except urllib.error.HTTPError as e:
+        saved = P.REPO / "reports" / "github" / (path.split("?")[0] + ".json")
+        if e.code != 404 or not saved.exists():
+            if e.code == 404 and path.startswith("workflows/"):      # an agent that has not run lately
+                return {"workflow_runs": []}
+            raise
+        return json.loads(saved.read_text())
 
 
 def slim(r):

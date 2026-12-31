@@ -4114,8 +4114,15 @@ def sync_repo(min_minutes=15):
         return
     stamp.touch()
     try:
-        subprocess.run(["git", "-C", str(REPO), "pull", "--ff-only", "--quiet"],
-                       timeout=60, capture_output=True)
+        key = Path.home() / ".ssh" / "myos_read"      # read-only key for the private project; without it, the plain way
+        if key.exists():
+            env = dict(os.environ, GIT_SSH_COMMAND=f'ssh -i "{key}" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15')
+            subprocess.run(["git", "-C", str(REPO), "fetch", "--quiet", "git@github.com:jayryd7-gif/ai-trading-agent.git",
+                            "+refs/heads/main:refs/remotes/origin/main"], timeout=60, capture_output=True, env=env, check=True)
+            subprocess.run(["git", "-C", str(REPO), "merge", "--ff-only", "--quiet", "origin/main"], timeout=60, capture_output=True)
+        else:
+            subprocess.run(["git", "-C", str(REPO), "pull", "--ff-only", "--quiet"], timeout=60, capture_output=True,
+                           env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
     except Exception:
         pass
 
