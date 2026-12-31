@@ -57,6 +57,26 @@ Skip was better on 6 nights, worse on 3, the same on 1. Its edge is recent: the 
 The Dec 30 run before the trigger night had skip about $108 behind; tonight alone (+$1,103) turned it around, so the gap
 is real but leans on a few nights. Raw numbers: paper-trading/gold-skip8pm-test-60d.json. Script NOT changed: waiting for the user's OK.
 
+### 120-day backtest (Sep 1 - Dec 30, 2026, run Dec 30 ~11 PM NY, user asked)
+Yahoo and TradingView only give 60 days of 5-minute gold, so Sep 1 - Oct 31 uses free Dukascopy spot gold (XAU/USD)
+1-minute prices made into 5-minute candles; Nov 1 - Dec 30 uses the gold futures as before. Check: on the same 60 days
+spot gave $9,707 vs futures $10,109 (live) and 34 of 39 nights within $150, so spot is a close stand-in, not exact.
+
+| | Live (8 PM candle) | Skip the 8 PM candle | Next candle must confirm | Skip 8 PM + confirm |
+|---|---|---|---|---|
+| Profit, 120 days | $8,422 | **$9,664** | $5,470 | $7,996 |
+| Sep - Oct | −$1,687 | −$2,260 | +$2,951 | +$3,321 |
+| Nov - Dec | +$10,109 | +$11,925 | +$2,520 | +$4,675 |
+| Green nights | 56/84 | 58/84 | 53/78 | 53/77 |
+| Biggest dip | $3,738 | $3,771 | $3,086 | **$2,609** |
+| Worst night | −$926 | −$928 | −$1,112 | −$1,112 |
+
+By month (live / skip): Sep −1,711 / −1,743, Oct +24 / −517, Nov +7,915 / +6,235, Dec +2,194 / +5,690.
+Reading: skipping the 8 PM candle is still ahead over 120 days (+$1,242), but ALL of that lead is December; in Sep - Oct it
+was $573 behind. Both versions lost money in Sep - Oct and both have a ~$3,700 dip, bigger than a 50K prop account allows.
+The "confirm" rules did best in Sep - Oct but much worse in Nov - Dec. Raw numbers: paper-trading/gold-skip8pm-test-120d.json.
+Script NOT changed: waiting for the user's OK.
+
 ### Night by night (add a row every night the two versions differ)
 
 | Night | Live: what it did | Live result | Planned: what it would have done | Planned result | Better |
