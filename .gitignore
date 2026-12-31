@@ -230,3 +230,7 @@ experiments/.time_test_candles.pkl
 # My OS phone build output
 myos-web/site/
 _site/
+
+# Trading scripts stay on this Mac, never on the public GitHub project
+*.pine
+tradingview/breakout_strategy.txt

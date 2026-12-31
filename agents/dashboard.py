@@ -192,7 +192,7 @@ def mamba_journal_section(how_many=15):
             "", "Newest first. Times are New York time. Nasdaq trades 9:30-11:00 AM, gold 8-10 PM. "
             "6 micro contracts: 2 / 2 / 1 sold at the 3 targets and 1 runner. Each sale shows contracts @ "
             "price, time. The 📈 link opens a chart of the trade; TV opens the same market on TradingView "
-            "(add [the MAMBA script](tradingview/mamba_nq_strategy.pine) to see each trade marked). "
+            "(add the MAMBA script to see each trade marked). "
             "From MAMBA's permanent log on Yahoo prices, so a trade can differ a little from TradingView. "
             "[Every trade](paper-trading/mamba.csv)", "",
             "| Date | Market | Side | Lots | Entry | Target 1 | Target 2 | Target 3 / out | "
@@ -237,7 +237,7 @@ def paper_journal_section(how_many=15):
     out = ["## 📒 Trade journal (paper)", "",
            "Newest first. Times are New York time. Each sale shows contracts @ price, time. "
            "The 📈 link opens a chart of the trade; TV opens the same market on TradingView "
-           "(add [the strategy](tradingview/breakout_strategy.pine) to see each trade marked).", "",
+           "(add the strategy to see each trade marked).", "",
            "| Date | Market | Side | Lots | Entry | Target 1 | Target 2 | Target 3 / out | "
            "Result | What could have gone better | See it |",
            "|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -655,7 +655,7 @@ def build_dashboard(now):
             out += [f"![{c}](reports/charts/{c})\n" for c in backtests]
         out += details("Challenge simulation, results by market, and daily results", rest)
         out += ["[Paper trading journal](paper-trading/paper-journal.md) · "
-                "[TradingView strategy](tradingview/breakout_strategy.pine)", ""]
+                "TradingView strategy", ""]
     else:
         out += ["No paper trades yet.", ""]
 
