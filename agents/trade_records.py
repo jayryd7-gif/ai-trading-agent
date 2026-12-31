@@ -87,6 +87,9 @@ def day_note(day, markets, trades, details, real, tv_pics):
     d = date.fromisoformat(day)
     lines = [f"# {d:%a %b} {d.day}, {d.year}", "",
              f"*Back to [[Trading Records]]. Gold trades are the night session that starts this evening (New York time).*", ""]
+    changes = sorted((OUT / "Script Changes").glob(f"{day} *.md")) if (OUT / "Script Changes").exists() else []
+    if changes:
+        lines += ["**Script changes made this day:** " + " · ".join(f"[[{p.stem}]]" for p in changes), ""]
     for m in ("nasdaq", "gold"):
         if m not in markets:
             continue
