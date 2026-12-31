@@ -3879,17 +3879,17 @@ TRADE_MARKETS = {
 
 # TradingView-only trackers: shown as their own Trading tab, kept out of the totals, alerts and other views.
 TRACKERS = {
-    "nq8": {"key": "nq8", "name": "NQ 8× tracker", "label": "Nasdaq (MNQ) · 8 contracts · new rules from Dec 31", "point": None, "contracts": 8,
-            "kicker": "NASDAQ 8-CONTRACT TRACKER · NEW RULES FROM DEC 31 · TRADINGVIEW ONLY", "title": "MAMBA NQ 8× tracker",
+    "nq8": {"key": "nq8", "name": "NQ 8× new rules", "label": "Nasdaq (MNQ) · new rules · 8 contracts (old rules Dec 21-30)", "point": None, "contracts": 8,
+            "kicker": "NASDAQ · NEW RULES · 8 CONTRACTS · TRADINGVIEW ONLY", "title": "MAMBA NQ new rules · 8 contracts",
             "files": (("paper-trading/nq8-tracker.csv", "Paper"),),
-            "net_sub": "TradingView tracker", "since": "Dec 21", "bal_label": "Tracker balance", "tracker": True,
-            "charts": ()},
+            "net_sub": "TradingView tracker", "since": "Dec 21", "start": "2026-12-31", "bal_label": "Tracker balance", "tracker": True,
+            "board": "newrules", "charts": ()},
     "nqbe": {"key": "nqbe", "name": "NQ stop to entry", "label": "Nasdaq (MNQ) · stop to entry after Target 1", "point": None, "contracts": 6,
              "kicker": "NASDAQ · STOP TO ENTRY AFTER TARGET 1 · TRADINGVIEW ONLY", "title": "MAMBA NQ stop to entry",
              "files": (("paper-trading/nq-stop-to-entry-tracker.csv", "Paper"),),
              "net_sub": "TradingView tracker", "since": "Dec 30", "start": "2026-12-30", "bal_label": "Tracker balance", "tracker": True,
              "board": "entry", "charts": ()},
-    "nqnew": {"key": "nqnew", "name": "NQ new rules", "label": "Nasdaq (MNQ) · stronger confirm + stop to entry", "point": None, "contracts": 6,
+    "nqnew": {"key": "nqnew", "name": "NQ 6× new rules", "label": "Nasdaq (MNQ) · new rules · 6 contracts", "point": None, "contracts": 6,
               "kicker": "NASDAQ · NEW RULES (STRONGER CONFIRM + STOP TO ENTRY) · TRADINGVIEW ONLY", "title": "MAMBA NQ new rules",
               "files": (("paper-trading/nq-new-rules-tracker.csv", "Paper"),),
               "net_sub": "TradingView tracker", "since": "Dec 31", "start": "2026-12-31", "bal_label": "Tracker balance", "tracker": True,
@@ -5882,7 +5882,7 @@ def build_trading():
     import sizemap
     sync_repo()
     now = datetime.now(NY)
-    parts = "".join(market_html(m, now) for m in list(TRADE_MARKETS.values()) + list(TRACKERS.values()))
+    parts = "".join(market_html(m, now) for m in list(TRADE_MARKETS.values()) + [t for k, t in TRACKERS.items() if k != "nqbe"])   # stop-to-entry tab taken out Dec 30
     parts += pnl_html(now) + week_html(now) + options_html(now) + whatif_html(now) + sizemap.build(sys.modules[__name__], lab_data(now), now) + researchpage.build(sys.modules[__name__], now) + labpages.truth(sys.modules[__name__]) + labpages.crash(sys.modules[__name__]) + propplan.build(sys.modules[__name__], lab_data(now), now) + whatif100_html(now)
     rp_html, rp_js = replay_html(now)
     parts += rp_html + calendar_html(now) + news_impact_html(now)
@@ -5912,8 +5912,11 @@ pick(document.getElementById('m-' + k0) ? k0 : 'nasdaq');
 
 def trade_tabs():
     """The script tabs in order: the stop-to-entry tracker sits right next to the original Nasdaq script."""
-    tabs = [(k, m["name"]) for k, m in {**TRADE_MARKETS, **TRACKERS}.items() if k not in ("nqbe", "nqnew")]
-    return tabs[:1] + [("nqnew", TRACKERS["nqnew"]["name"]), ("nqbe", TRACKERS["nqbe"]["name"])] + tabs[1:]
+    # Dec 30, 2026 (user): the new rules at 6 and at 8 contracts sit next to the original; the 8-contract tab now
+    # follows the new 8-contract script; the stop-to-entry tab was taken out (its records stay in
+    # paper-trading/nq-stop-to-entry-tracker.csv).
+    tabs = [(k, m["name"]) for k, m in {**TRADE_MARKETS, **TRACKERS}.items() if k not in ("nqbe", "nqnew", "nq8")]
+    return tabs[:1] + [("nqnew", TRACKERS["nqnew"]["name"]), ("nq8", TRACKERS["nq8"]["name"])] + tabs[1:]
 
 
 def tracker_empty_html(m, now):
@@ -5997,15 +6000,17 @@ to prove itself here first.</div></li>
 
 
 # ---------------------------------------------------------------- new-rules tracker (Trading > NQ new rules)
-def new_rules_board(now):
-    """The live Nasdaq script next to the new-rules tracker (stronger confirm + stop to entry), day by day from Dec 31."""
-    start = TRACKERS["nqnew"]["start"]
+def new_rules_board(now, key="nqnew"):
+    """The live Nasdaq script next to a new-rules tracker (stronger confirm + stop to entry; 6 or 8 contracts), day by day from Dec 31."""
+    tk = TRACKERS[key]
+    n = tk["contracts"]
+    start = tk["start"]
     live = {r["day"]: float(r["script_net"]) for r in read_csv("paper-trading/script-results.csv")
             if r["market"] == "nasdaq" and r["day"] >= start}
     for t in trades(TRADE_MARKETS["nasdaq"]):
         if t["day"] >= start and t["kind"] in ACCOUNT_KINDS:
             live.setdefault(t["day"], t["net"])
-    new = {t["day"]: t["net"] for t in trades(TRACKERS["nqnew"]) if t["day"] >= start}
+    new = {t["day"]: t["net"] for t in trades(tk) if t["day"] >= start}
     both = sorted(set(live) & set(new))
     a, b = sum(live[d] for d in both), sum(new[d] for d in both)
     cell = lambda v: f'<td class="{"good" if v >= 0 else "bad"}">{money(v)}</td>'
@@ -6019,7 +6024,7 @@ def new_rules_board(now):
     else:
         verdict = (f'The new version is <b class="{"good" if lead >= 0 else "bad"}">{"ahead" if lead >= 0 else "behind"} by '
                    f'{money(abs(lead), False)}</b>. The two had a different result on {differ} of {len(both)} days.')
-    days = WINDOWS["nqnew"]["days"]
+    days = WINDOWS[key]["days"]
     review = nth_session(start, days, 20)
     done = len(script_sessions(start, now, days))
     rows = "".join(f'<tr><td>{datetime.strptime(d, "%Y-%m-%d"):%a %b %-d}</td>{cell(live[d])}{cell(new[d])}'
@@ -6029,7 +6034,7 @@ def new_rules_board(now):
     return f"""<section class="card"><h2>Original vs new rules · from Dec 31</h2>
 <table><tr><th>Script</th><th>Total</th><th>Won</th></tr>
 <tr><td><b>Nasdaq original</b><div class="fine">stop 5 points past the candle</div></td>{cell(a)}<td>{won(live)}</td></tr>
-<tr><td><b>New rules</b><div class="fine">stronger confirm + stop to entry</div></td>{cell(b)}<td>{won(new)}</td></tr></table>
+<tr><td><b>New rules · {n}</b><div class="fine">stronger confirm + stop to entry, {n} micros</div></td>{cell(b)}<td>{won(new)}</td></tr></table>
 <p class="note">{verdict}</p>
 <div class="sbbar"><i style="width:{min(100, done / 20 * 100):.0f}%"></i></div>
 <p class="fine">Session {done} of 20 before the review ({review:%a %b %-d}). The live script only changes if you say so.</p>
@@ -6037,9 +6042,9 @@ def new_rules_board(now):
 <table><tr><th>Day</th><th>Original</th><th>New rules</th><th>Difference</th></tr>{rows}</table>
 <p class="fine">Both columns are TradingView's own numbers before slippage, so the original can read a little higher here than on its own tab.</p></section>
 <section class="card"><h2>What changed, and the backtest</h2><ul class="lessons">
-<li><span>📍</span><div>Same script and 6 micros, with two changes: <b>stronger confirm</b> (the next candle must close past the breakout candle's own
+<li><span>📍</span><div>Same script at {n} micros ({"3 / 3 / 1 + 1 runner" if n == 8 else "2 / 2 / 1 + 1 runner"}), with two changes: <b>stronger confirm</b> (the next candle must close past the breakout candle's own
 low for sells / high for buys, after the Dec 30 9:35 fake-out) and <b>stop to the entry</b> after Target 1.</div></li>
-<li class="good"><span>✅</span><div>60-day backtest: <b>+$10,734</b> against +$6,116 for the original, 22 of 25 days won, biggest dip $702 against $1,619.</div></li>
+<li class="good"><span>✅</span><div>{"60-day backtest at 8 contracts: <b>+$13,364</b> against +$7,696 for the original at 8, worst day −$936 against −$1,948, biggest dip $936 against $2,132. This tab ran the original rules at 8 from Dec 21 to Dec 30; from Dec 31 it follows the new 8-contract script. The original column is 6 micros, so the gap includes the bigger size." if n == 8 else "60-day backtest: <b>+$10,734</b> against +$6,116 for the original, 22 of 25 days won, biggest dip $702 against $1,619."}</div></li>
 <li class="warn"><span>⚠️</span><div>It skips some winners too: on Dec 21 the stronger confirm would have missed a +$629 day. It has to prove itself here first.</div></li>
 <li><span>💡</span><div>TradingView only: no alert, so it never sends an order. The live script only changes if you say so.</div></li></ul></section>"""
 
@@ -6865,7 +6870,7 @@ def market_html(m, now):
 <header><div><div class="kicker">{esc(m['kicker'])}</div><h1>{esc(m['title'])}</h1></div>
 <div class="updated">Updated {now:%-I:%M %p} NY</div></header>
 <div class="kpis">{kpi_html}</div>
-{"" if not m.get("tracker") else entry_stop_board(now) if m.get("board") == "entry" else new_rules_board(now) if m.get("board") == "newrules" else scoreboard_html(now)}
+{"" if not m.get("tracker") else entry_stop_board(now) if m.get("board") == "entry" else new_rules_board(now, m["key"]) if m.get("board") == "newrules" else scoreboard_html(now)}
 {safety_html(m, ts, bal, peak, floor, now)}
 {today_html}
 {f'<section class="card"><h2>What we could do better</h2><ul class="lessons">{lessons}</ul></section>' if lessons else ""}
