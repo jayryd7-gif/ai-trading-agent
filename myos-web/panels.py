@@ -734,7 +734,7 @@ def glance_card(now, ncards, cal):
     """One card at the top: balances, the next trade window, the top story, crypto mood and today's big news."""
     tiles = []
     for label, m in (("Nasdaq paper", TRADE_MARKETS["nasdaq"]), ("Gold paper", TRADE_MARKETS["gold"]),
-                     ("NQ 8× tracker", TRACKERS["nq8"])):
+                     ("NQ 6× new rules", TRACKERS["nqnew"]), ("NQ 8× new rules", TRACKERS["nq8"])):
         ts = [t for t in trades(m) if t["kind"] in ACCOUNT_KINDS]
         bal = START_BALANCE + sum(t["net"] for t in ts)
         last = ts[-1] if ts else None
