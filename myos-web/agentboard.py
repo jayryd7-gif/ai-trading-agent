@@ -51,9 +51,7 @@ AGENTS = {
 }
 # Private projects (Mac only): folder, git author of its commits, name, what it does, cron (UTC)
 PRIVATE = [("ai-business-agents", "video-tracker", "YouTube view tracker", "Logs views on the YouTube channels", ["15 */3 * * *"]),
-           ("ai-business-agents", "research-agents", "Product research", "Looks for product ideas", ["0 13 * * *"]),
-           ("tradeify-50k-agent", "paper-trader", "Paper trader (old Tradeify 50K project)", "Paper-trades the first Tradeify scripts", ["7 13-21 * * 1-5", "7 0-8 * * 1-5"]),
-           ("tradeify-50k-agent", "ceo-agent", "CEO check (old Tradeify 50K project)", "Checks the first Tradeify agents", ["30 9 * * 1-5", "15 22 * * 1-5"])]
+           ("ai-business-agents", "research-agents", "Product research", "Looks for product ideas", ["0 13 * * *"])]      # the old tradeify-50k-agent was switched off on GitHub on Dec 31, 2026
 # Tasks the Claude app runs on this Mac: they use the Claude plan, not API credits. Cron in New York time.
 MAC_TASKS = {"nasdaq-paper-fill-check": ("Nasdaq trade check", "Reads the day's Nasdaq trades from TradingView", "30 12 * * 1-4"),
              "gold-paper-fill-check": ("Gold trade check", "Reads last night's gold trades from TradingView", "30 7 * * 1-5"),
