@@ -75,6 +75,8 @@ By month (live / skip): Sep −1,711 / −1,743, Oct +24 / −517, Nov +7,915 / 
 Reading: skipping the 8 PM candle is still ahead over 120 days (+$1,242), but ALL of that lead is December; in Sep - Oct it
 was $573 behind. Both versions lost money in Sep - Oct and both have a ~$3,700 dip, bigger than a 50K prop account allows.
 The "confirm" rules did best in Sep - Oct but much worse in Nov - Dec. Raw numbers: paper-trading/gold-skip8pm-test-120d.json.
+Also tested (user idea, Dec 30): the Nasdaq NEW RULES "stronger confirm" (next candle must close past the breakout candle's far end):
+alone $6,880 (Sep-Oct +$2,150, Nov-Dec +$4,730, dip $2,755, worst −$1,229); with skip 8 PM $6,533. Dec 30 night: +$727 instead of a loss.
 Script NOT changed: waiting for the user's OK.
 
 ### Night by night (add a row every night the two versions differ)
