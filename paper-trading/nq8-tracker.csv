@@ -6,3 +6,4 @@ day,net,note
 2026-12-28,438.00,"TradingView tracker (8 contracts, no alert): short 8 @ 27,983.50 (9:35); T1 3 @ 27,953.50 (9:40, +$177), T2 3 @ 27,923.50 (9:40, +$357), stop 2 @ 28,007.00 (9:50, -$96). Strategy Report net +$438.00."
 2026-12-29,-30.50,"TradingView tracker (8 contracts, no alert): long 8 @ 28,181.50 (9:35); T1 3 @ 28,211.50 (9:40, +$177), stop 5 @ 28,161.25 (9:45, -$207.50). Strategy Report net -$30.50."
 2026-12-30,-448.00,"TradingView tracker (8 contracts, no alert): short 8 @ 28,045.00 (9:35); stop 8 @ 28,072.50 (9:40, -$448). Strategy Report net -$448.00."
+2026-12-31,172.00,"TradingView tracker (8 contracts, new rules, no alert): short 8 @ 27,618.25 (9:35); T1 3 @ 27,588.25 (9:40, +$177), stop 5 @ 27,618.25 (9:45, -$5). Strategy Report net +$172.00."
