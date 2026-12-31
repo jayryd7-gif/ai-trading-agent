@@ -1,6 +1,63 @@
 {
- "at": "2026-12-30T16:20",
+ "at": "2026-12-31T16:33",
  "sessions": [
+  {
+   "day": "2026-12-31",
+   "market": "nasdaq 8",
+   "kind": "TV tracker",
+   "net": 172.0,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Same entry as the 6-contract NEW RULES tracker"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-31",
+   "market": "nasdaq",
+   "kind": "TV estimate",
+   "net": -230.0,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Right side, right candle (9:35 AM) and right price (within 0.75 points)"
+    ],
+    [
+     "ok",
+     "6 contracts, the right size"
+    ],
+    [
+     "ok",
+     "Every contract was closed, back to 0"
+    ],
+    [
+     "ok",
+     "Targets and stop were right: last exit at 27,661.25 (9:55 AM), the replay's at 27,661.25 (9:55 AM)"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result (-$230)"
+    ]
+   ]
+  },
+  {
+   "day": "2026-12-31",
+   "market": "gold",
+   "kind": "",
+   "net": null,
+   "state": "open",
+   "title": "Session not finished yet",
+   "findings": []
+  },
   {
    "day": "2026-12-30",
    "market": "nasdaq stop to entry",
@@ -72,9 +129,18 @@
    "market": "gold",
    "kind": "",
    "net": null,
-   "state": "open",
-   "title": "Session not finished yet",
-   "findings": []
+   "state": "problem",
+   "title": "MISSED entry",
+   "findings": [
+    [
+     "problem",
+     "MISSED entry: short at 3,521.70 on the 8:00 PM candle, about -$669 with 6 contracts. breakout candle closed +7.70 points past the last 30 minutes' low; its body was 4.36x the average (needs 1.5x)"
+    ],
+    [
+     "problem",
+     "MISSED entry: long at 3,545.60 on the 8:45 PM candle, about +$482 with 6 contracts. breakout candle closed +3.60 points past the last 30 minutes' high; its body was 2.10x the average (needs 1.5x)"
+    ]
+   ]
   },
   {
    "day": "2026-12-29",

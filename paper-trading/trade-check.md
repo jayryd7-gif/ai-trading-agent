@@ -1,15 +1,18 @@
 # 🔎 Trade check
 
-*Checked 2026-12-30 16:20 New York time by agents/trade_checker.py. Plain math, no AI.*
+*Checked 2026-12-31 16:33 New York time by agents/trade_checker.py. Plain math, no AI.*
 
 Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ right · 🟡 worth a look · ❌ a problem.
 
 | Day | Market | Result | Check |
 |---|---|---|---|
+| 2026-12-31 | nasdaq 8 | +$172 | ✅ Followed the rules |
+| 2026-12-31 | nasdaq | -$230 | ✅ Followed the rules |
+| 2026-12-31 | gold | no trade | ⏳ Session not finished yet |
 | 2026-12-30 | nasdaq stop to entry | -$336 | ✅ Followed the rules |
 | 2026-12-30 | nasdaq 8 | -$448 | ✅ Followed the rules |
 | 2026-12-30 | nasdaq | -$336 | ✅ Followed the rules |
-| 2026-12-30 | gold | no trade | ⏳ Session not finished yet |
+| 2026-12-30 | gold | no trade | ❌ MISSED entry |
 | 2026-12-29 | nasdaq 8 | -$30 | ✅ Followed the rules |
 | 2026-12-29 | nasdaq | -$48 | ✅ Followed the rules |
 | 2026-12-29 | gold | +$34 | ✅ Followed the rules |
@@ -35,6 +38,19 @@ Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ r
 | 2026-12-16 | nasdaq | -$2,008 | ❌ Order problem on the live account |
 | 2026-12-15 | nasdaq | no trade | ✅ No trade, correctly |
 
+### 2026-12-31 · nasdaq 8 · TV tracker
+
+- ✅ Same entry as the 6-contract NEW RULES tracker
+- ✅ The legs add up to the saved result
+
+### 2026-12-31 · nasdaq · TV estimate
+
+- ✅ Right side, right candle (9:35 AM) and right price (within 0.75 points)
+- ✅ 6 contracts, the right size
+- ✅ Every contract was closed, back to 0
+- ✅ Targets and stop were right: last exit at 27,661.25 (9:55 AM), the replay's at 27,661.25 (9:55 AM)
+- ✅ The legs add up to the saved result (-$230)
+
 ### 2026-12-30 · nasdaq stop to entry · TV tracker
 
 - ✅ Same entry as the 6-contract script
@@ -52,6 +68,11 @@ Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ r
 - ✅ Every contract was closed, back to 0
 - ✅ Targets and stop were right: last exit at 28,072.50 (9:40 AM), the replay's at 28,072.50 (9:40 AM)
 - ✅ The legs add up to the saved result (-$336)
+
+### 2026-12-30 · gold
+
+- ❌ MISSED entry: short at 3,521.70 on the 8:00 PM candle, about -$669 with 6 contracts. breakout candle closed +7.70 points past the last 30 minutes' low; its body was 4.36x the average (needs 1.5x)
+- ❌ MISSED entry: long at 3,545.60 on the 8:45 PM candle, about +$482 with 6 contracts. breakout candle closed +3.60 points past the last 30 minutes' high; its body was 2.10x the average (needs 1.5x)
 
 ### 2026-12-29 · nasdaq 8 · TV tracker
 
