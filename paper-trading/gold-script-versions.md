@@ -39,6 +39,24 @@ Every version is kept, so any of them can be put back on the chart later.
 Also tested: skip the 8:00 candle AND go back to breakeven after Target 1 = $9,434 (dip $963). Not planned: two changes
 picked from the same 60 days is too likely to be luck.
 
+### NEW 60-day backtest after the trigger night (micro gold, Nov 1 - Dec 30, 2026, run Dec 30 ~10:30 PM NY)
+Dec 30 was the trigger: a third night in a row on the 8:00 PM candle, and it went wrong. Same engine, newest Yahoo data, Dec 30 night up to 10 PM.
+
+| | Live (with the 8:00 PM candle) | Planned (skip it) |
+|---|---|---|
+| Profit | $10,109 | **$11,925** (+$1,816) |
+| Green nights | 34/41 | 35/41 |
+| Biggest dip | $1,016 | $952 |
+| Worst night | −$913 | −$686 |
+| Best night | $1,014 | $1,137 |
+| Trades on the 8:00 PM candle | 10, together about +$113 | none |
+
+Nights where the two differ (live → skip): Nov 9 +37 → −656, Nov 15 +576 → −501, Nov 22 +527 → +617, Dec 3 +116 → +1,137,
+Dec 9 +962 → +37, Dec 17 +1,014 → +1,021, Dec 21 −913 → +37, Dec 28 −815 → +37, Dec 29 +37 → +525, Dec 30 −138 → +965.
+Skip was better on 6 nights, worse on 3, the same on 1. Its edge is recent: the last 5 such nights all favour skipping.
+The Dec 30 run before the trigger night had skip about $108 behind; tonight alone (+$1,103) turned it around, so the gap
+is real but leans on a few nights. Raw numbers: paper-trading/gold-skip8pm-test-60d.json. Script NOT changed: waiting for the user's OK.
+
 ### Night by night (add a row every night the two versions differ)
 
 | Night | Live: what it did | Live result | Planned: what it would have done | Planned result | Better |
