@@ -1,5 +1,12 @@
 //@version=6
 // MAMBA GOLD - SELECT 50K, FRESH START from Sunday night Jan 3, 2027 (no days traded before then).
+// ==== Dec 31, 2026 (user's pick): THREE changes, chosen to stay inside the $2,000 drawdown with profit every month:
+// ====  1. Skip the 8:00 PM candle (entries from 8:05 PM).
+// ====  2. Confirm: the NEXT 5-minute candle must also close past the line (same colour) before entering, entry on that candle.
+// ====  3. 3 micros: 1 at Target 1, 1 at Target 2, 1 runner (was 6: 2/2/1 + 1). A try after a loss: 2 micros (1 + runner).
+// ==== 120-day test (Sep 1 - Dec 30, 2026): +$4,021, biggest dip $1,468, worst night -$659, green every month
+// ==== (Sep +$1,471, Oct +$177, Nov +$494, Dec +$1,880). Old 6-micro script: +$8,422 but a $3,738 dip.
+// ==== Before this change: tradingview/archive/mamba_gold_select50k_2026-12-31_before_3c_confirm.pine
 // Exactly the same rules as the gold script used Dec 17-30, 2026 (kept: tradingview/archive/mamba_gold_select50k_2026-12-30_live.pine).
 // Started fresh because the old record mixed rule changes (Dec 24, 27, 29) and full-size re-entries.
 // The gold (Asia session) version of "MAMBA NQ - Tradeify Select 50K", rebuilt Dec 17, 2026 after a 60-day test
@@ -43,11 +50,11 @@ stopBars    = input.int(2, "First stop: past the highest / lowest of this many c
 maxStopPts  = input.float(0, "Stop at most this many points from the entry (0 = off, as backtested)", minval = 0, group = gS)
 ddBuffer    = input.float(250, "Keep this much room above the drawdown floor", minval = 0, group = gS)
 gT          = "Trade plan"
-q1          = input.int(2, "Contracts to sell at Target 1", minval = 1, maxval = 10, group = gT)
-q2          = input.int(2, "Contracts to sell at Target 2", minval = 1, maxval = 10, group = gT)
-q3          = input.int(1, "Contracts to sell at Target 3", minval = 1, maxval = 10, group = gT)
+q1          = input.int(1, "Contracts to sell at Target 1", minval = 1, maxval = 10, group = gT)
+q2          = input.int(1, "Contracts to sell at Target 2", minval = 1, maxval = 10, group = gT)
+q3          = input.int(0, "Contracts to sell at Target 3 (Dec 31: 0)", minval = 0, maxval = 10, group = gT)
 q4          = input.int(1, "Runner: contracts kept after Target 3", minval = 0, maxval = 10, group = gT)
-sizeX       = input.int(1, "Size: this many times the 2/2/1 + 1 plan (1 = 6 micros, as backtested)", minval = 1, maxval = 6, group = gT)
+sizeX       = input.int(1, "Size: this many times the 1/1 + 1 plan (1 = 3 micros, as backtested Dec 31)", minval = 1, maxval = 6, group = gT)
 runnerPts   = input.float(60, "Runner: sell at this many points from the entry", minval = 1, group = gT)
 spacing     = input.float(6, "Points between targets", minval = 0.5, group = gT)
 beAtT1      = input.bool(true, "After Target 1: move the stop near the entry (off = 1 point past the Target 1 candle)", group = gT)
@@ -57,9 +64,11 @@ gE          = "Entries (night session)"
 lookback    = input.int(6, "Structure: the last this many 5-minute candles", minval = 2, group = gE)
 push        = input.float(1.5, "Push: breakout body at least this many times the average body", minval = 0, group = gE)
 openH       = input.int(20, "Night session starts at this hour (New York)", minval = 18, maxval = 23, group = gE)
+skipMins    = input.int(5, "Skip the first this many minutes of the night (5 = no entry on the 8:00 PM candle; 0 = off)", minval = 0, maxval = 60, step = 5, group = gE)
+confirmOn   = input.bool(true, "Wait for the NEXT 5-minute candle to also close past the line before entering (Dec 31: on)", group = gE)
 watchAfter  = input.int(180, "Entries until this many minutes after the start (180 = 11:00 PM)", minval = 5, maxval = 360, group = gE)
 maxTries    = input.int(2, "Most trades a night (a win ends the night)", minval = 1, maxval = 3, group = gE)
-halfRetry   = input.bool(true, "After a losing trade: the next try is half size (3 micros: 1 at Target 1, 1 at Target 2, 1 runner)", group = gE)
+halfRetry   = input.bool(true, "After a losing trade: the next try is half size (Dec 31: 2 micros = 1 at Target 1 + 1 runner)", group = gE)
 thuNight    = input.bool(true, "Trade Thursday nights (Tradeify counts them as Friday)", group = gE)
 holdHours   = input.int(8, "Close anything still open this many hours after the start", minval = 1, maxval = 20, group = gE)
 showLines   = input.bool(true, "Draw the structure lines while watching", group = gE)
@@ -74,7 +83,7 @@ NY       = "America/New_York"
 openT    = timestamp(NY, year(time, NY), month(time, NY), dayofmonth(time, NY), openH, 0)
 dow      = dayofweek(time, NY)
 nightOk  = dow == dayofweek.sunday or dow == dayofweek.monday or dow == dayofweek.tuesday or dow == dayofweek.wednesday or (thuNight and dow == dayofweek.thursday)
-inWatch  = nightOk and time >= startFrom and time >= openT and time < openT + watchAfter * 60000
+inWatch  = nightOk and time >= startFrom and time >= openT + skipMins * 60000 and time < openT + watchAfter * 60000
 
 top      = ta.highest(high, lookback)[1]
 bottom   = ta.lowest(low, lookback)[1]
@@ -190,8 +199,23 @@ setExits(string id, float stopPx, bool all) =>
 // 60 days: +$8,222 vs +$5,793, 34 vs 30 green nights, biggest dip $1,127 vs $1,220. A set number of points lost money.
 lowN  = ta.lowest(low, stopBars)
 highN = ta.highest(high, stopBars)
-if inWatch and tries < maxTries and not wonNight and not dayOver and not halted and strategy.position_size == 0 and bar_index > lastExit
-    d = longSig and close - low > 0 ? 1 : shortSig and high - close > 0 ? -1 : 0
+// Dec 31, 2026: confirm. A breakout in the watch window waits; the NEXT candle must close past the same line, in the same
+// direction, and the trade enters on that candle (its stop: past that candle and the breakout candle).
+var int   pendDir  = 0
+var float pendLine = na
+var int   pendBar  = -1
+canTrade = tries < maxTries and not wonNight and not dayOver and not halted and strategy.position_size == 0 and bar_index > lastExit
+sig  = inWatch ? (longSig and close - low > 0 ? 1 : shortSig and high - close > 0 ? -1 : 0) : 0
+conf = pendDir != 0 and bar_index == pendBar + 1 and pendDir * (close - pendLine) > 0 and pendDir * (close - open) > 0
+dNow = not confirmOn ? sig : conf ? pendDir : 0
+if confirmOn and dNow == 0 and sig != 0 and canTrade
+    pendDir  := sig
+    pendLine := sig == 1 ? top : bottom
+    pendBar  := bar_index
+else if bar_index > pendBar
+    pendDir  := 0
+if dNow != 0 and canTrade
+    d = dNow
     stopPx = d == 1 ? lowN : highN
     if maxStopPts > 0 and d != 0 and math.abs(close - stopPx) > maxStopPts
         stopPx := close - d * maxStopPts
@@ -214,9 +238,9 @@ if inWatch and tries < maxTries and not wonNight and not dayOver and not halted 
         s2 := plan == 1 ? q2 * mult : plan <= 4 ? 1 : 0
         s3 := plan == 1 ? q3 * mult : plan <= 3 ? 1 : 0
         s4 := plan == 1 ? q4 * mult : plan == 2 and q4 > 0 ? 1 : 0
-        if halfRetry and tries > 0 and plan == 1      // Dec 29, 2026: a try after a loss risks half
-            s1 := mult
-            s2 := mult
+        if halfRetry and tries > 0 and plan == 1      // Dec 29, 2026: a try after a loss risks half (Dec 31: 3 micros -> 1 + runner)
+            s1 := mult * math.max(1, int(q1 / 2))
+            s2 := mult * int(q2 / 2)
             s3 := 0
             s4 := q4 > 0 ? mult : 0
         qtyNow = s1 + s2 + s3 + s4

@@ -30,7 +30,7 @@ CURRENT = [
      "The NEW RULES (stronger confirm + stop to entry after Target 1) sized at 8 micros (3 / 3 / 1 + 1 runner). Switched Dec 30, 2026, "
      "counted from Thu Dec 31. Why: 60-day backtest +$13,364 vs +$7,696 for the old 8-contract script, worst day -$936 vs -$1,948. "
      "The old version (original rules at 8, Dec 21-30) is under older versions.", "nq8"),
-    ("Gold original", "MAMBA GOLD - Select 50K (fresh Jan 3)", "mamba_gold_select50k_strategy.pine", "In use from Sun Jan 3, 2027 (fresh start)",
+    ("Gold original", "MAMBA GOLD - Select 50K (fresh Jan 3)", "mamba_gold_select50k_strategy.pine", "In use from Sun Jan 3, 2027 (fresh start): 3 contracts, skip 8 PM, confirm (Dec 31 change)",
      "The main gold script. 6 micros, Sunday to Thursday nights, entries 8:00-11:00 PM New York. Same rules as Dec 17-30, 2026, started fresh with no days traded.", "gold"),
     ("Gold skip the 8 PM candle", "not on TradingView yet", "mamba_gold_select50k_skip8pm_PLANNED.pine", "Planned, not in use",
      "The gold script without entries on the 8:00 PM candle. Goes live only when you decide.", None),

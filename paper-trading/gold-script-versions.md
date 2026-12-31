@@ -19,6 +19,9 @@ Every version is kept, so any of them can be put back on the chart later.
 - Up to 2 trades a night (a win ends the night); a try after a loss is half size, 3 micros (since Dec 29).
 - Select 50K rules: $1,250 daily stop, $250 above the drawdown floor.
 
+## DECISION Dec 31, 2026: from Sun Jan 3 the gold script = skip 8 PM + confirm + 3 contracts
+Picked by the user to stay well inside the $2,000 drawdown with profit every month (120 days: +$4,021, dip $1,468). Write-up: Obsidian Trading Records/Script Changes/2026-12-31 Gold 3 contracts skip 8PM confirm.md
+
 ## The planned change and when it goes live
 - **Change:** skip the 8:00 PM candle (the night's first candle, often a big volume spike).
 - **Trigger (user, Dec 30, 2026):** ONE more night that enters on the 8:00 PM candle and goes wrong. Before building it,
