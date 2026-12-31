@@ -151,5 +151,19 @@
   "mfe": 21.5,
   "mae": -44.0,
   "ran_after": 202.0
+ },
+ "2026-12-31": {
+  "day": "2026-12-31",
+  "news": "New Year's Eve (thin trading)",
+  "open": 27735.5,
+  "vix": 17.62,
+  "gap": -62.5,
+  "pre_high": 27738.75,
+  "pre_low": 27584.25,
+  "pre_range": 154.5,
+  "first15_range": 203.25,
+  "window_range": 338.5,
+  "traded": false,
+  "reason": "Broke down at 10:20 but the candle was not strong enough / other MAMBA filter (check the chart)"
  }
 }
