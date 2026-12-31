@@ -3879,10 +3879,10 @@ TRADE_MARKETS = {
 
 # TradingView-only trackers: shown as their own Trading tab, kept out of the totals, alerts and other views.
 TRACKERS = {
-    "nq8": {"key": "nq8", "name": "NQ 8× new rules", "label": "Nasdaq (MNQ) · new rules · 8 contracts (old rules Dec 21-30)", "point": None, "contracts": 8,
+    "nq8": {"key": "nq8", "name": "NQ 8× new rules", "label": "Nasdaq (MNQ) · new rules · 8 contracts", "point": None, "contracts": 8,
             "kicker": "NASDAQ · NEW RULES · 8 CONTRACTS · TRADINGVIEW ONLY", "title": "MAMBA NQ new rules · 8 contracts",
             "files": (("paper-trading/nq8-tracker.csv", "Paper"),),
-            "net_sub": "TradingView tracker", "since": "Dec 21", "start": "2026-12-31", "bal_label": "Tracker balance", "tracker": True,
+            "net_sub": "TradingView tracker", "since": "Dec 31", "start": "2026-12-31", "reset": "2026-12-31", "bal_label": "Tracker balance", "tracker": True,
             "board": "newrules", "charts": ()},
     "nqbe": {"key": "nqbe", "name": "NQ stop to entry", "label": "Nasdaq (MNQ) · stop to entry after Target 1", "point": None, "contracts": 6,
              "kicker": "NASDAQ · STOP TO ENTRY AFTER TARGET 1 · TRADINGVIEW ONLY", "title": "MAMBA NQ stop to entry",
@@ -3890,7 +3890,7 @@ TRACKERS = {
              "net_sub": "TradingView tracker", "since": "Dec 30", "start": "2026-12-30", "bal_label": "Tracker balance", "tracker": True,
              "board": "entry", "charts": ()},
     "nqnew": {"key": "nqnew", "name": "NQ 6× new rules", "label": "Nasdaq (MNQ) · new rules · 6 contracts", "point": None, "contracts": 6,
-              "kicker": "NASDAQ · NEW RULES (STRONGER CONFIRM + STOP TO ENTRY) · TRADINGVIEW ONLY", "title": "MAMBA NQ new rules",
+              "kicker": "NASDAQ · NEW RULES · 6 CONTRACTS · TRADINGVIEW ONLY", "title": "MAMBA NQ new rules · 6 contracts",
               "files": (("paper-trading/nq-new-rules-tracker.csv", "Paper"),),
               "net_sub": "TradingView tracker", "since": "Dec 31", "start": "2026-12-31", "bal_label": "Tracker balance", "tracker": True,
               "board": "newrules", "charts": ()},
@@ -6044,7 +6044,7 @@ def new_rules_board(now, key="nqnew"):
 <section class="card"><h2>What changed, and the backtest</h2><ul class="lessons">
 <li><span>📍</span><div>Same script at {n} micros ({"3 / 3 / 1 + 1 runner" if n == 8 else "2 / 2 / 1 + 1 runner"}), with two changes: <b>stronger confirm</b> (the next candle must close past the breakout candle's own
 low for sells / high for buys, after the Dec 30 9:35 fake-out) and <b>stop to the entry</b> after Target 1.</div></li>
-<li class="good"><span>✅</span><div>{"60-day backtest at 8 contracts: <b>+$13,364</b> against +$7,696 for the original at 8, worst day −$936 against −$1,948, biggest dip $936 against $2,132. This tab ran the original rules at 8 from Dec 21 to Dec 30; from Dec 31 it follows the new 8-contract script. The original column is 6 micros, so the gap includes the bigger size." if n == 8 else "60-day backtest: <b>+$10,734</b> against +$6,116 for the original, 22 of 25 days won, biggest dip $702 against $1,619."}</div></li>
+<li class="good"><span>✅</span><div>{"60-day backtest at 8 contracts: <b>+$13,364</b> against +$7,696 for the original at 8, worst day −$936 against −$1,948, biggest dip $936 against $2,132. Starts fresh on Dec 31 (the old 8-contract days, Dec 21-30, are kept in the records, not shown here). The original column is 6 micros, so the gap includes the bigger size." if n == 8 else "60-day backtest: <b>+$10,734</b> against +$6,116 for the original, 22 of 25 days won, biggest dip $702 against $1,619."}</div></li>
 <li class="warn"><span>⚠️</span><div>It skips some winners too: on Dec 21 the stronger confirm would have missed a +$629 day. It has to prove itself here first.</div></li>
 <li><span>💡</span><div>TradingView only: no alert, so it never sends an order. The live script only changes if you say so.</div></li></ul></section>"""
 
