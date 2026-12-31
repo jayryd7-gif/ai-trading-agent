@@ -2722,6 +2722,7 @@ the Dec 16 duplicate exit alerts.</p>"""
 
 
 SAFETY_CSS = """
+.went td { border-bottom: 1px solid #eceae6; padding-top: 0; font-size: 11.5px; color: #55534f; }
 .safety h3 { margin: 0 0 8px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
 .safety .sh { margin-top: 14px; }
 .sgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
@@ -6784,6 +6785,29 @@ def account_wrap(svg):
     return f'<div class="chart">{svg}</div>' if svg else ""
 
 
+def all_legs(t):
+    """Every sale of a day's trades, stops included: [(trade number or 0, leg)]."""
+    import tradejournal as J
+    J.P = sys.modules[__name__]
+    parts = J.split(t["note"])
+    return [(i + 1 if len(parts) > 1 else 0, x) for i, p in enumerate(parts) for x in p["legs"]]
+
+
+def how_it_went(t):
+    """One line under a trade: the targets it reached and the contracts sold at each."""
+    legs = all_legs(t)
+    if not legs:
+        return ""
+    out, no = [], None
+    for n, l in legs:
+        if n != no and n:
+            out.append(f"<b>Trade {n}</b>")
+        no = n
+        out.append(f'{esc(l["leg"])}: sold {l["contracts"]}, <span class="{"good" if l["profit"] >= 0 else "bad"}">{money(l["profit"])}</span>')
+    top = max([int(l["leg"][1]) for _, l in legs if re.fullmatch(r"T[123]", l["leg"])] or [0])
+    return f'<tr class="went"><td colspan="6">{f"Reached target {top}" if top else "No target reached"} · {" · ".join(out)}</td></tr>'
+
+
 def market_html(m, now):
     """One market's block of the trading page."""
     ts = trades(m)
@@ -6836,7 +6860,7 @@ def market_html(m, now):
         chart = inline_svg(today["chart"], title) if today["chart"] else ""
         legs = "".join(f'<tr><td>{esc(l["leg"])}</td><td>{l["contracts"]}</td><td>{l["price"]:,.2f}</td>'
                        f'<td>{esc(l["time"])}</td><td class="{"good" if l["profit"] >= 0 else "bad"}">{money(l["profit"])}</td></tr>'
-                       for l in today["legs"])
+                       for l in ([x for _, x in all_legs(today)] or today["legs"]))
         entry_row = (f'<tr class="entry"><td>Entry ({esc(today["side"])})</td><td>{today["contracts"]}</td>'
                      f'<td>{today["entry"]:,.2f}</td><td>{esc(today["time"] or "")}</td><td></td></tr>') if today["entry"] else ""
         risk_line = ""
@@ -6859,7 +6883,7 @@ def market_html(m, now):
         f'<tr><td>{t["day"][5:]}</td><td>{esc(t["kind"])}</td><td>{esc(t["side"] or "")}</td>'
         f'<td>{money(t["risk"], False) if t["risk"] else "—"}</td>'
         f'<td class="{"good" if t["net"] >= 0 else "bad"}">{money(t["net"])}</td>'
-        f'<td>{f"{t["net"] / t["risk"]:+.2f}R" if t["risk"] else "—"}</td></tr>' for t in reversed(ts))
+        f'<td>{f"{t["net"] / t["risk"]:+.2f}R" if t["risk"] else "—"}</td></tr>{how_it_went(t)}' for t in reversed(ts))
 
     icons = {"warn": "⚠️", "good": "✅", "info": "💡", "past": "📌"}
     lessons = "".join(f'<li class="{k}"><span>{icons[k]}</span><div>{esc(s)}</div></li>' for k, s in lessons_for(counted, paper, m))

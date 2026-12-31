@@ -208,7 +208,7 @@ def phone_alerts():
     site = os.environ.get("MYOS_SITE_URL", "")
     out = []   # (key, title, message, priority, tags)
     for key, d in P.STATE.get("trading", {}).items():
-        name = {"nasdaq": "Nasdaq", "gold": "Gold"}.get(key, "NQ 8× tracker")
+        name = {"nasdaq": "Nasdaq", "gold": "Gold"}.get(key) or P.TRACKERS.get(key, {}).get("name", key)
         if key not in ("nasdaq", "gold"):   # trackers: only their trade results, no floor / news / signal alerts
             for day, net in d.get("paper", []):
                 out.append((f"trade:{key}:{day}", f"{name} {P.money(net)}", f"{day}: {P.money(net)} on the TradingView tracker.", "low", "eyes"))
