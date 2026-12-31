@@ -3870,7 +3870,7 @@ TRADE_MARKETS = {
                "charts": ("reports/charts/select50k-days.svg", "reports/charts/select50k-r-multiples.svg",
                           "reports/charts/select50k-mfe.svg")},
     "gold": {"key": "gold", "name": "Gold", "label": "Gold (MGC)", "point": 10.0,
-             "kicker": "GOLD SCRIPT · PAPER 2 · 8-11 PM", "title": "MAMBA GOLD runnings",
+             "kicker": "GOLD NEW RULES · 3 CONTRACTS · SKIP 8 PM + CONFIRM · 8:05-11 PM", "title": "MAMBA GOLD runnings",
              "files": (("paper-trading/gold-paper.csv", "Paper"),), "tradingview": "paper-trading/gold-tradingview.csv",
              "net_sub": "same as TradingView", "since": "Jan 3", "reset": "2027-01-03",
              "charts": ("reports/charts/gold-days.svg", "reports/charts/gold-r-multiples.svg",
