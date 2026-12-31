@@ -1,0 +1,41 @@
+{
+ "made": "2026-12-30",
+ "data": "Yahoo NQ=F 5-minute, Mon-Thu",
+ "first": "2026-11-02",
+ "last": "2026-12-30",
+ "why": "User switched the 8-contract tracker to the NEW RULES on Dec 30, 2026 (for Thu Dec 31 on) because of the profit and worst-day difference.",
+ "rows": [
+  {
+   "name": "Original, 6 contracts",
+   "profit": 6116,
+   "dip": 1619,
+   "won": "17 of 30",
+   "worst": -1461,
+   "best": 1137
+  },
+  {
+   "name": "New rules, 6 contracts",
+   "profit": 10428,
+   "dip": 702,
+   "won": "22 of 25",
+   "worst": -702,
+   "best": 1137
+  },
+  {
+   "name": "Original, 8 contracts (old 8 tracker)",
+   "profit": 7696,
+   "dip": 2132,
+   "won": "18 of 30",
+   "worst": -1948,
+   "best": 1316
+  },
+  {
+   "name": "New rules, 8 contracts (8 tracker from Dec 31)",
+   "profit": 13364,
+   "dip": 936,
+   "won": "22 of 25",
+   "worst": -936,
+   "best": 1316
+  }
+ ]
+}

@@ -32,7 +32,10 @@ TREE = {
     "MAMBA MICROS - Alpha Funded 100K Flex (fresh from Nov 30)": ("2. MAMBA", "MAMBA MICROS - Alpha Funded 100K Flex", "Retired", "Clean copy starting Nov 30."),
     "MAMBA NQ - Tradeify 50K Growth (automated)": ("2. MAMBA", "MAMBA NQ - Breakout Scalp (50K tracking)", "Retired", "Wait-a-candle MAMBA, 6 micros, in Tradeify Growth 50K rules, built for TradersPost automation."),
     "MAMBA NQ - Tradeify Select 50K (fresh Dec 15)": ("2. MAMBA", "MAMBA NQ - Tradeify 50K Growth (automated)", "IN USE: live Nasdaq", "The live Nasdaq script: Select 50K rules, Mon-Thu, entries 9:30-11:00 AM."),
-    "MAMBA NQ - Select 50K - 8 CONTRACTS (tracker)": ("2. MAMBA", "MAMBA NQ - Tradeify Select 50K (fresh Dec 15)", "Tracking (no alert)", "Same as live, 8 micros (3/3/1 + runner), from Dec 21."),
+    "MAMBA NQ - Select 50K - 8 CONTRACTS (tracker)": ("2. MAMBA", "MAMBA NQ - Tradeify Select 50K (fresh Dec 15)", "Tracking (no alert)",
+        "Same as live, 8 micros (3/3/1 + runner), Dec 21-30. On Dec 30 the user switched it to the NEW RULES at 8 contracts "
+        "(new name \"MAMBA NQ - Select 50K - 8 CONTRACTS (tracker) - NEW RULES\", counted from Dec 31): 60-day backtest +$13,364 vs "
+        "+$7,696, worst day -$936 vs -$1,948."),
     "MAMBA NQ - Select 50K - STOP TO ENTRY AFTER T1 (tracker)": ("2. MAMBA", "MAMBA NQ - Tradeify Select 50K (fresh Dec 15)", "Tracking (no alert)", "Same as live, stop to the entry after Target 1, from Dec 30."),
     "MAMBA NQ - BREAKEVEN TEST (no alerts)": ("2. MAMBA", "MAMBA NQ - Tradeify Select 50K (fresh Dec 15)", "Test only", "Copy with a setting for where the stop goes after Target 1, used for the Dec 30 test."),
     "MAMBA NQ - Select 50K - NEW RULES (tracker)": ("2. MAMBA", "MAMBA NQ - Tradeify Select 50K (fresh Dec 15)", "Tracking from Dec 31 (no alert)", "Stronger confirm + stop to entry after Target 1. Decision day Jan 29, 2027."),

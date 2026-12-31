@@ -407,18 +407,30 @@ def finish(base, findings, title):
     return dict(base, state=worst, title=title, findings=[list(x) for x in findings])
 
 
+NQ8_NEW_RULES_FROM = "2026-12-31"
+
+
 def check_tracker(recs, file="nq8-tracker.csv", size=8, market="nasdaq 8"):
     """A Nasdaq tracker (8 contracts, or stop to entry after Target 1) must take the same entries as the original script."""
     out = []
+    # From Thu Dec 31, 2026 the 8-contract tracker runs the NEW RULES (user, Dec 30): its entries must then match the
+    # 6-contract NEW RULES tracker, not the original script. Earlier days stay checked against the original.
+    newrules = {r["day"]: r for r in rows("nq-new-rules-tracker.csv")} if file == "nq8-tracker.csv" else {}
     for r in rows(file):
         start = session_start("nasdaq", date.fromisoformat(r["day"]))
-        t8, six, f = from_note(r["note"], start, 0), recs.get(r["day"], {}).get("trades") or [], []
+        if file == "nq8-tracker.csv" and r["day"] >= NQ8_NEW_RULES_FROM:
+            ref = newrules.get(r["day"])
+            six = from_note(ref["note"], start, 0) if ref else []
+        else:
+            six = recs.get(r["day"], {}).get("trades") or []
+        t8, f = from_note(r["note"], start, 0), []
         if not t8 or not six:
             f.append((BAD if six or t8 else NOTE, "Only one of the two scripts has a readable trade that day"))
         else:
             a, b = t8[0], six[0]
             same = a["direction"] == b["direction"] and a["entry_time"] == b["entry_time"] and abs(a["entry"] - b["entry"]) <= NEAR["nasdaq"]
-            f.append((OK, "Same entry as the 6-contract script") if same else (BAD, f"Different entry: {a['direction']} {a['entry']:,.2f} at {a['entry_time']:%-I:%M}, the 6-contract script {b['direction']} {b['entry']:,.2f} at {b['entry_time']:%-I:%M}"))
+            other = "the 6-contract NEW RULES tracker" if file == "nq8-tracker.csv" and r["day"] >= NQ8_NEW_RULES_FROM else "the 6-contract script"
+            f.append((OK, f"Same entry as {other}") if same else (BAD, f"Different entry: {a['direction']} {a['entry']:,.2f} at {a['entry_time']:%-I:%M}, {other} {b['direction']} {b['entry']:,.2f} at {b['entry_time']:%-I:%M}"))
             total = sum(result_of(t, "nasdaq", 1) for t in t8)
             f.append((OK, "The legs add up to the saved result") if abs(total - float(r["net"])) < 1.01 else (BAD, f"The legs add up to {money(total)}, saved {money(float(r['net']))}"))
             if a["contracts"] != size or sum(x["contracts"] for x in a["legs"]) != size:

@@ -4,6 +4,8 @@ rules_compare.py - The Obsidian note "Nasdaq Original vs New Rules" (asked for b
 Compares the live Nasdaq script (original rules) with the NEW RULES tracker (stronger confirm + stop to entry after
 Target 1), side by side:
   1. the last 60 days as a backtest (paper-trading/nq-rules-backtest-60d.json, made Dec 30, 2026, never rewritten),
+  1b. the 8-contract versions (paper-trading/nq-8-contracts-backtest-60d.json; the 8-contract tracker runs the new
+     rules from Thu Dec 31, 2026),
   2. every session from Thu Dec 31, 2026 on, from the real records (TradingView's own numbers before slippage for both,
      so they compare like with like): script-results.csv / select50k-paper.csv for the original,
      nq-new-rules-tracker.csv for the new rules,
@@ -67,12 +69,31 @@ def build(out_dir, write, money):
         L.append(f"| {date.fromisoformat(d):%a %b %-d} | {money(a)} · {trade_txt(days[d].get('original', []))} | "
                  f"{money(b)} · {trade_txt(days[d].get('new', []))} | {money(b - a) if abs(b - a) >= 1 else 'same'} |")
 
+    p8 = PT / "nq-8-contracts-backtest-60d.json"
+    if p8.exists():
+        b8 = json.loads(p8.read_text())
+        r8 = {r["name"]: r for r in b8["rows"]}
+        old8, new8 = r8["Original, 8 contracts (old 8 tracker)"], r8["New rules, 8 contracts (8 tracker from Dec 31)"]
+        L += ["", "## 8 contracts (the 8-contract tracker)", "",
+              "**Dec 30, 2026: the 8-contract tracker on TradingView was switched to the NEW RULES** (from Thu Dec 31). "
+              "Its old version (original rules at 8 micros) ran Dec 21–30; those days stay in the records as they happened. "
+              f"Why: over 60 days the new rules at 8 contracts made ${new8['profit'] - old8['profit']:,.0f} more and the worst day "
+              f"was ${abs(old8['worst']) - abs(new8['worst']):,.0f} smaller.", "",
+              f"Backtest, {b8['data']}, {date.fromisoformat(b8['first']):%b %-d} – {date.fromisoformat(b8['last']):%b %-d, %Y} "
+              "(run Dec 30; numbers can move a little from the 6-contract table above because the 60-day window moved a day).", "",
+              "| Version | Profit | Biggest dip | Days won | Worst day | Best day |", "|---|---|---|---|---|---|"]
+        for r in b8["rows"]:
+            bold = "**" if r is new8 else ""
+            L.append(f"| {bold}{r['name']}{bold} | {bold}{money(r['profit'])}{bold} | ${r['dip']:,} | {r['won']} | {money(r['worst'])} | {money(r['best'])} |")
+
     # going forward: TradingView numbers before slippage for both
     orig = {r["day"]: float(r["script_net"]) for r in rows("script-results.csv") if r["market"] == "nasdaq" and r["day"] >= START}
     for r in rows("select50k-paper.csv"):
         if r["day"] >= START:
             orig.setdefault(r["day"], float(r["net"]))
     new = {r["day"]: float(r["net"]) for r in rows("nq-new-rules-tracker.csv") if r["day"] >= START}
+    new8 = {r["day"]: float(r["net"]) for r in rows("nq8-tracker.csv") if r["day"] >= START}
+    notes8 = {r["day"]: r["note"] for r in rows("nq8-tracker.csv")}
     notes = {r["day"]: r["note"] for r in rows("nq-new-rules-tracker.csv")}
     onotes = {r["day"]: r["note"] for r in rows("script-results.csv") if r["market"] == "nasdaq"}
     both = sorted(set(orig) | set(new))
@@ -85,7 +106,8 @@ def build(out_dir, write, money):
         lead = tb - ta
         L += ["| | Original | New rules |", "|---|---|---|",
               f"| **Total** | {money(ta)} | {money(tb)} |",
-              f"| Days won | {sum(v > 0 for v in orig.values())} of {len(orig)} | {sum(v > 0 for v in new.values())} of {len(new)} |", "",
+              f"| Days won | {sum(v > 0 for v in orig.values())} of {len(orig)} | {sum(v > 0 for v in new.values())} of {len(new)} |",
+              f"| New rules at 8 contracts | | {money(sum(new8.values()))} ({sum(v > 0 for v in new8.values())} of {len(new8)} days won) |", "",
               f"**{'New rules are ahead' if lead > 0 else 'The original is ahead' if lead < 0 else 'Level'}"
               f"{f' by {money(abs(lead))}' if lead else ''}** after {len(both)} session{'s' if len(both) != 1 else ''}. "
               "Both columns are TradingView's own numbers before slippage.", ""]
@@ -96,7 +118,8 @@ def build(out_dir, write, money):
             L += [f"### {date.fromisoformat(d):%a %b %-d, %Y} · [[{d}|day note]]", "",
                   f"- **Original:** {fmt(a)}. {onotes.get(d, '')}",
                   f"- **New rules:** {fmt(b)}. {notes.get(d, '')}",
-                  f"- **Difference:** {money((b or 0) - (a or 0))}", ""]
+                  f"- **Difference:** {money((b or 0) - (a or 0))}",
+                  f"- **New rules at 8 contracts:** {fmt(new8.get(d))}. {notes8.get(d, '')}", ""]
             shots = sorted(pics.glob(f"{d}-nasdaq*.jpg")) if pics.exists() else []
             L += [f"![[{p.name}]]" for p in shots] or ["*Picture comes after the 4:10 PM picture run.*"]
             L.append("")

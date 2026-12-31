@@ -26,8 +26,10 @@ CURRENT = [
      "The main Nasdaq script. 6 micros, Monday to Thursday, entries 9:30-11:00 AM New York. After each target the stop goes 5 points past that candle.", "nasdaq"),
     ("Nasdaq stop to entry after Target 1", "MAMBA NQ - Select 50K - STOP TO ENTRY AFTER T1 (tracker)", COPIES + "mamba_nq_stop_to_entry_tracker.pine", "Being tracked, on the chart, no alert",
      "The original with one change: when Target 1 is hit, the stop moves to the entry price. Tracked next to the original from Dec 30, 2026.", "nqbe"),
-    ("Nasdaq 8 contracts", "MAMBA NQ - Select 50K - 8 CONTRACTS (tracker)", COPIES + "mamba_nq_8_contracts_tracker.pine", "Being tracked, on the chart, no alert",
-     "The original sized at 8 micros (3 / 3 / 1 + 1 runner). Tracked from Dec 21, 2026.", "nq8"),
+    ("Nasdaq 8 contracts", "MAMBA NQ - Select 50K - 8 CONTRACTS (tracker) - NEW RULES", COPIES + "mamba_nq_8_contracts_tracker.pine", "Being tracked, on the chart, no alert",
+     "The NEW RULES (stronger confirm + stop to entry after Target 1) sized at 8 micros (3 / 3 / 1 + 1 runner). Switched Dec 30, 2026, "
+     "counted from Thu Dec 31. Why: 60-day backtest +$13,364 vs +$7,696 for the old 8-contract script, worst day -$936 vs -$1,948. "
+     "The old version (original rules at 8, Dec 21-30) is under older versions.", "nq8"),
     ("Gold original", "MAMBA GOLD - Select 50K (fresh Jan 3)", "mamba_gold_select50k_strategy.pine", "In use from Sun Jan 3, 2027 (fresh start)",
      "The main gold script. 6 micros, Sunday to Thursday nights, entries 8:00-11:00 PM New York. Same rules as Dec 17-30, 2026, started fresh with no days traded.", "gold"),
     ("Gold skip the 8 PM candle", "not on TradingView yet", "mamba_gold_select50k_skip8pm_PLANNED.pine", "Planned, not in use",
@@ -36,6 +38,8 @@ CURRENT = [
      "The gold script, but it waits for the next candle to close past the breakout candle.", None),
 ]
 OLDER = [
+    ("Nasdaq 8 contracts Dec 21-30, 2026", "MAMBA NQ - Select 50K - 8 CONTRACTS (tracker)", "archive/mamba_nq_8_contracts_tracker_2026-12-30.pine", "Older",
+     "The 8-contract tracker as it ran Dec 21-30, 2026: the original rules at 8 micros. Replaced by the NEW RULES at 8 on Dec 30.", None),
     ("Gold Dec 17-30, 2026", "MAMBA GOLD - Select 50K (TradersPost paper)", "archive/mamba_gold_select50k_2026-12-30_live.pine", "Older", "The gold script as it ran until Dec 30, 2026 (same rules as the fresh one; only the start date and name differ).", None),
     ("Gold first version", "MAMBA GOLD - Select 50K (TradersPost paper)", COPIES + "mamba_gold_first_version.pine", "Older", "The gold script as it was on Dec 17, 2026, before the later stop and retry changes.", None),
     ("Nasdaq Growth 50K", "MAMBA NQ - Tradeify 50K Growth (automated)", "mamba_tradeify_50k_strategy.pine", "Older", "The Growth-account script that the Select script was built from.", None),

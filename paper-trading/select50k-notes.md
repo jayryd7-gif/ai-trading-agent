@@ -151,6 +151,8 @@ the fixes in the table above on the newest 60 days and change the script only if
 - Review after ~15-20 Nasdaq sessions: only if it beats the 6-contract script without more blow-up risk, move it to a
   TradersPost paper account first.
 
+**Dec 30, 2026: switched to the NEW RULES at 8 contracts** (counted from Thu Dec 31). TradingView name "MAMBA NQ - Select 50K - 8 CONTRACTS (tracker) - NEW RULES". Why: 60-day backtest +$13,364 vs +$7,696, worst day -$936 vs -$1,948, dip $936 vs $2,132 (paper-trading/nq-8-contracts-backtest-60d.json). Dec 21-30 stay as recorded (old rules).
+
 ## Stop to entry after Target 1 (tracker, from Dec 30, 2026)
 - The live v8 script with ONE change: when Target 1 is hit the stop moves to the entry price, not 5 points past that candle.
   Built because Dec 22, 23 and 29 all reached Target 1 and then gave the profit back. The live script is unchanged.

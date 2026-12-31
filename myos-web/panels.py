@@ -3879,8 +3879,8 @@ TRADE_MARKETS = {
 
 # TradingView-only trackers: shown as their own Trading tab, kept out of the totals, alerts and other views.
 TRACKERS = {
-    "nq8": {"key": "nq8", "name": "NQ 8× tracker", "label": "Nasdaq (MNQ) · 8 contracts", "point": None, "contracts": 8,
-            "kicker": "NASDAQ 8-CONTRACT TRACKER · TRADINGVIEW ONLY", "title": "MAMBA NQ 8× tracker",
+    "nq8": {"key": "nq8", "name": "NQ 8× tracker", "label": "Nasdaq (MNQ) · 8 contracts · new rules from Dec 31", "point": None, "contracts": 8,
+            "kicker": "NASDAQ 8-CONTRACT TRACKER · NEW RULES FROM DEC 31 · TRADINGVIEW ONLY", "title": "MAMBA NQ 8× tracker",
             "files": (("paper-trading/nq8-tracker.csv", "Paper"),),
             "net_sub": "TradingView tracker", "since": "Dec 21", "bal_label": "Tracker balance", "tracker": True,
             "charts": ()},
@@ -5931,7 +5931,11 @@ def tracker_empty_html(m, now):
 {scoreboard_html(now)}
 <section class="card"><h2>Equity vs drawdown floor</h2><div class="chart">{equity_svg([])}</div></section>
 <section class="card"><h2>What this tracks</h2><ul class="lessons">
-<li><span>📍</span><div>The same Nasdaq Select script as the live one, sized <b>8 contracts</b> (3 at Target 1, 3 at Target 2,
+<li class="good"><span>🔁</span><div><b>Switched Dec 30, 2026 to the NEW RULES</b> (from Thu Dec 31): the next candle must close past the
+breakout candle's own low / high, and the stop moves to the entry after Target 1. Why: 60-day backtest at 8 contracts
++$13,364 vs +$7,696 for the old 8-contract script, worst day −$936 vs −$1,948, biggest dip $936 vs $2,132.
+Dec 21-30 stay as they happened (old rules).</div></li>
+<li><span>📍</span><div>Sized, sized <b>8 contracts</b> (3 at Target 1, 3 at Target 2,
 1 at Target 3, 1 runner) instead of 6, with the 60-point stop cap, $1,250 daily stop and Select 50K rules.</div></li>
 <li class="good"><span>✅</span><div>Tracking only: a TradingView script with no alert, so it never sends orders to TradersPost or Tradeify.
 Its trades are copied here from its TradingView Strategy Report after each Nasdaq session (Mon-Thu, 9:30-11:00 AM NY).</div></li>
