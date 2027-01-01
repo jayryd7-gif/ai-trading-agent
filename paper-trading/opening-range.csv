@@ -40,3 +40,4 @@ trading_day,session_start,range_high,range_low,signal,direction,entry_time,entry
 2026-12-28,2026-12-28 09:30,28097.0,27918.25,yes,long,10:15,28101.75,28049.25,10:35,-530.0,"10:35 stop hit, sold 5 at 28049.25 ($-525.0)"
 2026-12-29,2026-12-29 09:30,28212.0,28087.75,no,,,,,,0.0,No confirmed breakout of the opening range by 11:00.
 2026-12-30,2026-12-30 09:30,28150.25,28023.0,yes,short,10:35,27966.75,28043.75,10:45,415.0,"10:40 sold 1 at Target 1 (27936.75, $60.0); 10:40 sold 2 at Target 2 (27906.75, $240.0); 10:40 moved stop to Target 1 (27936.75); 10:45 stop hit, sold 2 at 27936.75 ($120.0)"
+2026-12-31,2026-12-31 09:30,27787.5,27558.0,yes,short,10:35,27470.25,27571.25,11:25,655.0,"11:00 sold 1 at Target 1 (27440.25, $60.0); 11:10 sold 2 at Target 2 (27410.25, $240.0); 11:10 moved stop to Target 1 (27440.25); 11:25 sold the last 2 at Target 3 (27380.25, $360.0)"
