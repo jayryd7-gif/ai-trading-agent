@@ -1,6 +1,6 @@
 # 🔎 Trade check
 
-*Checked 2026-12-31 22:20 New York time by agents/trade_checker.py. Plain math, no AI.*
+*Checked 2027-01-01 16:27 New York time by agents/trade_checker.py. Plain math, no AI.*
 
 Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ right · 🟡 worth a look · ❌ a problem.
 
@@ -8,7 +8,7 @@ Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ r
 |---|---|---|---|
 | 2026-12-31 | nasdaq 8 | +$172 | ✅ Followed the rules |
 | 2026-12-31 | nasdaq | -$230 | ✅ Followed the rules |
-| 2026-12-31 | gold | no trade | ⏳ Session not finished yet |
+| 2026-12-31 | gold | no trade | ✅ Market closed |
 | 2026-12-30 | nasdaq stop to entry | -$336 | ✅ Followed the rules |
 | 2026-12-30 | nasdaq 8 | -$448 | ✅ Followed the rules |
 | 2026-12-30 | nasdaq | -$336 | ✅ Followed the rules |

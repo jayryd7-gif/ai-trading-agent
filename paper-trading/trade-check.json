@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T22:20",
+ "at": "2027-01-01T16:27",
  "sessions": [
   {
    "day": "2026-12-31",
@@ -54,8 +54,8 @@
    "market": "gold",
    "kind": "",
    "net": null,
-   "state": "open",
-   "title": "Session not finished yet",
+   "state": "ok",
+   "title": "Market closed",
    "findings": []
   },
   {
