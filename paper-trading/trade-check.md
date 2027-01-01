@@ -1,6 +1,6 @@
 # 🔎 Trade check
 
-*Checked 2026-12-31 16:33 New York time by agents/trade_checker.py. Plain math, no AI.*
+*Checked 2026-12-31 22:20 New York time by agents/trade_checker.py. Plain math, no AI.*
 
 Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ right · 🟡 worth a look · ❌ a problem.
 
@@ -12,14 +12,14 @@ Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ r
 | 2026-12-30 | nasdaq stop to entry | -$336 | ✅ Followed the rules |
 | 2026-12-30 | nasdaq 8 | -$448 | ✅ Followed the rules |
 | 2026-12-30 | nasdaq | -$336 | ✅ Followed the rules |
-| 2026-12-30 | gold | no trade | ❌ MISSED entry |
+| 2026-12-30 | gold | no trade | ✅ Script paused, no trade expected |
 | 2026-12-29 | nasdaq 8 | -$30 | ✅ Followed the rules |
 | 2026-12-29 | nasdaq | -$48 | ✅ Followed the rules |
-| 2026-12-29 | gold | +$34 | ✅ Followed the rules |
+| 2026-12-29 | gold | +$34 | 🟡 Worth a look |
 | 2026-12-28 | nasdaq 8 | +$438 | ✅ Followed the rules |
 | 2026-12-28 | nasdaq | +$260 | ✅ Followed the rules |
 | 2026-12-28 | gold | -$1,020 | ✅ Followed the rules |
-| 2026-12-27 | gold | +$649 | 🟡 Worth a look |
+| 2026-12-27 | gold | +$649 | ✅ Followed the rules |
 | 2026-12-24 | nasdaq 8 | +$818 | ✅ Followed the rules |
 | 2026-12-24 | nasdaq | +$640 | 🟡 Worth a look |
 | 2026-12-24 | gold | no trade | ✅ Market closed |
@@ -71,8 +71,7 @@ Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ r
 
 ### 2026-12-30 · gold
 
-- ❌ MISSED entry: short at 3,521.70 on the 8:00 PM candle, about -$669 with 6 contracts. breakout candle closed +7.70 points past the last 30 minutes' low; its body was 4.36x the average (needs 1.5x)
-- ❌ MISSED entry: long at 3,545.60 on the 8:45 PM candle, about +$482 with 6 contracts. breakout candle closed +3.60 points past the last 30 minutes' high; its body was 2.10x the average (needs 1.5x)
+- ✅ The gold script was paused this night, so no trade was expected
 
 ### 2026-12-29 · nasdaq 8 · TV tracker
 
@@ -90,7 +89,7 @@ Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ r
 ### 2026-12-29 · gold · TV estimate
 
 - ✅ Right side, right candle (8:00 PM) and right price (within 0.10 points)
-- ✅ 6 contracts, the right size
+- 🟡 6 contracts instead of 4: right at the script's limit near the drawdown floor (risk $738, allowed $730), so a small price difference decides it
 - ✅ Every contract was closed, back to 0
 - ✅ Targets and stop were right: last exit at 3,551.30 (8:15 PM), the replay's at 3,551.30 (8:15 PM)
 - ✅ The legs add up to the saved result (+$34)
@@ -113,7 +112,7 @@ Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ r
 - ✅ Trade 1: Right side, right candle (8:00 PM) and right price (within 0.00 points)
 - ✅ Trade 1: 6 contracts, the right size
 - ✅ Trade 1: Every contract was closed, back to 0
-- ✅ Trade 1: Targets and stop were right: last exit at 3,615.40 (8:50 PM), the replay's at 3,615.70 (8:50 PM)
+- ✅ Trade 1: Targets and stop were right: last exit at 3,615.40 (8:50 PM), the replay's at 3,615.40 (8:50 PM)
 - ✅ Trade 2: Right side, right candle (9:40 PM) and right price (within 0.00 points)
 - ✅ Trade 2: 6 contracts, the right size
 - ✅ Trade 2: Every contract was closed, back to 0
@@ -125,7 +124,7 @@ Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ r
 - ✅ Right side, right candle (8:45 PM) and right price (within 0.30 points)
 - ✅ 6 contracts, the right size
 - ✅ Every contract was closed, back to 0
-- 🟡 Reached T1, T2, T3; the replay reached no target. Check it on the chart
+- ✅ Targets and stop were right: last exit at 3,613.00 (11:30 PM), the replay's at 3,613.00 (11:30 PM)
 - ✅ The legs add up to the saved result (+$649)
 
 ### 2026-12-24 · nasdaq 8 · TV tracker

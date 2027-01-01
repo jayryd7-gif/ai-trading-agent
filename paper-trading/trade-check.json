@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T16:33",
+ "at": "2026-12-31T22:20",
  "sessions": [
   {
    "day": "2026-12-31",
@@ -129,16 +129,12 @@
    "market": "gold",
    "kind": "",
    "net": null,
-   "state": "problem",
-   "title": "MISSED entry",
+   "state": "ok",
+   "title": "Script paused, no trade expected",
    "findings": [
     [
-     "problem",
-     "MISSED entry: short at 3,521.70 on the 8:00 PM candle, about -$669 with 6 contracts. breakout candle closed +7.70 points past the last 30 minutes' low; its body was 4.36x the average (needs 1.5x)"
-    ],
-    [
-     "problem",
-     "MISSED entry: long at 3,545.60 on the 8:45 PM candle, about +$482 with 6 contracts. breakout candle closed +3.60 points past the last 30 minutes' high; its body was 2.10x the average (needs 1.5x)"
+     "ok",
+     "The gold script was paused this night, so no trade was expected"
     ]
    ]
   },
@@ -195,16 +191,16 @@
    "market": "gold",
    "kind": "TV estimate",
    "net": 34.0,
-   "state": "ok",
-   "title": "Followed the rules",
+   "state": "note",
+   "title": "Worth a look",
    "findings": [
     [
      "ok",
      "Right side, right candle (8:00 PM) and right price (within 0.10 points)"
     ],
     [
-     "ok",
-     "6 contracts, the right size"
+     "note",
+     "6 contracts instead of 4: right at the script's limit near the drawdown floor (risk $738, allowed $730), so a small price difference decides it"
     ],
     [
      "ok",
@@ -290,7 +286,7 @@
     ],
     [
      "ok",
-     "Trade 1: Targets and stop were right: last exit at 3,615.40 (8:50 PM), the replay's at 3,615.70 (8:50 PM)"
+     "Trade 1: Targets and stop were right: last exit at 3,615.40 (8:50 PM), the replay's at 3,615.40 (8:50 PM)"
     ],
     [
      "ok",
@@ -319,8 +315,8 @@
    "market": "gold",
    "kind": "TV replay",
    "net": 649.0,
-   "state": "note",
-   "title": "Worth a look",
+   "state": "ok",
+   "title": "Followed the rules",
    "findings": [
     [
      "ok",
@@ -335,8 +331,8 @@
      "Every contract was closed, back to 0"
     ],
     [
-     "note",
-     "Reached T1, T2, T3; the replay reached no target. Check it on the chart"
+     "ok",
+     "Targets and stop were right: last exit at 3,613.00 (11:30 PM), the replay's at 3,613.00 (11:30 PM)"
     ],
     [
      "ok",
