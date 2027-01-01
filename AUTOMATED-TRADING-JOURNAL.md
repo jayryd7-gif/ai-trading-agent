@@ -1,13 +1,13 @@
 # 📓 Automated Trading Journal
 
-Last updated 2026-12-31 21:43 New York time. [← Back to the main dashboard](DASHBOARD.md)
+Last updated 2027-01-01 02:32 New York time. [← Back to the main dashboard](DASHBOARD.md)
 
 Every automated script, its account and every trade: why it was taken, every target, what could have gone better and advice. Both run on TradersPost paper with the Tradeify Select 50K rules until they prove themselves; then each gets its own real account (one MNQ only, one MGC only).
 
 | Script | Balance | Profit | Days traded | Status |
 |---|---|---|---|---|
 | [📈 Nasdaq (MNQ)](#-nasdaq-mnq) | $51,376 | +$1,376 | 8 | in progress |
-| [🥇 Gold (MGC)](#-gold-mgc) | $49,787 | −$213 | 9 | in progress |
+| [🥇 Gold (MGC)](#-gold-mgc) | $50,000 | $0 | 0 | in progress |
 
 # 📈 Nasdaq (MNQ)
 
@@ -87,7 +87,7 @@ Total slippage so far: **$0** over 4 trade(s) (per leg: + points = filled worse 
 | Mon Dec 21 | +$635 | +134 pts | 88 pts | 220 pts | 17.7 | – |  |
 | Thu Dec 17 | +$1,140 | +494 pts | 155 pts | 200 pts | 22.8 | – |  |
 
-*From Yahoo NQ=F (can differ a little from MNQ) and ^VIX, saved daily by agents/select50k_context.py. News days come from [news-days.csv](paper-trading/news-days.csv). Next: Thu Dec 31: New Year's Eve (thin trading); Wed Jan 13: CPI 8:30 AM; Wed Jan 27: FOMC decision 2:00 PM; Thu Feb 11: CPI 8:30 AM.*
+*From Yahoo NQ=F (can differ a little from MNQ) and ^VIX, saved daily by agents/select50k_context.py. News days come from [news-days.csv](paper-trading/news-days.csv). Next: Wed Jan 13: CPI 8:30 AM; Wed Jan 27: FOMC decision 2:00 PM; Thu Feb 11: CPI 8:30 AM; Wed Mar 10: CPI 8:30 AM.*
 
 ## Nasdaq: More charts
 
@@ -381,20 +381,20 @@ Newest first. Times are New York time. Each heading says whether it was on the L
 
 # 🥇 Gold (MGC)
 
-Script: **MAMBA GOLD - Select 50K (TradersPost paper)** v2 → TradersPost strategy **MAMBA GOLD Select PAPER** (trade locking on) → its own **TradersPost Paper 2** ($50,000, kept apart from Nasdaq). Micro gold, 6 micros 2 / 2 / 1 at 6 / 12 / 18 points + 1 runner (60 points), stop to breakeven after Target 1. Entries 8:00-11:00 PM New York, Sunday-Thursday nights, at most 2 tries a night (none after a win). A night is listed under the date it started.
+Script: **MAMBA GOLD - Select 50K (fresh Jan 3)** → TradersPost strategy **MAMBA GOLD Select PAPER** (trade locking on) → its own **TradersPost Paper 2** ($50,000, kept apart from Nasdaq). Micro gold, 3 micros: 1 at Target 1 (6 points), 1 at Target 2 (12 points) and 1 runner (60 points). A try after a loss uses 2 micros: 1 at Target 1 and 1 runner. No entry on the 8:00 PM candle: a breakout from 8:05 PM must be confirmed by the NEXT 5-minute candle closing past the line, and the trade enters on that candle. First stop past the breakout and the confirming candle; after Target 1 it moves to 2 points behind the entry. Entries until 11:00 PM New York, Sunday-Thursday nights, at most 2 tries a night (none after a win). A night is listed under the date it started.
 
-> TradingView backtest, last 30 days with Select 50K rules: **+$3,205** (old gold rules: −$1,147). Every gold trade from Thu Dec 17, 2026 is PAPER, replayed with the Select 50K rules.
+> Fresh start at $50,000 on Sun Jan 3, 2027. The script's own 120-day TradingView test (Sep 1 - Dec 30, 2026): **+$4,021**, biggest dip $1,468, worst night −$659 (the old 6-micro rules: +$8,422 but a $3,738 dip). The Dec 17-29, 2026 paper nights used the old rules and are not counted here; gold was paused Dec 30 - Jan 2.
 
 ## Gold: account (TradersPost paper, Select 50K rules)
 
 | | |
 |---|---|
 | Status | 🟡 **in progress** |
-| Balance | **$49,787** (−$213) |
-| Drawdown floor | $49,335 · room $452 |
-| To pass | $3,213 more profit |
-| Best night / 40% rule | +$670 (max 40%) |
-| Trading nights | 9 of at least 3 |
+| Balance | **$50,000** ($0) |
+| Drawdown floor | $48,000 · room $2,000 |
+| To pass | $3,000 more profit |
+| Best night / 40% rule | $0 (max 40%) |
+| Trading nights | 0 of at least 3 |
 
 *Paper numbers are the TradersPost paper account's fills, copied into [gold-paper.csv](paper-trading/gold-paper.csv) (✔ = real paper fill); a night not copied yet uses MAMBA's log estimate on Yahoo prices. Paper fills are at the script's own prices with no commissions or slippage, so a real account would do a little worse.*
 
@@ -410,21 +410,21 @@ Script: **MAMBA GOLD - Select 50K (TradersPost paper)** v2 → TradersPost strat
 
 | Ratio | This account | Backtest (Python backtest on Yahoo gold, new rules (ran higher than TradingView), Sun-Thu nights) |
 |---|---|---|
-| Trades / eval days | 9 / 9 (100% of days) | 98% of days |
-| Win rate | 56% | 76% |
-| Profit factor | 0.91 | 3.03 |
-| Expectancy per trade | −$24 | +$182 |
-| Average win ÷ average loss | 0.73 (+$428 / −$588) | |
-| Average R per trade | -0.08R | |
+| Trades / eval days | 0 / 0 (— of days) | 98% of days |
+| Win rate | — | 76% |
+| Profit factor | — | 3.03 |
+| Expectancy per trade | — | +$182 |
+| Average win ÷ average loss | — (— / —) | |
+| Average R per trade | — | |
 | Largest day / total profit (40% rule) | — (max 40%) | |
-| Recovery factor (profit ÷ worst drop) | -0.14 (worst drop −$1,548) | |
-| Average time in trade | 150 min | |
+| Recovery factor (profit ÷ worst drop) | — (worst drop $0) | |
+| Average time in trade | — | |
 
 ## Gold: Eval outlook
 
 - **Consistency headroom:** a single day up to **$1,200** keeps the pass line at $3,000 profit. A bigger day raises the profit needed to day ÷ 0.40 (e.g. a $1,500 day → $3,750 needed; the backtest's biggest day was $962). The script does not cap a day, so this is to know, not to act on.
-- **Profit still needed:** $3,213. No live pace yet. At the backtest pace (+$178 per eval day): about **19 eval days**. (At least 0 more trading day(s) are needed either way.)
-- **Chance from here** (52 sample days, 5,000 runs of the eval rules): **pass 63%**, **blow 37%**. Typical pass in **16 eval days** (half of the runs between 12 and 22).
+- **Profit still needed:** $3,000. No live pace yet. At the backtest pace (+$178 per eval day): about **17 eval days**. (At least 3 more trading day(s) are needed either way.)
+- **Chance from here** (43 sample days, 5,000 runs of the eval rules): **pass 97%**, **blow 3%**. Typical pass in **15 eval days** (half of the runs between 11 and 21).
 - ⚠️ The gold backtest sample is the Python test on Yahoo gold prices, which made about 1.5-3x more than TradingView's backtest on real MGC prices (+$2,270 to +$5,133 over the same weeks). Read these chances as too optimistic until gold has its own paper nights.
 
 *The simulation re-draws real days (no-trade days included) from this account and the backtest, so it improves as the account ages. It is an estimate, not a promise.*
@@ -433,34 +433,19 @@ Script: **MAMBA GOLD - Select 50K (TradersPost paper)** v2 → TradersPost strat
 
 | | T1 (+6) | T2 (+12) | T3 (+18) | Runner | Runner total |
 |---|---|---|---|---|---|
-| Trades that got there | 56% | 33% | 33% | 22% | +$255 |
+| Trades that got there | — | — | — | — | $0 |
 
 ## Gold: Execution (paper fills vs the script)
 
-| Day | Slippage | Avg / max delay | Problems |
-|---|---|---|---|
-| 2026-12-22 | $0 (entry -0.00, stop -0.00, entry -0.00, T1 -0.00, stop -0.00 pts) | 0.0s / 0.0s | none |
-| 2026-12-21 | $0 (entry -0.00, stop -0.00, entry -0.00, stop -0.00 pts) | 0.0s / 0.0s | none |
-| 2026-12-20 | $0 (entry -0.00, T1 -0.00, T2 -0.00, T3 -0.00, Runner -0.00 pts) | 0.0s / 0.0s | none |
-| 2026-12-17 | $0 (entry -0.00, T1 -0.00, T2 -0.00, T3 -0.00, Runner -0.00 pts) | 0.0s / 0.0s | none |
-
-Total slippage so far: **$0** over 4 trade(s) (per leg: + points = filled worse than the signal, − = better).
+*No fills logged yet. After a trade, ask Claude to copy the signals and fills from TradersPost into [gold-fills.csv](paper-trading/gold-fills.csv) (one row per entry / exit: signal price and time, fill price and time, filled / rejected / missed). TradersPost's signal-to-fill time is shown there too.*
 
 ## Gold: Market conditions each day
 
 | Night | Result | 5 PM-8 PM gap | 6-8 PM range | 8:00-8:15 range | VIX | News | Why no trade (likely) |
 |---|---|---|---|---|---|---|---|
-| Wed Dec 30 | −$182 | -7 pts | 12 pts | 11 pts | 15.8 | – |  |
-| Tue Dec 29 | +$37 | +4 pts | 12 pts | 18 pts | 15.6 | – |  |
-| Mon Dec 28 | −$984 | +10 pts | 17 pts | 11 pts | 17.1 | – |  |
-| Sun Dec 27 | +$652 | — | 30 pts | 14 pts | — | – |  |
-| Wed Dec 23 | +$117 | -13 pts | 18 pts | 8 pts | 17.3 | – |  |
-| Tue Dec 22 | −$234 | +4 pts | 9 pts | 13 pts | — | – |  |
-| Mon Dec 21 | −$954 | -3 pts | 19 pts | 12 pts | 17.7 | – |  |
-| Sun Dec 20 | +$665 | — | 23 pts | 18 pts | — | – |  |
-| Thu Dec 17 | +$670 | +5 pts | 16 pts | 11 pts | 22.8 | – |  |
+| – | first night Thu Dec 17 | | | | | | |
 
-*From Yahoo GC=F (can differ a little from MGC) and ^VIX, saved daily by agents/select50k_context.py. News days come from [news-days.csv](paper-trading/news-days.csv). Next: Thu Dec 31: New Year's Eve (thin trading); Wed Jan 13: CPI 8:30 AM; Wed Jan 27: FOMC decision 2:00 PM; Thu Feb 11: CPI 8:30 AM.*
+*From Yahoo GC=F (can differ a little from MGC) and ^VIX, saved daily by agents/select50k_context.py. News days come from [news-days.csv](paper-trading/news-days.csv). Next: Wed Jan 13: CPI 8:30 AM; Wed Jan 27: FOMC decision 2:00 PM; Thu Feb 11: CPI 8:30 AM; Wed Mar 10: CPI 8:30 AM.*
 
 ## Gold: More charts
 
@@ -480,244 +465,11 @@ Total slippage so far: **$0** over 4 trade(s) (per leg: + points = filled worse 
 
 ## Gold: what the trades are teaching us
 
-- 5 of 9 trades won (56%); average win +$428, average loss −$588, profit factor 0.91.
-- Longs: 1/2 won, −$867.
-- Shorts: 4/7 won, +$654.
-- Seen 6 times: the entry was stretched far past the breakout level.
-- Seen 4 times: price never reached Target 1.
-- Seen 3 times: price ran well past the stopped-out last contracts.
-- Average stop size: 10 points on winners vs 9 on losers.
-- Only $452 above the drawdown floor: one full-size loss could end the evaluation. Consider half size (3 micros) until there is more room.
+- No trades yet. Patterns show up here after a few trades: which entry times, sides and stop sizes work best for this account.
 
 ## Gold: every trade
 
 Newest first. Times are New York time.
 
-### Wed Dec 30, 2026 · TradersPost paper · short · ❌ **−$182** (estimate)
-
-- **Entry:** 3521.7 at 20:00 · **stop** 3532.7 (11.00 points, about $660 for 6 micros) · out 04:00
-- **Targets:** 3515.7 / 3509.7 / 3503.7
-- **Fills:** Stop: 6 @ 3532.7, 20:20 (−$660)
-- **Tries:** 2 trades this night (result is both added; details are the first)
-- **Quality:** **-0.28R** (risk $660) · best point +2 pts ($132), worst -17 pts · by 4:00 AM price had gone -12 pts from the entry · 480 min in the trade
-
-**Why it took the trade**
-
-- Short: price broke the last 30 minutes' low (3529.40) after the 20:00 open.
-- Stop at the breakout candle's far end (3532.70, 11.00 points of risk).
-
-**What could have gone better**
-
-- Price never reached Target 1: the best it did was +2.20 points, and Target 1 needed 6.
-- The breakout failed and price kept going the other way, so the stop did its job and kept the loss small.
-- The entry was 7.70 points past the breakout level (3529.40), chasing a stretched move. A smaller breakout candle would have meant a tighter stop.
-
-**Advice:** A failed breakout: the stop kept the loss small. Nothing to change; this is part of the plan.
-
-![2026-12-30 trade](paper-trading/charts/mamba/2026-12-30-gold.svg)
-
-[📈 chart](paper-trading/charts/mamba/2026-12-30-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5)
-
-### Tue Dec 29, 2026 · TradersPost paper · short · ✅ **+$37** (estimate)
-
-- **Entry:** 3549.5 at 20:00 · **stop** 3561.5 (12.00 points, about $720 for 6 micros) · out 20:15
-- **Targets:** 3543.5 / 3537.5 / 3531.5
-- **Fills:** T1: 2 @ 3543.5, 20:05 (+$120)<br>Stop: 4 @ 3551.5, 20:15 (−$80)
-- **Quality:** **+0.05R** (risk $720) · best point +8 pts ($492), worst -4 pts · by 4:00 AM price had gone +4 pts from the entry · 15 min in the trade
-
-**Why it took the trade**
-
-- Short: price broke the last 30 minutes' low (3553.80) after the 20:00 open.
-- Stop at the breakout candle's far end (3561.50, 12.00 points of risk).
-
-**What could have gone better**
-
-- Moving the stop after each target locked in the profit; price never reached the next target afterwards.
-- The entry was 4.30 points past the breakout level (3553.80), chasing a stretched move. A smaller breakout candle would have meant a tighter stop.
-
-**Advice:** The plan worked: targets paid and moving the stop protected the profit.
-
-![2026-12-29 trade](paper-trading/charts/mamba/2026-12-29-gold.svg)
-
-[📈 chart](paper-trading/charts/mamba/2026-12-29-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5)
-
-### Mon Dec 28, 2026 · TradersPost paper · long · ❌ **−$984** (estimate)
-
-- **Entry:** 3626.1 at 20:00 · **stop** 3615.4 (10.70 points, about $642 for 6 micros) · out 22:30
-- **Targets:** 3632.1 / 3638.1 / 3644.1
-- **Fills:** Stop: 6 @ 3615.4, 20:50 (−$642)
-- **Tries:** 2 trades this night (result is both added; details are the first)
-- **Quality:** **-1.53R** (risk $642) · best point +2 pts ($114), worst -12 pts · by 4:00 AM price had gone +12 pts from the entry · 150 min in the trade
-
-**Why it took the trade**
-
-- Long: price broke the last 30 minutes' high (3619.30) after the 20:00 open.
-- Stop at the breakout candle's far end (3615.40, 10.70 points of risk).
-
-**What could have gone better**
-
-- Price never reached Target 1: the best it did was +1.90 points, and Target 1 needed 6.
-- After the stop, price turned and reached +11.60 points by 03:40. The stop (10.70 points from the entry, at the breakout candle) was too tight that day.
-- The entry was 6.80 points past the breakout level (3619.30), chasing a stretched move. A smaller breakout candle would have meant a tighter stop.
-
-**Advice:** Stopped out before Target 1, then price went the right way. If this keeps happening, test a stop a few points past the breakout level instead of the candle's end.
-
-![2026-12-28 trade](paper-trading/charts/mamba/2026-12-28-gold.svg)
-
-[📈 chart](paper-trading/charts/mamba/2026-12-28-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5)
-
-### Sun Dec 27, 2026 · TradersPost paper · short · ✅ **+$652** (estimate)
-
-- **Entry:** 3624.3 at 20:45 · **stop** 3635.3 (11.00 points, about $660 for 6 micros) · out 23:30
-- **Targets:** 3618.3 / 3612.3 / 3606.3
-- **Fills:** T1: 2 @ 3618.3, 21:30 (+$120)<br>T2: 2 @ 3612.3, 21:50 (+$240)<br>T3: 1 @ 3606.3, 21:55 (+$180)<br>Stop: 1 @ 3612.8, 23:30 (+$115)
-- **Quality:** **+0.99R** (risk $660) · best point +27 pts ($1,608), worst -9 pts · by 4:00 AM price had gone +24 pts from the entry · 165 min in the trade
-
-**Why it took the trade**
-
-- Short: price broke the last 30 minutes' low (3630.90) after the 20:00 open.
-- The 20:45 breakout candle closed at 3624.30 with a body 1.7x the average of the 6 candles before it (strong push).
-- It entered when that candle closed.
-- Stop at the breakout candle's far end (3635.30, 11.00 points of risk).
-
-**What could have gone better**
-
-- The last contracts were stopped at 3612.8, then price reached +24.30 points by 02:50. A looser stop after the targets would have caught more.
-- The entry was 6.60 points past the breakout level (3630.90), chasing a stretched move. A smaller breakout candle would have meant a tighter stop.
-
-**Advice:** Price ran well past where the last contracts were stopped. Worth testing a runner that trails further (e.g. 2 points past the target candle instead of 1).
-
-![2026-12-27 trade](paper-trading/charts/mamba/2026-12-27-gold.svg)
-
-[📈 chart](paper-trading/charts/mamba/2026-12-27-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5)
-
-### Wed Dec 23, 2026 · TradersPost paper · long · ✅ **+$117** (estimate)
-
-- **Entry:** 3635.2 at 20:40 · **stop** 3627.4 (7.80 points, about $468 for 6 micros) · out 21:35
-- **Targets:** 3641.2 / 3647.2 / 3653.2
-- **Fills:** T1: 2 @ 3641.2, 21:00 (+$120)<br>Stop: 4 @ 3635.2, 21:35 ($0)
-- **Quality:** **+0.25R** (risk $468) · best point +8 pts ($468), worst -0 pts · by 4:00 AM price had gone +23 pts from the entry · 55 min in the trade
-
-**Why it took the trade**
-
-- Long: price broke the last 30 minutes' high (3632.00) after the 20:00 open.
-- The 20:35 breakout candle closed at 3629.30 with a body 0.6x the average of the 6 candles before it (strong push).
-- The next candle (20:40) also closed past the line, confirming it was not a fakeout, so it entered there.
-- Stop at the breakout candle's far end (3627.40, 7.80 points of risk).
-
-**What could have gone better**
-
-- The last contracts were stopped at 3635.2, then price reached +22.90 points by 23:55. A looser stop after the targets would have caught more.
-- The entry was 3.20 points past the breakout level (3632.00), chasing a stretched move. A smaller breakout candle would have meant a tighter stop.
-
-**Advice:** Price ran well past where the last contracts were stopped. Worth testing a runner that trails further (e.g. 2 points past the target candle instead of 1).
-
-![2026-12-23 trade](paper-trading/charts/mamba/2026-12-23-gold.svg)
-
-[📈 chart](paper-trading/charts/mamba/2026-12-23-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5)
-
-### Tue Dec 22, 2026 · TradersPost paper · short · ❌ **−$234** ✔ real
-
-- **Entry:** 3612.8 at 20:10 · **stop** 3617.5 (4.70 points, about $282 for 6 micros) · out 21:20
-- **Targets:** 3606.8 / 3600.8 / 3594.8
-- **Fills:** Stop: 6 @ 3617.5, 20:50 (−$282)
-- **Tries:** 2 trades this night (result is both added; details are the first)
-- **Quality:** **-0.83R** (risk $282) · best point +5 pts ($294), worst -5 pts · by 4:00 AM price had gone +16 pts from the entry · 70 min in the trade
-- **Execution:** slippage cost $0 (entry -0.00 pts, stop -0.00 pts, entry -0.00 pts, T1 -0.00 pts, stop -0.00 pts) · avg delay 0.0s
-- **Real vs log:** real −$234, the log estimated −$168 · TradersPost Paper 2 fills, 2 trades: (1) short 6 MGCG2027 @ 3,612.80 (8:15 PM); stop 6 @ 3,617.70 (8:51 PM, -$294). (2) long 4 @ 3,620.30 (9:10 PM); T1 1 @ 3,626.30 (9:16, +$60), stop 3 @ 3,620.30 (9:22, breakeven, $0). Every signal Completed in 87-95 ms, back to 0 contracts. Paper balance $50,147.00. No commissions on paper.
-
-**Why it took the trade**
-
-- Short: price broke the last 30 minutes' low (3615.60) after the 20:00 open.
-- The 20:05 breakout candle closed at 3617.50 with a body 0.0x the average of the 6 candles before it (strong push).
-- The next candle (20:10) also closed past the line, confirming it was not a fakeout, so it entered there.
-- Stop at the breakout candle's far end (3617.50, 4.70 points of risk).
-
-**What could have gone better**
-
-- Price never reached Target 1: the best it did was +4.90 points, and Target 1 needed 6.
-- After the stop, price turned and reached +15.90 points by 23:55. The stop (4.70 points from the entry, at the breakout candle) was too tight that day.
-
-**Advice:** Stopped out before Target 1, then price went the right way. If this keeps happening, test a stop a few points past the breakout level instead of the candle's end.
-
-![2026-12-22 trade](paper-trading/charts/mamba/2026-12-22-gold.svg)
-
-[📈 chart](paper-trading/charts/mamba/2026-12-22-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5)
-
-### Mon Dec 21, 2026 · TradersPost paper · short · ❌ **−$954** ✔ real
-
-- **Entry:** 3621.5 at 20:00 · **stop** 3632.2 (10.70 points, about $642 for 6 micros) · out 22:40
-- **Targets:** 3615.5 / 3609.5 / 3603.5
-- **Fills:** Stop: 6 @ 3632.2, 20:35 (−$642)
-- **Tries:** 2 trades this night (result is both added; details are the first)
-- **Quality:** **-1.49R** (risk $642) · best point +1 pts ($42), worst -15 pts · by 4:00 AM price had gone +16 pts from the entry · 160 min in the trade
-- **Execution:** slippage cost $0 (entry -0.00 pts, stop -0.00 pts, entry -0.00 pts, stop -0.00 pts) · avg delay 0.0s
-- **Real vs log:** real −$954, the log estimated −$960 · TradersPost Paper 2 fills, 2 trades: (1) short 6 MGCG2027 @ 3,621.90 (8:05 PM); stop 6 @ 3,632.10 (8:35 PM, -$612). (2) long 6 @ 3,639.00 (10:20 PM); stop 6 @ 3,633.30 (10:40 PM, -$342). Every signal Completed in 84-93 ms, back to 0 contracts. Paper balance $50,381.00. No commissions on paper.
-
-**Why it took the trade**
-
-- Short: price broke the last 30 minutes' low (3627.80) after the 20:00 open.
-- Stop at the breakout candle's far end (3632.20, 10.70 points of risk).
-
-**What could have gone better**
-
-- Price never reached Target 1: the best it did was +0.70 points, and Target 1 needed 6.
-- After the stop, price turned and reached +16.40 points by 02:05. The stop (10.70 points from the entry, at the breakout candle) was too tight that day.
-- The entry was 6.30 points past the breakout level (3627.80), chasing a stretched move. A smaller breakout candle would have meant a tighter stop.
-
-**Advice:** Stopped out before Target 1, then price went the right way. If this keeps happening, test a stop a few points past the breakout level instead of the candle's end.
-
-![2026-12-21 trade](paper-trading/charts/mamba/2026-12-21-gold.svg)
-
-[📈 chart](paper-trading/charts/mamba/2026-12-21-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5)
-
-### Sun Dec 20, 2026 · TradersPost paper · short · ✅ **+$665** ✔ real
-
-- **Entry:** 3696.3 at 20:05 · **stop** 3708.0 (11.70 points, about $702 for 6 micros; stop from MAMBA's log) · out 23:44
-- **Targets:** 3690.3 / 3684.3 / 3678.3
-- **Fills:** T1: 2 @ 3690.3, 20:12 (+$120)<br>T2: 2 @ 3684.3, 21:01 (+$240)<br>T3: 1 @ 3678.3, 21:10 (+$180)<br>Runner: 1 @ 3683.8, 23:44 (+$125)
-- **Quality:** **+0.95R** (risk $702) · best point +35 pts ($2,076), worst -1 pts · by 4:00 AM price had gone +39 pts from the entry · 219 min in the trade
-- **Execution:** slippage cost $0 (entry -0.00 pts, T1 -0.00 pts, T2 -0.00 pts, T3 -0.00 pts, Runner -0.00 pts) · avg delay 0.0s
-- **Real vs log:** real +$665, the log estimated +$662 · TradersPost Paper 2 fills: short 6 MGCG2027 @ 3,696.30 (8:05 PM); T1 2 @ 3,690.30 (8:12, +$120), T2 2 @ 3,684.30 (9:01, +$240), T3 1 @ 3,678.30 (9:10, +$180), runner 1 exit @ 3,683.80 (11:44, +12.5 points, +$125). Every signal Completed in 79-98 ms, back to 0 contracts. Paper balance $51,335.00. No commissions on paper.
-
-**Why it took the trade**
-
-- Short: price broke the last 30 minutes' low (3697.70) after the 20:00 open.
-- Stop at the breakout candle's far end (3708.00, 11.80 points of risk).
-
-**What could have gone better**
-
-- The last contracts were stopped at 3683.7, then price reached +38.70 points by 03:40. A looser stop after the targets would have caught more.
-
-**Advice:** Price ran well past where the last contracts were stopped. Worth testing a runner that trails further (e.g. 2 points past the target candle instead of 1).
-
-![2026-12-20 trade](paper-trading/charts/mamba/2026-12-20-gold.svg)
-
-[📈 chart](paper-trading/charts/mamba/2026-12-20-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5)
-
-### Thu Dec 17, 2026 · TradersPost paper · short · ✅ **+$670** ✔ real
-
-- **Entry:** 3716.9 at 21:15 · **stop** 3726.2 (9.30 points, about $558 for 6 micros; stop from MAMBA's log) · out 21:50
-- **Targets:** 3710.9 / 3704.9 / 3698.9
-- **Fills:** T1: 2 @ 3710.9, 21:28 (+$120)<br>T2: 2 @ 3704.9, 21:30 (+$240)<br>T3: 1 @ 3698.9, 21:38 (+$180)<br>Runner: 1 @ 3703.9, 21:50 (+$130)
-- **Quality:** **+1.20R** (risk $558) · best point +49 pts ($2,928), worst -1 pts · 35 min in the trade
-- **Execution:** slippage cost $0 (entry -0.00 pts, T1 -0.00 pts, T2 -0.00 pts, T3 -0.00 pts, Runner -0.00 pts) · avg delay 0.0s
-- **Real vs log:** real +$670, the log estimated +$1,014 · TradersPost Paper 2 fills: short 6 MGCG2027 @ 3,716.90 (9:15 PM); T1 2 @ 3,710.90 (9:28, +$120), T2 2 @ 3,704.90 (9:30, +$240), T3 1 @ 3,698.90 (9:38, +$180), runner 1 exit @ 3,703.90 (9:50, +13 points, +$130). Every signal Completed in 78-92 ms, back to 0 contracts. Paper balance $50,670.00. No commissions on paper.
-
-**Why it took the trade**
-
-- Short: price broke the last 30 minutes' low (3721.00) after the 20:00 open.
-- The 21:00 breakout candle closed at 3725.30 with a body 0.5x the average of the 6 candles before it (strong push).
-- The next candle (21:05) also closed past the line, confirming it was not a fakeout, so it entered there.
-- Stop at the breakout candle's far end (3726.20, 5.40 points of risk).
-
-**What could have gone better**
-
-- Nothing to improve: the trade followed the plan.
-
-**Advice:** Perfect trade for the plan: every target and the runner paid. Change nothing.
-
-![2026-12-17 trade](paper-trading/charts/mamba/2026-12-17-gold.svg)
-
-[📈 chart](paper-trading/charts/mamba/2026-12-17-gold.svg) · [TV](https://www.tradingview.com/chart/?symbol=COMEX_MINI%3AMGC1%21&interval=5)
+*No gold nights yet with the new rules. The first can come Sun Jan 3, 2027 between 8:05 and 11 PM New York.*
 
