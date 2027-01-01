@@ -48,7 +48,9 @@ WINDOW = {"nasdaq": 90, "gold": 180}              # minutes entries are allowed 
 DAYS = {"nasdaq": {0, 1, 2, 3}, "gold": {6, 0, 1, 2, 3}}     # Mon-Thu; Sun-Thu nights
 SINCE = {"nasdaq": date(2026, 12, 15), "gold": date(2026, 12, 17)}
 DONE = {"nasdaq": timedelta(hours=6, minutes=30), "gold": timedelta(hours=8, minutes=15)}
-ACCOUNT_FROM = {"nasdaq": "2026-12-17", "gold": "2026-12-17"}      # the paper accounts' first day (the live one ended Dec 16)
+# The paper accounts' first day (the live one ended Dec 16). Gold starts fresh at $50,000 on Sun Jan 3, 2027 (its
+# script counts nothing before then), so the drawdown room from that night on comes from the new account only.
+ACCOUNT_FROM = {"nasdaq": ["2026-12-17"], "gold": ["2026-12-17", "2027-01-03"]}
 OK, NOTE, BAD = "ok", "note", "problem"
 MARK = {OK: "✅", NOTE: "🟡", BAD: "❌"}
 
@@ -116,8 +118,43 @@ def recorded(mk):
 
 # ---------------------------------------------------------------- what the rules say
 def settings(mk, day, newest=False):
-    cfg = L.configs(mk)[-1][2] if newest else next(c for a, b, c in L.configs(mk) if a <= day < b)
+    """The rules for one session, from agents/mamba_log.py. newest = the script as it is now (a TradingView replay), but
+    never one that starts fresh after this day: a fresh script (gold from Jan 3, 2027) shows no trades before its start.
+    A paused span ("off") gives the last rules before it, with off=True kept so the caller knows."""
+    steps = L.configs(mk)
+    if newest:
+        steps = [x for x in steps if not (x[2].get("fresh") and x[0] > day)]
+        cfg = next(c for a, b, c in reversed(steps) if not c.get("off"))
+    else:
+        cfg = next(c for a, b, c in steps if a <= day < b)
+    if cfg.get("off"):
+        cfg = dict(next(c for a, b, c in reversed(steps) if a <= day and not c.get("off")), off=True)
     return dict(cfg, max_stop=60) if mk == "nasdaq" else cfg
+
+
+def plan_for(cfg, retry, risk=None, allow=None):
+    """(contracts sold at T1, T2, T3, runner) the script uses for one trade, or None for no trade.
+    retry = a try after a losing trade that night. Near the drawdown floor (risk per contract * full size >= allow) the
+    script steps down on its own, the same way in both gold scripts and the Nasdaq one: 1/1/1+1, 1/1/1, 1/1, 1."""
+    full = tuple(cfg["plan"])
+    if allow is None or risk * sum(full) < allow:
+        return tuple(cfg["retry_plan"]) if retry and cfg.get("retry_plan") else full
+    for plan in ((1, 1, 1, 1 if full[3] else 0), (1, 1, 1, 0), (1, 1, 0, 0), (1, 0, 0, 0)):
+        if risk * (4 if plan == (1, 1, 1, 1) else sum(plan)) < allow:
+            return plan
+    return None
+
+
+def first_stop(bars, t, d, cfg):
+    """The script's first stop for an entry on the candle at t: past the far end of that candle, or of it and the candle
+    before it ("last2", gold since Dec 27, 2026). With confirm on, that is the confirming candle and the breakout candle."""
+    mode = cfg.get("stop_mode", "candle")
+    n = int(mode[4:]) if mode.startswith("last") else 1
+    i = next((k for k, (x, _) in enumerate(bars) if x == t), None)
+    if i is None:
+        return None
+    xs = [c for _, c in bars[max(0, i - n + 1): i + 1]]
+    return min(c.low for c in xs) if d == 1 else max(c.high for c in xs)
 
 
 def replay(mk, data, day, cfg):
@@ -140,11 +177,16 @@ def rules_at(mk, bars, t, d, cfg):
         return []
     b = i - 1 if cfg.get("confirm") else i
     prior, c = [x for _, x in bars[b - 6:b]], bars[b][1]
+    start = session_start(mk, t.date() if t.hour >= OPEN[mk][0] else t.date() - timedelta(days=1))
+    first = start + timedelta(minutes=max(0, -cfg.get("before", 0)))
     line = max(x.high for x in prior) if d == 1 else min(x.low for x in prior)
     avg = sum(abs(x.close - x.open) for x in prior) / 6
     size, past, need = abs(c.close - c.open) / avg if avg else 9, d * (c.close - line), cfg["push"]
     out = [(f"breakout candle closed {past:+.2f} points past the last 30 minutes' {'high' if d == 1 else 'low'}", past > 0, abs(past) < NEAR[mk]),
            (f"its body was {size:.2f}x the average (needs {need:g}x)", size >= need, abs(size - need) < .25 * need)]
+    if first > start:
+        out.append((f"the breakout candle was the {bars[b][0]:%-I:%M %p} candle (the rules skip the first {(first - start).seconds // 60} minutes)",
+                     bars[b][0] >= first, False))
     if cfg.get("near_key"):
         start = session_start(mk, t.date())
         pre = [x for tt, x in bars if start - timedelta(hours=2) <= tt < start]
@@ -192,11 +234,6 @@ def walk(bars, start, d, entry, entry_time, stop, plan, cfg, mk):
     return legs
 
 
-def smaller(risk, allow, full):
-    """The script's own steps down when a full-size stop would come too close to the floor: 6, 4, 3, 2, 1 or no trade."""
-    return full if risk * full < allow else next((n for n in (4, 3, 2, 1) if risk * n < allow), 0)
-
-
 PLANS = {8: (3, 3, 1, 1), 6: (2, 2, 1, 1), 4: (1, 1, 1, 1), 3: (1, 1, 1, 0), 2: (1, 1, 0, 0), 1: (1, 0, 0, 0)}
 
 
@@ -205,13 +242,17 @@ def money(v):
     return f"{'-' if v < 0 else '+'}${abs(v):,.0f}"
 
 
-def check_trade(mk, tr, want, bars, cfg, start, room, full):
-    """[(level, text)] for one recorded trade. want = the matching trade from the replay, or None. room = (allowed loss, spent)."""
+def check_trade(mk, tr, want, bars, cfg, start, room, retry=False):
+    """[(level, text)] for one recorded trade. want = the matching trade from the replay, or None. room = the loss the script
+    allows before this trade (None = not known). retry = a try after a losing trade that night."""
     out, d, near = [], 1 if tr["direction"] == "long" else -1, NEAR[mk]
     say = lambda level, text: out.append((level, text))
     when = (tr["entry_time"] - start).total_seconds() / 60
+    skip = max(0, -cfg.get("before", 0))                 # gold from Jan 3, 2027: no entry on the 8:00 PM candle
     if not 0 <= when < WINDOW[mk]:
         say(BAD, f"Entered on the {tr['entry_time']:%-I:%M %p} candle, outside the entry hours")
+    elif when < skip:
+        say(BAD, f"Entered on the {tr['entry_time']:%-I:%M %p} candle, which the rules skip (no entry in the first {skip} minutes)")
     gone = holes(bars, tr["entry_time"] - timedelta(minutes=125 if mk == "nasdaq" else 40), tr["entry_time"] + timedelta(minutes=5))
     if want is None and gone:
         say(NOTE, f"Can't confirm the entry: Yahoo is missing {gone} minutes of prices before it. Check it on the TradingView chart")
@@ -233,31 +274,40 @@ def check_trade(mk, tr, want, bars, cfg, start, room, full):
         else:
             say(OK, f"Right side, right candle ({tr['entry_time']:%-I:%M %p}) and right price (within {abs(off):.2f} points)")
 
-    # the stop: the far end of the breakout (gold) or confirming (Nasdaq) candle, at most 60 points on Nasdaq
-    c = next((x for t, x in bars if t == tr["entry_time"]), None)
-    if c is None:
+    # the stop: the far end of the entry candle (the confirming one when confirm is on), or of it and the candle before it
+    # (gold since Dec 27, 2026), at most 60 points on Nasdaq
+    stop = first_stop(bars, tr["entry_time"], d, cfg)
+    if stop is None:
         say(NOTE, "No price data for the entry candle, so the stop and exits could not be checked")
         return out
-    stop = c.low if d == 1 else c.high
     if mk == "nasdaq" and abs(tr["entry"] - stop) > 60:
         stop = tr["entry"] - d * 60
     risk = abs(tr["entry"] - stop) * PV[mk]
 
-    # the size
-    n = tr["contracts"]
+    # the size: the script's plan (3 micros for gold from Jan 3, 2027, 2 on a try after a loss), or its own smaller
+    # size near the drawdown floor
+    n, normal = tr["contracts"], plan_for(cfg, retry)
+    full, again = sum(normal), " on a try after a loss" if retry and cfg.get("retry_plan") else ""
     if room is None:
-        say(OK if n == full else NOTE, f"{n} contracts" + ("" if n == full else f", not {full}"))
+        plan = normal
+        say(OK if n == full else NOTE, f"{n} contracts{again}" + ("" if n == full else f", not {full}"))
     else:
-        right = smaller(risk, room, full)
+        plan = plan_for(cfg, retry, risk, room)
+        right = sum(plan) if plan else 0
+        top = sum(cfg["plan"])
+        nearby = [plan_for(cfg, retry, risk + e, room) for e in [x * near * PV[mk] / 10 for x in range(-10, 11)]]
         if n == right:
-            say(OK, f"{n} contracts, the right size" + ("" if n == full else f": a full {full} would have risked ${risk * full:,.0f} with only ${room:,.0f} allowed before the drawdown floor"))
-        elif n in PLANS and any(smaller(risk + e, room, full) == n for e in [x * near * PV[mk] / 10 for x in range(-10, 11)]):
-            say(NOTE, f"{n} contracts instead of {right}: right at the script's limit near the drawdown floor (risk ${risk * full:,.0f}, allowed ${room:,.0f}), so a small price difference decides it")
+            say(OK, f"{n} contracts{again}, the right size" + ("" if plan == normal else f": a full {top} would have risked ${risk * top:,.0f} with only ${room:,.0f} allowed before the drawdown floor"))
+        elif any(p and sum(p) == n for p in nearby):
+            plan = next(p for p in nearby if p and sum(p) == n)
+            say(NOTE, f"{n} contracts instead of {right}: right at the script's limit near the drawdown floor (risk ${risk * top:,.0f}, allowed ${room:,.0f}), so a small price difference decides it")
         else:
-            say(BAD, f"{n} contracts, the rules say {right} (risk ${risk:,.0f} each, ${room:,.0f} allowed)")
+            say(BAD, f"{n} contracts{again}, the rules say {right} (risk ${risk:,.0f} each, ${room:,.0f} allowed)")
+            plan = None
 
     # targets, position and exits
-    plan = PLANS.get(n)
+    if plan is None or sum(plan) != n:
+        plan = PLANS.get(n)
     sold = sum(x["contracts"] for x in tr["legs"])
     if sold != n:
         say(BAD, f"Entered {n} contracts but the exits add up to {sold}")
@@ -328,10 +378,13 @@ def check_orders(mk, day):
 # ---------------------------------------------------------------- one session
 def rooms(mk, recs):
     """{day: loss the script allows on the first trade} from the account's own balance: $1,250 a day, $250 kept above the floor."""
-    out, bal, peak = {}, 50000.0, 50000.0
+    out, bal, peak, starts = {}, 50000.0, 50000.0, list(ACCOUNT_FROM[mk])
     for day in sorted(recs):
-        if day < ACCOUNT_FROM[mk]:
+        if day < starts[0]:
             continue
+        while len(starts) > 1 and day >= starts[1]:     # a fresh account: back to $50,000
+            starts.pop(0)
+            bal = peak = 50000.0
         floor = peak - 2000 if mk == "gold" else min(peak - 2000, 50100)
         out[day] = (bal, floor)
         r = recs[day]
@@ -353,6 +406,11 @@ def check_session(mk, d, recs, data, bars, room, now):
     if gone and not (rec and rec.get("trades")):
         findings.append((NOTE, f"Yahoo is missing {gone} minutes of prices, so a missed entry can't be ruled out. Check the TradingView chart"))
     cfg = settings(mk, day, newest=bool(rec and rec["kind"] == "TV replay"))
+    if cfg.get("off") and not rec:
+        return dict(base, state=OK, title="Script paused, no trade expected", findings=[[OK, "The gold script was paused this night, so no trade was expected"]])
+    if cfg.get("off"):
+        findings.append((NOTE, "The script was paused this night, but a trade is saved. Checked with the rules from before the pause"))
+    cfg = L.replay_settings(cfg)
     want, skips = replay(mk, data, day, cfg)
     trades = rec["trades"] if rec else []
     if rec and rec["kind"] == "live account":
@@ -371,7 +429,8 @@ def check_session(mk, d, recs, data, bars, room, now):
         if room:
             allow = min(1250 + spent, room[0] + spent - room[1] - 250)
         head = f"Trade {k + 1}: " if len(trades) > 1 else ""
-        findings += [(lv, head + tx) for lv, tx in check_trade(mk, tr, w, bars, cfg, start, allow, 6)]
+        lost = any(result_of(t, mk, 1) <= 0 for t in trades[:k])   # a win ends the night, so an earlier trade lost
+        findings += [(lv, head + tx) for lv, tx in check_trade(mk, tr, w, bars, cfg, start, allow, lost)]
         spent += result_of(tr, mk, 1)
     for w in want:
         if w in used:
@@ -384,7 +443,7 @@ def check_session(mk, d, recs, data, bars, room, now):
         why = rules_at(mk, bars, w["entry_time"], 1 if w["direction"] == "long" else -1, cfg)
         close = any(x[2] for x in why)
         findings.append((NOTE if close else BAD, f"{'Possible missed' if close else 'MISSED'} entry: {w['direction']} at {w['entry']:,.2f} on the {w['entry_time']:%-I:%M %p} candle, "
-                         f"about {money(w['net'])} with 6 contracts. " + "; ".join(x[0] for x in why) + (". Close enough to be the price feed, so check the chart" if close else "")))
+                         f"about {money(w['net'])} with {sum(x['contracts'] for x in w['fills']) or sum(cfg['plan'])} contracts. " + "; ".join(x[0] for x in why) + (". Close enough to be the price feed, so check the chart" if close else "")))
     if rec and trades:
         total = sum(result_of(t, mk, rec["fee"]) for t in trades)
         findings.append((OK, f"The legs add up to the saved result ({money(rec['net'])})") if abs(total - rec["net"]) < 1.01 else

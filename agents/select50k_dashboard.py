@@ -49,7 +49,9 @@ DAYS_SVG = "reports/charts/select50k-days.svg"
 START_DAY = "2026-12-15"   # Dec 14 was a paper day (subscription off), live from Tue Dec 15
 LIVE_END = "2026-12-16"    # the live evaluation (…2363) was blown on its first trade, Wed Dec 16
 GOLD_PAPER = os.path.join(ROOT, "paper-trading", "gold-paper.csv")   # MAMBA GOLD on TradersPost Paper 2
-GOLD_START = "2026-12-17"  # first gold paper night: Thu Dec 17, 8 PM New York
+# Gold starts fresh at $50,000 on Sun Jan 3, 2027, 8 PM New York (new rules, see the gold intro below). The Dec 17-29, 2026
+# paper nights stay in gold-paper.csv and MAMBA's log; they are not part of the new account. Paused Dec 30 - Jan 2.
+GOLD_START = "2027-01-03"
 PAPER_START = "2026-12-17" # from Thu Dec 17 every trade is on the $50K TradersPost Paper account
 START, TARGET, MAX_DD, LOCK = 50_000.0, 3_000.0, 2_000.0, 50_100.0
 CONSISTENCY, MIN_DAYS, DAY_STOP = 0.40, 3, 1_250.0
@@ -576,24 +578,28 @@ def build():
                  "Each heading says whether it was on the LIVE evaluation or TradersPost paper.", ""]
     nq_lines += trade_list(live_trades + nq) or ["*No trades yet.*", ""]
 
-    # ---- Gold: MAMBA GOLD v2 on TradersPost Paper 2 from Thu night Dec 17
+    # ---- Gold: MAMBA GOLD - Select 50K (fresh Jan 3) on TradersPost Paper 2 from Sun night Jan 3, 2027
     gold = load_trades(GOLD_START, None, GOLD_PAPER, market="gold", weekdays=(6, 0, 1, 2, 3))
     for t in gold:
         t["phase"] = "TradersPost paper"
     g_intro = [
         "# 🥇 Gold (MGC)", "",
-        "Script: **MAMBA GOLD - Select 50K (TradersPost paper)** v2 → TradersPost strategy **MAMBA GOLD Select "
+        "Script: **MAMBA GOLD - Select 50K (fresh Jan 3)** → TradersPost strategy **MAMBA GOLD Select "
         "PAPER** (trade locking on) → its own **TradersPost Paper 2** ($50,000, kept apart from Nasdaq). Micro gold, "
-        "6 micros 2 / 2 / 1 at 6 / 12 / 18 points + 1 runner (60 points), stop to breakeven after Target 1. "
-        "Entries 8:00-11:00 PM New York, Sunday-Thursday nights, at most 2 tries a night (none after a win). "
+        "3 micros: 1 at Target 1 (6 points), 1 at Target 2 (12 points) and 1 runner (60 points). A try after a loss "
+        "uses 2 micros: 1 at Target 1 and 1 runner. No entry on the 8:00 PM candle: a breakout from 8:05 PM must be "
+        "confirmed by the NEXT 5-minute candle closing past the line, and the trade enters on that candle. First stop "
+        "past the breakout and the confirming candle; after Target 1 it moves to 2 points behind the entry. "
+        "Entries until 11:00 PM New York, Sunday-Thursday nights, at most 2 tries a night (none after a win). "
         "A night is listed under the date it started.", "",
-        "> TradingView backtest, last 30 days with Select 50K rules: **+$3,205** (old gold rules: −$1,147). "
-        "Every gold trade from Thu Dec 17, 2026 is PAPER, replayed with the Select 50K rules.", ""]
+        "> Fresh start at $50,000 on Sun Jan 3, 2027. The script's own 120-day TradingView test (Sep 1 - Dec 30, 2026): "
+        "**+$4,021**, biggest dip $1,468, worst night −$659 (the old 6-micro rules: +$8,422 but a $3,738 dip). "
+        "The Dec 17-29, 2026 paper nights used the old rules and are not counted here; gold was paused Dec 30 - Jan 2.", ""]
     g_lines, g_acc = market_part(MK_GOLD, X.GOLD, gold, g_intro, "gold-paper.csv", nights=True)
     MK = MK_GOLD
     g_lines += ["", "## Gold: every trade", "", "Newest first. Times are New York time.", ""]
-    g_lines += trade_list(gold) or ["*No gold nights yet. The first can come Thu Dec 17 between 8 and 11 PM "
-                                    "New York.*", ""]
+    g_lines += trade_list(gold) or ["*No gold nights yet with the new rules. The first can come Sun Jan 3, 2027 "
+                                    "between 8:05 and 11 PM New York.*", ""]
     MK = MK_NASDAQ
 
     def line(label, acc, anchor):

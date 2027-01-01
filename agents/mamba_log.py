@@ -14,6 +14,9 @@ changed or removed, so the totals cover everything since the first run.
           past each target candle.
   Gold:   8-10 PM (night session), same entry; 2/2/1 at 6/12/18 points + 1
           runner to 60; stop 1 point past each target candle.
+          Paused Dec 30, 2026 - Jan 2, 2027 (nothing recorded). From Sun Jan 3, 2027
+          (fresh start): no entry on the 8:00 PM candle, the NEXT candle must confirm,
+          3 micros sold 1 / 1 + 1 runner (a try after a loss: 1 + 1 runner). See CHANGES.
 
 Yahoo's NQ=F / GC=F prices can differ a little from TradingView's MNQ / MGC,
 so a trade here can now and then differ from the chart.
@@ -69,8 +72,24 @@ CHANGES = {
              # 2026-12-29 (user): from tonight a try after a losing trade uses 3 micros (1 / 1 + runner) instead
              # of 6. Past nights keep what really happened (Dec 28's full-size re-entry, -$354, is flagged in
              # paper-trading/select50k-notes.md). 60 days: +$6,930 vs +$7,920, worst night -$963 vs -$1,122.
-             ("2026-12-29", dict(retry_plan=(1, 1, 0, 1)))],
+             ("2026-12-29", dict(retry_plan=(1, 1, 0, 1))),
+             # 2026-12-30 (user): gold paused until the fresh start. Nothing is recorded for these nights.
+             ("2026-12-30", dict(off=True)),
+             # 2027-01-03: MAMBA GOLD - Select 50K (fresh Jan 3), tradingview/mamba_gold_select50k_strategy.pine of
+             # Dec 31: no entry on the 8:00 PM candle (the watch starts at 8:05), the NEXT candle must close past the
+             # line in the same direction (entry on it), 3 micros sold 1 / 1 + 1 runner, a try after a loss 1 + 1
+             # runner. First stop still past 2 candles (now the breakout and the confirming candle). 120 days in
+             # the script's own test: +$4,021, biggest dip $1,468 (old 6 micros: +$8,422, dip $3,738).
+             ("2027-01-03", dict(off=False, fresh=True, before=-5, confirm=True, plan=(1, 1, 0, 1),
+                                 retry_plan=(1, 0, 0, 1)))],
 }
+# Keys in CHANGES that are notes for this log and the trade checker, not settings of the replay.
+NOT_REPLAY = ("off", "fresh")
+
+
+def replay_settings(cfg):
+    """The settings for experiments/mamba_test.py's mamba(), without this log's own notes."""
+    return {k: v for k, v in cfg.items() if k not in NOT_REPLAY}
 
 
 def configs(market):
@@ -136,7 +155,8 @@ def chart(market, t, path):
     result = {"session_start": t["start"], "exit_time": t["exit_time"], "instrument": market,
               "direction": t["direction"], "entry": t["entry"], "stop": t["stop"],
               "key_high": round(t["top"], 2), "key_low": round(t["bottom"], 2),
-              "sell_plan": [2, 2, 1], "entry_time": t["entry_time"], "contracts": 6,
+              "sell_plan": [2, 2, 1], "entry_time": t["entry_time"],
+              "contracts": sum(f["contracts"] for f in t["fills"]) or 6,
               "fills": [{"time": f"{f['time']:%H:%M}", "price": f["price"], "profit": f["profit"],
                          "contracts": f["contracts"]} for f in t["fills"]],
               "date": t["day"].isoformat(), "profit": sum(f["profit"] for f in t["fills"])}
@@ -157,7 +177,8 @@ def why(market, t):
     idx = next((i for i, (tt, _) in enumerate(cs) if tt == t["entry_time"]), None)
     reasons = [f"{'Long' if d == 1 else 'Short'}: price broke the last 30 minutes' {side} "
                f"({line:.2f}) after the {t['start']:%H:%M} open."]
-    waited = market == "nasdaq"        # only the Nasdaq rules wait for the next candle to confirm (SETTINGS / CHANGES)
+    # Nasdaq waits for the next candle to confirm since 2026-12-05, gold since 2027-01-03 (SETTINGS / CHANGES)
+    waited = bool(next((c for a, b, c in configs(market) if a <= t["day"].isoformat() < b), {}).get("confirm"))
     if idx is not None and idx >= 7:
         b = idx - 1 if waited else idx  # the breakout candle: gold enters at its close
         prev = [c for _, c in cs[b - 6:b]]
@@ -218,7 +239,9 @@ def new_rows(now, done, details=None):
         data = {market: load_from_yahoo(SYMBOLS[market], "5m", "60d")}
         trades = []
         for since, until, cfg in configs(market):
-            M.mamba(market, data, 60, **cfg)
+            if cfg.get("off"):              # the script was paused: record nothing
+                continue
+            M.mamba(market, data, 60, **replay_settings(cfg))
             trades += [t for t in M.mamba.details if since <= t["day"].isoformat() < until]
         for t in trades:
             key = (t["day"].isoformat(), market)
