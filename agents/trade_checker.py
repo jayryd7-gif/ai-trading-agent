@@ -50,7 +50,7 @@ SINCE = {"nasdaq": date(2026, 12, 15), "gold": date(2026, 12, 17)}
 DONE = {"nasdaq": timedelta(hours=6, minutes=30), "gold": timedelta(hours=8, minutes=15)}
 # The paper accounts' first day (the live one ended Dec 16). Gold starts fresh at $50,000 on Sun Jan 3, 2027 (its
 # script counts nothing before then), so the drawdown room from that night on comes from the new account only.
-ACCOUNT_FROM = {"nasdaq": ["2026-12-17"], "gold": ["2026-12-17", "2027-01-03"]}
+ACCOUNT_FROM = {"nasdaq": ["2026-12-17"], "gold": ["2026-12-17"] + L.FRESH["gold"]}
 OK, NOTE, BAD = "ok", "note", "problem"
 MARK = {OK: "✅", NOTE: "🟡", BAD: "❌"}
 
@@ -120,15 +120,15 @@ def recorded(mk):
 def settings(mk, day, newest=False):
     """The rules for one session, from agents/mamba_log.py. newest = the script as it is now (a TradingView replay), but
     never one that starts fresh after this day: a fresh script (gold from Jan 3, 2027) shows no trades before its start.
-    A paused span ("off") gives the last rules before it, with off=True kept so the caller knows."""
+    A paused night (mamba_log.PAUSED) gives the rules of that time with off=True added, so the caller knows."""
     steps = L.configs(mk)
     if newest:
-        steps = [x for x in steps if not (x[2].get("fresh") and x[0] > day)]
-        cfg = next(c for a, b, c in reversed(steps) if not c.get("off"))
+        later = [f for f in L.FRESH.get(mk, []) if f > day]
+        cfg = [c for a, b, c in steps if not later or a < later[0]][-1]
     else:
         cfg = next(c for a, b, c in steps if a <= day < b)
-    if cfg.get("off"):
-        cfg = dict(next(c for a, b, c in reversed(steps) if a <= day and not c.get("off")), off=True)
+        if L.paused(mk, day):
+            cfg = dict(cfg, off=True)
     return dict(cfg, max_stop=60) if mk == "nasdaq" else cfg
 
 
@@ -410,7 +410,7 @@ def check_session(mk, d, recs, data, bars, room, now):
         return dict(base, state=OK, title="Script paused, no trade expected", findings=[[OK, "The gold script was paused this night, so no trade was expected"]])
     if cfg.get("off"):
         findings.append((NOTE, "The script was paused this night, but a trade is saved. Checked with the rules from before the pause"))
-    cfg = L.replay_settings(cfg)
+    cfg = {k: v for k, v in cfg.items() if k != "off"}    # "off" is the checker's own note, not a replay setting
     want, skips = replay(mk, data, day, cfg)
     trades = rec["trades"] if rec else []
     if rec and rec["kind"] == "live account":

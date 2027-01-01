@@ -73,23 +73,26 @@ CHANGES = {
              # of 6. Past nights keep what really happened (Dec 28's full-size re-entry, -$354, is flagged in
              # paper-trading/select50k-notes.md). 60 days: +$6,930 vs +$7,920, worst night -$963 vs -$1,122.
              ("2026-12-29", dict(retry_plan=(1, 1, 0, 1))),
-             # 2026-12-30 (user): gold paused until the fresh start. Nothing is recorded for these nights.
-             ("2026-12-30", dict(off=True)),
              # 2027-01-03: MAMBA GOLD - Select 50K (fresh Jan 3), tradingview/mamba_gold_select50k_strategy.pine of
              # Dec 31: no entry on the 8:00 PM candle (the watch starts at 8:05), the NEXT candle must close past the
              # line in the same direction (entry on it), 3 micros sold 1 / 1 + 1 runner, a try after a loss 1 + 1
              # runner. First stop still past 2 candles (now the breakout and the confirming candle). 120 days in
              # the script's own test: +$4,021, biggest dip $1,468 (old 6 micros: +$8,422, dip $3,738).
-             ("2027-01-03", dict(off=False, fresh=True, before=-5, confirm=True, plan=(1, 1, 0, 1),
+             ("2027-01-03", dict(before=-5, confirm=True, plan=(1, 1, 0, 1),
                                  retry_plan=(1, 0, 0, 1)))],
 }
-# Keys in CHANGES that are notes for this log and the trade checker, not settings of the replay.
-NOT_REPLAY = ("off", "fresh")
+# CHANGES holds only settings of experiments/mamba_test.py's mamba(), because the My OS Trading Lab
+# (myos-web/panels.py) and agents/researcher.py pass configs(market)[-1][2] straight to it.
+# Nights the script was switched off, [from, until) New York dates: nothing is recorded for them.
+# 2026-12-30 (user): gold paused until the fresh start on Sun Jan 3.
+PAUSED = {"gold": [("2026-12-30", "2027-01-03")]}
+# Days a script starts fresh (new account, nothing counted before): gold on Sun Jan 3, 2027.
+FRESH = {"gold": ["2027-01-03"]}
 
 
-def replay_settings(cfg):
-    """The settings for experiments/mamba_test.py's mamba(), without this log's own notes."""
-    return {k: v for k, v in cfg.items() if k not in NOT_REPLAY}
+def paused(market, day):
+    """True when the script was switched off on this New York date (YYYY-MM-DD)."""
+    return any(a <= day < b for a, b in PAUSED.get(market, []))
 
 
 def configs(market):
@@ -239,10 +242,9 @@ def new_rows(now, done, details=None):
         data = {market: load_from_yahoo(SYMBOLS[market], "5m", "60d")}
         trades = []
         for since, until, cfg in configs(market):
-            if cfg.get("off"):              # the script was paused: record nothing
-                continue
-            M.mamba(market, data, 60, **replay_settings(cfg))
-            trades += [t for t in M.mamba.details if since <= t["day"].isoformat() < until]
+            M.mamba(market, data, 60, **cfg)
+            trades += [t for t in M.mamba.details if since <= t["day"].isoformat() < until
+                       and not paused(market, t["day"].isoformat())]   # the script was paused: record nothing
         for t in trades:
             key = (t["day"].isoformat(), market)
             hour, minute = OPENS[market]

@@ -2,7 +2,8 @@
 test_gold_jan3_rules.py - checks that MAMBA's log and the trade checker know gold's pause and its Jan 3, 2027 rules.
 
 Uses MADE-UP 5-minute candles (sample data, not real prices) and changes no file: nothing is downloaded or saved.
-  - Dec 30, 2026 - Jan 2, 2027: gold is paused, the log records nothing and the checker expects nothing.
+  - Dec 30, 2026 - Jan 2, 2027: gold is paused (mamba_log.PAUSED), the log records nothing and the checker expects nothing.
+  - Every saved setting still runs in the replay (the My OS Trading Lab passes them straight to it).
   - From Sun Jan 3, 2027: no entry on the 8:00 PM candle, the next candle confirms, 3 micros (1 / 1 + runner),
     2 micros (1 + runner) on a try after a loss, and the script's own smaller size near the drawdown floor.
 
@@ -111,19 +112,28 @@ class Settings(unittest.TestCase):
     def test_pause_and_jan3_rules(self):
         by_day = lambda day: next(c for a, b, c in L.configs("gold") if a <= day < b)
         for day in ("2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"):
-            self.assertTrue(by_day(day).get("off"), day)
+            self.assertTrue(L.paused("gold", day), day)
+            self.assertTrue(C.settings("gold", day).get("off"), day)
+        for day in ("2026-12-29", "2027-01-03", "2027-01-04"):
+            self.assertFalse(L.paused("gold", day), day)
+            self.assertFalse(C.settings("gold", day).get("off"), day)
+        self.assertFalse(L.paused("nasdaq", "2026-12-31"))
         new = by_day("2027-01-03")
-        self.assertFalse(new.get("off"))
         self.assertEqual((new["plan"], new["retry_plan"], new["confirm"], new["before"], new["stop_mode"]),
                          ((1, 1, 0, 1), (1, 0, 0, 1), True, -5, "last2"))
         old = by_day("2026-12-29")
         self.assertEqual((old["plan"], old["retry_plan"], old.get("confirm", False)), ((2, 2, 1, 1), (1, 1, 0, 1), False))
         self.assertEqual(L.configs("nasdaq")[-1][2].get("confirm"), True)        # Nasdaq untouched
+        self.assertEqual(C.ACCOUNT_FROM["gold"], ["2026-12-17", "2027-01-03"])   # the account restarts on Jan 3
 
-    def test_replay_settings_drop_the_notes(self):
-        cfg = L.replay_settings(dict(L.SETTINGS["gold"], off=True, fresh=True))
-        self.assertNotIn("off", cfg)
-        self.assertNotIn("fresh", cfg)
+    def test_every_setting_runs_in_the_replay(self):
+        """The My OS Trading Lab (myos-web/panels.py) and agents/researcher.py pass configs()[-1][2] straight to mamba().
+        Build #77's first try put the pause into these settings and that broke every gold replay on the Lab."""
+        for market in ("nasdaq", "gold"):
+            for since, until, cfg in L.configs(market):
+                L.M.mamba(market, {market: list(PRICES)}, 60, **cfg)                # must not raise
+        L.M.mamba("gold", {"gold": list(PRICES)}, 60, **L.configs("gold")[-1][2])
+        self.assertTrue(L.M.mamba.details)                                        # and it finds the made-up trades
 
     def test_sizes(self):
         new = C.settings("gold", "2027-01-03")
