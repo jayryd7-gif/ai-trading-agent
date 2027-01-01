@@ -1,6 +1,6 @@
 # Paper trading summary
 
-*Updated 2026-12-31 15:29 New York time. Paper results from real 5-minute candles with perfect fills at target and stop prices, after $1.00 per contract in fees. Real fills can be worse.*
+*Updated 2026-12-31 20:37 New York time. Paper results from real 5-minute candles with perfect fills at target and stop prices, after $1.00 per contract in fees. Real fills can be worse.*
 
 ## At a glance
 
@@ -39,10 +39,11 @@ Rules from Tradeify's help center (Oct 2026): evaluation passes at $53,000; trai
 
 ## Opening range (tracked, not traded)
 
-Opening range (9:30-10:00, tracked, not traded): $1,532 over 27 trades in 41 sessions since 2026-11-02, vs -$5,082 for the real Nasdaq rule (ahead).
+Opening range (9:30-10:00, tracked, not traded): $2,188 over 28 trades in 42 sessions since 2026-11-02, vs -$4,427 for the real Nasdaq rule (ahead).
 
 | Day | Range | Trade | Entry | Stop | Out | Result |
 |---|---|---|---|---|---|---|
+| 2026-12-31 | 27558.0-27787.5 | short | 27470.25 10:35 | 27571.25 | 11:25 | $655 |
 | 2026-12-30 | 28023.0-28150.25 | short | 27966.75 10:35 | 28043.75 | 10:45 | $415 |
 | 2026-12-29 | 28087.75-28212.0 | no trade |   |  |  | $0 |
 | 2026-12-28 | 27918.25-28097.0 | long | 28101.75 10:15 | 28049.25 | 10:35 | -$530 |
@@ -57,7 +58,6 @@ Opening range (9:30-10:00, tracked, not traded): $1,532 over 27 trades in 41 ses
 | 2026-12-14 | 26339.5-26717.0 | no trade |   |  |  | $0 |
 | 2026-12-11 | 25965.0-26164.25 | long | 26181.5 10:25 | 26032.75 | 10:30 | $655 |
 | 2026-12-10 | 26582.5-27030.75 | short | 26471.75 10:20 | 26683.25 | 10:35 | $415 |
-| 2026-12-09 | 26580.5-26891.75 | long | 26920.0 10:10 | 26880.25 | 10:15 | -$402 |
 
 ## Daily results
 
