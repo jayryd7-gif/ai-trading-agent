@@ -39,6 +39,8 @@ TREE = {
     "MAMBA NQ - Select 50K - STOP TO ENTRY AFTER T1 (tracker)": ("2. MAMBA", "MAMBA NQ - Tradeify Select 50K (fresh Dec 15)", "Tracking (no alert)", "Same as live, stop to the entry after Target 1, from Dec 30."),
     "MAMBA NQ - BREAKEVEN TEST (no alerts)": ("2. MAMBA", "MAMBA NQ - Tradeify Select 50K (fresh Dec 15)", "Test only", "Copy with a setting for where the stop goes after Target 1, used for the Dec 30 test."),
     "MAMBA NQ - Select 50K - NEW RULES (tracker)": ("2. MAMBA", "MAMBA NQ - Tradeify Select 50K (fresh Dec 15)", "Tracking from Dec 31 (no alert)", "Stronger confirm + stop to entry after Target 1. Decision day Jan 29, 2027."),
+    "MAMBA NQ - Select 50K - 8 CONTRACTS (tracker) - NEW RULES": ("2. MAMBA", "MAMBA NQ - Select 50K - NEW RULES (tracker)", "Tracker (no alerts), from Dec 31, 2026", "The NEW RULES at 8 micros (3 / 3 / 1 + 1 runner). Saved by Jayden as its own script on Dec 30, 2026 and put in place of the old 8-contract tracker (same app tab, counted from Dec 31). 60-day backtest +$13,364, worst day -$936."),
+    "MAMBA GOLD New Rules - Select 50K (fresh Jan 3)": ("3. MAMBA GOLD", "MAMBA GOLD - Select 50K (TradersPost paper)", "IN USE from Sun Jan 3, 2027", "Dec 31, 2026 (Jayden's pick): skip the 8:00 PM candle, the next candle must confirm, 3 micros (1 / 1 + 1 runner). Picked to stay inside the $2,000 drawdown with profit every month: 120 days +$4,021, biggest dip $1,468 (6 micros: +$8,422, dip $3,738). On the chart it is named 'MAMBA GOLD - Select 50K (fresh Jan 3)'."),
     "MAMBA GOLD - Select 50K (TradersPost paper)": ("3. MAMBA GOLD", "MAMBA NQ - Tradeify Select 50K (fresh Dec 15)", "Retired", "First save of the gold version of the Select script (Dec 17)."),
     "MGC1 - Select 50K (TradersPost paper) 1": ("3. MAMBA GOLD", "MAMBA GOLD - Select 50K (TradersPost paper)", "IN USE: live gold (fresh start Jan 3)",
         "The live gold script. Chart name \"MAMBA GOLD - Select 50K (TradersPost paper)\" until v9, \"MAMBA GOLD - Select 50K (fresh Jan 3)\" from v10. "
@@ -46,7 +48,7 @@ TREE = {
         "slot by mistake while the Nasdaq rules were being changed, which is why gold looked deleted and TradingView's numbers stopped matching. "
         "The real Nasdaq script was never changed. v9 put gold back; v10 (3:59 PM) is the fresh start with the same rules."),
 }
-NOT_SAVED_YET = ["MAMBA NQ - Select 50K - NEW RULES (tracker)"]
+NOT_SAVED_YET = []
 
 
 def ny(ts):
