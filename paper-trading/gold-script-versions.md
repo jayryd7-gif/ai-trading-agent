@@ -6,11 +6,15 @@ Every version is kept, so any of them can be put back on the chart later.
 
 | Version | File | Status | What it does differently |
 |---|---|---|---|
-| **Live (as of Dec 30, 2026)** | `tradingview/mamba_gold_select50k_strategy.pine` (dated copy: `tradingview/archive/mamba_gold_select50k_2026-12-30_live.pine`) | **Live on TradingView** (TradersPost off since Dec 23) | Entries 8:00-11:00 PM NY, **including the 8:00 PM candle** |
+| **In use from Sun Jan 3, 2027 (3 micros)** | `tradingview/mamba_gold_select50k_strategy.pine` | **The gold script now** (TradingView results; TradersPost off since Dec 23) | See Obsidian: Trading Records/Gold Rules.md |
+| Old (6 micros) | `tradingview/archive/mamba_gold_select50k_2026-12-30_live.pine` | Replaced Jan 3, 2027 | Entries 8:00-11:00 PM NY, including the 8:00 PM candle |
 | **Planned: skip the 8:00 PM candle** | `tradingview/mamba_gold_select50k_skip8pm_PLANNED.pine` | **Not live.** Ready to paste | Same script, but no entry on the 8:00 PM candle (entries from 8:05 PM). Setting "Skip the first this many minutes of the night" = 5; 0 makes it the live script again |
 | Confirm-candle tracker | `tradingview/mamba_gold_confirm_tracker.pine` | TradingView-only tracker, no alert | Waits for the next candle to close past the breakout candle's high/low |
 
-### The live script's rules today (Dec 30, 2026)
+### The rules in use from Sun Jan 3, 2027
+Kept in Obsidian: Trading Records/Gold Rules.md
+
+### The OLD script's rules (Dec 30, 2026; replaced Jan 3, 2027)
 - Micro gold (MGC), 5-minute chart, Sunday-Thursday nights, entries 8:00-11:00 PM New York, everything closed at 4:00 AM.
 - Entry: a candle closes past the last 6 candles' high/low with a body at least 1.5x the average body.
 - First stop: past the breakout candle AND the candle before it (since Dec 27).

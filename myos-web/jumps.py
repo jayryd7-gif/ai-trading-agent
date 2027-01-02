@@ -192,7 +192,7 @@ def card(now, I):
     for x in d["rows"]:
         when = datetime.fromisoformat(x["at"])
         later = "" if x["later"] is None else f' An hour later it was {x["later"]:+.2f}% from where it started.'
-        links = "".join(f'<p class="dim"><a href="{P.esc(n["u"])}">{P.esc(n["t"])}</a> · {P.esc(n["s"])} {n["at"]}</p>' for n in x["news"])
+        links = "".join(f'<p class="dim"><a href="{P.esc(P.web(n["u"]))}">{P.esc(n["t"])}</a> · {P.esc(n["s"])} {n["at"]}</p>' for n in x["news"])
         body += (f'<div class="jx"><div class="jxh"><b>{P.esc(x["what"])}</b><span class="s{x["sure"]}">{SURE[x["sure"]]}</span></div>'
                  f'<p>{x["name"]} <b class="{"up" if x["move"] > 0 else "down"}">{x["move"]:+.2f}%</b> ({x["pts"]:+,.0f} points) in 5 minutes, {when:%a %-I:%M %p}. That is {x["times"]:.0f}x its usual move at that hour.{later}</p>'
                  f'<p class="dim">{P.esc(x["why"])} {P.esc(x["note"])}</p>{links}</div>')

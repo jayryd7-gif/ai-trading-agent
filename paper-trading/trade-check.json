@@ -1,6 +1,24 @@
 {
- "at": "2027-01-01T16:27",
+ "at": "2027-01-01T19:53",
  "sessions": [
+  {
+   "day": "2026-12-31",
+   "market": "nasdaq new rules",
+   "kind": "TV tracker",
+   "net": 114.0,
+   "state": "ok",
+   "title": "Followed the rules",
+   "findings": [
+    [
+     "ok",
+     "Same entry as the 6-contract script"
+    ],
+    [
+     "ok",
+     "The legs add up to the saved result"
+    ]
+   ]
+  },
   {
    "day": "2026-12-31",
    "market": "nasdaq 8",

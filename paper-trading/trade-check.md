@@ -1,11 +1,12 @@
 # 🔎 Trade check
 
-*Checked 2027-01-01 16:27 New York time by agents/trade_checker.py. Plain math, no AI.*
+*Checked 2027-01-01 19:53 New York time by agents/trade_checker.py. Plain math, no AI.*
 
 Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ right · 🟡 worth a look · ❌ a problem.
 
 | Day | Market | Result | Check |
 |---|---|---|---|
+| 2026-12-31 | nasdaq new rules | +$114 | ✅ Followed the rules |
 | 2026-12-31 | nasdaq 8 | +$172 | ✅ Followed the rules |
 | 2026-12-31 | nasdaq | -$230 | ✅ Followed the rules |
 | 2026-12-31 | gold | no trade | ✅ Market closed |
@@ -37,6 +38,11 @@ Every Select 50K session, Nasdaq and gold, against the script's own rules. ✅ r
 | 2026-12-17 | gold | +$670 | 🟡 Worth a look |
 | 2026-12-16 | nasdaq | -$2,008 | ❌ Order problem on the live account |
 | 2026-12-15 | nasdaq | no trade | ✅ No trade, correctly |
+
+### 2026-12-31 · nasdaq new rules · TV tracker
+
+- ✅ Same entry as the 6-contract script
+- ✅ The legs add up to the saved result
 
 ### 2026-12-31 · nasdaq 8 · TV tracker
 
