@@ -1,12 +1,12 @@
 # Iron condor paper account ($10K CAD)
 
-Updated 2026-12-31 19:54 New York. Started 2026-11-16. Goal: steady monthly cash flow from SPY/QQQ iron condors.
+Updated 2027-01-01 19:54 New York. Started 2026-11-16. Goal: steady monthly cash flow from SPY/QQQ iron condors.
 
 | | |
 |---|---|
 | Account value | **$9,806 CAD** ($6,851 USD) |
 | Up / down | **-194 CAD** (-1.9%) |
-| Closed this month (2026-12) | **-369 CAD** |
+| Closed this month (2027-01) | **+0 CAD** |
 | Closed trades | 4 wins, 2 losses |
 | Money at risk now | $3,137 CAD (limit 36% of the account) |
 
